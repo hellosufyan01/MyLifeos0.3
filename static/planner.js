@@ -1,4 +1,19 @@
 const statusLine=document.querySelector('#planner-status');
+let editingReminder=null;
+function localDay() {
+  const d=new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function editReminder(reminder) {
+  const form=document.querySelector('#reminders-form');
+  editingReminder=reminder.id;
+  for(const name of ['title','category','zone','repeat','interval','active_start','active_end','water_target'])
+    form.elements[name].value=reminder[name];
+  form.elements.when.value=reminder.local_when;
+  form.querySelector('button').textContent='Update reminder';
+  form.dispatchEvent(new Event('input',{bubbles:true}));
+  form.scrollIntoView({behavior:'smooth',block:'center'});
+}
 async function api(path, data) {
   const response=await fetch('/api/v1/'+path, data===undefined ? {} : {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
@@ -14,14 +29,15 @@ function line(parent,label,actions=[]) {
   parent.append(row);
 }
 async function refresh(){
-  const [data,tasks]=await Promise.all([api('planner'),api('tasks')]);
+  const day=localDay();
+  const [data,tasks]=await Promise.all([api('planner?day='+day),api('tasks')]);
   document.querySelector('#water-total').textContent=data.water_ml+' ml logged today';
   for(const id of ['water-history','series-list','reminder-list','notice-list','subtask-list','task-select']) document.getElementById(id).replaceChildren();
   const add=(id,label,actions)=>line(document.getElementById(id),label,actions);
   const action=(kind,id,del=false)=>()=>api('planner/'+kind+'/'+id,del?{delete:true}:{});
   data.water_history.forEach(w=>add('water-history',w.day+' · '+w.ml+' ml',[['Delete',action('water',w.id,true)]]));
   data.series.forEach(s=>add('series-list',s.title+' · '+s.frequency+' · '+s.next_day+(s.enabled?'':' · Paused'),[['Toggle',action('series',s.id)]]));
-  data.reminders.forEach(r=>add('reminder-list',r.title+' · '+r.next_at+(r.enabled?'':' · Paused'),[['Toggle',action('reminders',r.id)],['Delete',action('reminders',r.id,true)]]));
+  data.reminders.forEach(r=>add('reminder-list',r.title+' · '+r.local_when+' '+r.zone+(r.enabled?'':' · Paused'),[['Edit',()=>editReminder(r)],['Toggle',action('reminders',r.id)],['Delete',action('reminders',r.id,true)]]));
   data.notices.forEach(n=>add('notice-list',n.title+(n.read?' · Read':' · Unread'),[['Read',action('notices',n.id)],['Delete',action('notices',n.id,true)]]));
   tasks.forEach(t=>{
     const option=element('option',t.title);option.value=t.id;document.querySelector('#task-select').append(option);
@@ -31,7 +47,14 @@ async function refresh(){
 for(const [id,kind] of [['water-form','water'],['series-form','series'],['reminders-form','reminders'],['subtasks-form','subtasks']]){
   document.getElementById(id).addEventListener('submit',async event=>{
     event.preventDefault();const form=event.target;
-    try{await api('planner/'+kind,Object.fromEntries(new FormData(form)));statusLine.textContent='Saved.';await refresh();}
+    try{
+      const values=Object.fromEntries(new FormData(form));
+      if(kind==='reminders' && editingReminder!==null){
+        await api('planner/reminders/'+editingReminder,{...values,edit:true});
+        editingReminder=null;form.querySelector('button').textContent='Save reminder';
+      } else await api('planner/'+kind,kind==='water'?{...values,day:localDay()}:values);
+      statusLine.textContent='Saved.';await refresh();
+    }
     catch(e){statusLine.textContent=e.message;}
   });
 }

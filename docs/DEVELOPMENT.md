@@ -4,7 +4,7 @@
 
 The Flask application in `app.py` owns the existing Jinja pages and SQLAlchemy models. The field definitions in `SPECS` drive the record forms. The planner in `planner.py` adds tables and JSON endpoints for water, reminders, notices, recurring task series, occurrences and subtasks. The web calendar consumes the task API. The Expo client uses the same task endpoints.
 
-The default SQLite file is new and local to this repository. The schema setup creates missing tables and advances the existing schema version for the task completion date. Existing application tables cover habits, tasks, expenses, income, budgets, goals, fitness, nutrition, study, sleep, mood, journal and routine. Related tables include habit check-ins, goal progress, preferences and schema versions. Planner tables use the `planner_` prefix.
+The default SQLite file is local to this repository. Schema version 5 retains the earlier task completion and change-tracking migrations and stores reminder clock times for recurring schedules. Existing application tables cover habits, tasks, expenses, income, budgets, goals, fitness, nutrition, study, sleep, mood, journal and routine. Related tables include habit check-ins, goal progress, preferences and schema versions. Planner tables use the `planner_` prefix.
 
 ## Verification scope
 
@@ -14,8 +14,8 @@ The Python tests exercise page rendering, existing record CRUD, habit check-ins,
 
 - Establish a multi-user ownership model and complete account workflows before sharing records with friends.
 - Validate PostgreSQL against a disposable database and design a reversible, independently verified data migration before any production change.
-- Expand the mobile client to the remaining modules and extend offline synchronization beyond task creation and completion.
-- Complete reminder editing, delivery preferences, quiet hours, device notification testing and a continuously available scheduling arrangement.
+- Verify mobile workflows and offline synchronization on actual devices.
+- Complete delivery preferences, quiet hours, device notification testing and a hosted scheduling arrangement.
 - Extend dashboard customization, module-specific workflows, reports and calendar coverage.
 - Add optional AI assistance and gamification after the core data model and workflows are established.
 

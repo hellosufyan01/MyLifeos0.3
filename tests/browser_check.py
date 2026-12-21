@@ -49,6 +49,24 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.locator("#search").fill("Browser test")
             page.get_by_role("button", name="Complete", exact=True).click()
             page.get_by_text("Completed", exact=True).wait_for()
+            paths=["/","/page/habits","/page/tasks","/page/finances","/page/goals","/page/analytics",
+                   "/page/fitness","/page/nutrition","/page/study","/page/sleep","/page/mood",
+                   "/page/routine","/page/settings","/planner","/calendar"]
+            for width in (320,360,390,430,1280):
+                page.set_viewport_size({"width":width,"height":850})
+                for path in paths:
+                    assert page.goto("http://127.0.0.1:15052"+path).status == 200, path
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (width,path)
+            page.goto("http://127.0.0.1:15052/page/tasks")
+            page.get_by_role("button", name="+ Add record").click()
+            page.locator("dialog[open] input[name=title]").fill("Unsaved draft")
+            page.request.post("http://127.0.0.1:15052/api/v1/tasks",data={"title":"Other device"})
+            page.evaluate("checkForUpdates()")
+            assert page.locator("#updates-available").is_visible()
+            assert page.locator("dialog[open] input[name=title]").input_value()=="Unsaved draft"
+            page.locator("dialog[open] button[type=button]").click()
+            page.locator("#updates-available").click()
+            page.get_by_text("Other device",exact=True).first.wait_for()
             assert not errors, errors
             browser.close()
         print("Mobile browser, task form, chart, planner and calendar checks passed")

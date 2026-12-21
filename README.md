@@ -1,6 +1,6 @@
 # MyLife OS 0.3
 
-An independent development version of the Flask life-management application. The web interface retains the existing dashboard and 13 navigation modules. This repository also contains a planning extension, a PWA shell and an early Android client.
+An independent development version of the Flask life-management application. The web interface retains the dashboard and 13 navigation modules. This repository also contains planning tools, a PWA shell and an Android development client.
 
 ## Run locally
 
@@ -23,11 +23,11 @@ The launcher opens the dashboard at http://127.0.0.1:5052. The Windows shortcut 
 - PWA manifest and service worker for an offline fallback. Pages and records require a connection. Installation behavior varies by browser.
 - SQLite backup and restore, plus JSON export. Export includes planner records. Backups contain personal data.
 
-The planner processes due work on requests to its data endpoint or when `flask --app app planner-tick` runs. It does not run continuously on its own. A separately configured scheduler is needed for processing while the app is idle. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
+The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
 
 ## Mobile preview
 
-The `mobile/` directory contains an Expo Router client with task creation, completion and local notification scheduling. It caches tasks in SQLite and queues changes for synchronization when the user reconnects in the app. A changed task can cause a conflict that requires review or discarding the pending change. The client has not been built or tested on a physical device.
+The `mobile/` directory contains an Expo Router client for life records, task calendars, planner items, settings and local notification scheduling. It caches records in SQLite and checks for changes when a screen becomes active and every 30 seconds while it is focused. Queued writes use operation identifiers and compare previous record snapshots. Conflicts are shown as pending changes for review and discard. The Android JavaScript bundle has been exported, but no APK or physical-device test has been completed.
 
 ```sh
 cd mobile
@@ -50,6 +50,6 @@ The automated Flask tests use a temporary SQLite database within this repository
 
 ## Project status
 
-This is a development preview. The web application remains single-user. Multi-user accounts and isolation, production PostgreSQL migration, full mobile module coverage, offline habit editing, server push, dependable background scheduling, AI assistance and gamification remain unfinished. Expanded module workflows remain pending. Do not treat this preview as ready for shared public deployment.
+This is a development preview. The application remains single-user. Multi-user workflows, verified PostgreSQL migration, server push, hosted background scheduling, AI assistance and gamification remain unfinished. Mobile device behavior and production hosting remain unverified. Do not treat this preview as ready for shared public deployment. See [stability notes](docs/STABILITY.md).
 
 No previous repository, live deployment or production database is used by this project. Existing personal records are not included. See [development notes](docs/DEVELOPMENT.md) for architecture and verification scope.

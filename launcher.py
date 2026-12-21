@@ -38,6 +38,11 @@ if __name__ == "__main__":
             server.serve_forever()
             server.server_close()
         else:
-            app.run(host=os.environ.get("MYLIFE_HOST", "127.0.0.1"), port=port, debug=False)
+            from planner import start_planner_worker
+            worker = start_planner_worker(app)
+            try:
+                app.run(host=os.environ.get("MYLIFE_HOST", "127.0.0.1"), port=port, debug=False)
+            finally:
+                worker.set()
 
 

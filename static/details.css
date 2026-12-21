@@ -8,5 +8,8 @@
 .calendar .checked{background:#5143a4}
 .calendar .missed{background:#583444}
 .calendar-nav{display:flex;justify-content:space-between;align-items:center}
+.calendar{min-width:0;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calendar .chip{min-width:0;padding:6px 2px;text-align:center}
+#updates-available:not([hidden]){position:fixed;bottom:18px;right:18px;z-index:20}
 @media(prefers-reduced-motion:reduce){.ring{animation:none}}
 

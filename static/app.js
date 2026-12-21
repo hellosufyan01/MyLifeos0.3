@@ -17,7 +17,12 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
   try {
-    const response = await fetch(form.action, {method:'POST', body:new FormData(form)});
+    const body=new FormData(form);
+    if(form.dataset.recordKey) {
+      const record=document.querySelector('#record-'+form.dataset.recordKey+'-'+form.dataset.recordId);
+      if(record) body.set('_expected',record.textContent);
+    }
+    const response = await fetch(form.action, {method:'POST', body});
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Could not save.');
     location.reload();
@@ -37,6 +42,7 @@ function editRecord(key, id) {
     if (input.type === 'checkbox') input.checked = !!record[input.name];
     else input.value = record[input.name] ?? '';
   }
+  form.elements._expected.value=JSON.stringify(record);
   form.closest('dialog').showModal();
 }
 let currentHabit;
@@ -128,5 +134,27 @@ if (buckets) {
     });
   });
 }
+
+const revisionMeta=document.querySelector('meta[name=mylife-revision]');
+const updateButton=document.querySelector('#updates-available');
+let formChanged=false, revisionCheckRunning=false;
+document.addEventListener('input',()=>{formChanged=true;});
+document.addEventListener('change',()=>{formChanged=true;});
+if(updateButton) updateButton.onclick=()=>location.reload();
+async function checkForUpdates() {
+  if(!revisionMeta || document.hidden || revisionCheckRunning) return;
+  revisionCheckRunning=true;
+  try {
+    const response=await fetch('/api/v1/revision');
+    if(!response.ok) return;
+    const data=await response.json();
+    if(String(data.version)!==revisionMeta.content) {
+      if(formChanged || document.querySelector('dialog[open]')) updateButton.hidden=false;
+      else location.reload();
+    }
+  } catch {} finally {revisionCheckRunning=false;}
+}
+setInterval(checkForUpdates,15000);
+document.addEventListener('visibilitychange',checkForUpdates);
 
 

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block content %}
-<section><h2>Performance reports</h2><div class="actions">{% for p in ['daily','weekly','monthly','yearly'] %}<a class="chip {{ 'selected' if p==period }}" href="?period={{ p }}">{{ p|title }}</a>{% endfor %}</div></section>
+<section><h2>Performance reports</h2><div class="actions">{% for p,label in [('daily','Today'),('weekly','Last 7 days'),('monthly','Last 30 days'),('yearly','Last 12 months')] %}<a class="chip {{ 'selected' if p==period }}" href="?period={{ p }}">{{ label }}</a>{% endfor %}</div></section>
 <div class="grid">{% for key,label in [('expenses','Expenses · ₹'),('income','Income · ₹'),('study','Study · minutes'),('fitness','Fitness · minutes'),('sleep','Sleep · minutes'),('habits','Habit check-ins'),('tasks','Completed tasks'),('goals','Goal progress totals')] %}
 <section><h3>{{ label }}</h3><canvas class="chart" data-key="{{ key }}"></canvas></section>{% endfor %}</div>
 <script type="application/json" id="buckets">{{ buckets|tojson }}</script>

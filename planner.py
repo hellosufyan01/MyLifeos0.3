@@ -1,9 +1,11 @@
 """Single-user planning extensions. Scheduling is invoked explicitly or by the open planner."""
 from datetime import datetime, date, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from threading import Lock, Event, Thread
 from flask import jsonify, render_template, request
 
 def register_planner(app, db, tables):
+    tick_lock = Lock()
     class WaterLog(db.Model):
         __tablename__ = "planner_water"
         id = db.Column(db.Integer, primary_key=True)
@@ -23,6 +25,7 @@ def register_planner(app, db, tables):
         active_end = db.Column(db.String(5), nullable=False, default="21:00")
         water_target = db.Column(db.Integer, nullable=False, default=2000)
         next_at = db.Column(db.DateTime, nullable=False)
+        clock_time = db.Column(db.String(24))
         enabled = db.Column(db.Boolean, nullable=False, default=True)
 
     class Notice(db.Model):
@@ -57,11 +60,7 @@ def register_planner(app, db, tables):
         title = db.Column(db.String(120), nullable=False)
         done = db.Column(db.Boolean, default=False, nullable=False)
 
-    class MobileOperation(db.Model):
-        __tablename__ = "planner_mobile_operations"
-        id = db.Column(db.String(80), primary_key=True)
-        action = db.Column(db.String(20), nullable=False)
-        task_id = db.Column(db.Integer, nullable=False)
+    MobileOperation = app.extensions["mobile_operation_model"]
 
     from sqlalchemy import event
     @event.listens_for(tables["tasks"], "before_delete")
@@ -75,22 +74,62 @@ def register_planner(app, db, tables):
     def advance(reminder, moment):
         zone = ZoneInfo(reminder.zone)
         local = moment.replace(tzinfo=timezone.utc).astimezone(zone)
+        scheduled = reminder.next_at.replace(tzinfo=timezone.utc).astimezone(zone)
         start, end = time.fromisoformat(reminder.active_start), time.fromisoformat(reminder.active_end)
         if reminder.repeat == "once":
             reminder.enabled = False
             return
         if reminder.repeat == "daily":
-            day = local.date() + timedelta(days=1)
-            nxt = datetime.combine(day, local.time().replace(tzinfo=None), zone)
+            clock = time.fromisoformat(reminder.clock_time) if reminder.clock_time else scheduled.time().replace(tzinfo=None)
+            nxt = datetime.combine(local.date(), clock, zone)
+            if nxt.astimezone(timezone.utc).replace(tzinfo=None) <= moment:
+                nxt = datetime.combine(local.date() + timedelta(days=1), clock, zone)
         else:
-            nxt = local + timedelta(minutes=reminder.interval)
-        if nxt.time().replace(tzinfo=None) > end:
+            step = timedelta(minutes=reminder.interval)
+            if scheduled.date() == local.date() and start <= scheduled.time().replace(tzinfo=None) <= end:
+                elapsed = moment - reminder.next_at
+                nxt = (reminder.next_at + step * (elapsed // step + 1)).replace(tzinfo=timezone.utc).astimezone(zone)
+            else:
+                beginning = datetime.combine(local.date(), start, zone)
+                elapsed = local - beginning
+                nxt = beginning + step * (max(timedelta(0), elapsed) // step + 1)
+        if reminder.repeat == "interval" and nxt.time().replace(tzinfo=None) > end:
             nxt = datetime.combine(nxt.date() + timedelta(days=1), start, zone)
-        elif nxt.time().replace(tzinfo=None) < start:
+        elif reminder.repeat == "interval" and nxt.time().replace(tzinfo=None) < start:
             nxt = datetime.combine(nxt.date(), start, zone)
         reminder.next_at = nxt.astimezone(timezone.utc).replace(tzinfo=None)
 
+    def reminder_values(data):
+        title = str(data.get("title", "")).strip()
+        category = str(data.get("category", "Task"))
+        zone = str(data.get("zone", "UTC"))
+        tz = ZoneInfo(zone)
+        repeat = data.get("repeat", "once")
+        interval = int(data.get("interval", 120))
+        target = int(data.get("water_target", 2000))
+        start, end = data.get("active_start", "09:00"), data.get("active_end", "21:00")
+        if not title or len(title) > 120 or repeat not in ("once", "daily", "interval"):
+            raise ValueError("Enter a title and valid repeat setting.")
+        if not 1 <= interval <= 1440 or not 1 <= target <= 10000:
+            raise ValueError("Enter a valid interval and water target.")
+        if time.fromisoformat(start) >= time.fromisoformat(end):
+            raise ValueError("Active end must follow active start.")
+        when = datetime.fromisoformat(data["when"])
+        if when.tzinfo is not None:
+            raise ValueError("Use a local date and time.")
+        local = when.replace(tzinfo=tz)
+        if local.astimezone(timezone.utc).astimezone(tz).replace(tzinfo=None) != when:
+            raise ValueError("That local time does not exist because of a timezone change.")
+        return dict(title=title, category=category[:40], zone=zone, repeat=repeat,
+                    interval=interval, water_target=target, active_start=start, active_end=end,
+                    clock_time=when.time().isoformat(),
+                    next_at=local.astimezone(timezone.utc).replace(tzinfo=None))
+
     def tick():
+        with tick_lock:
+            process_due()
+
+    def process_due():
         now = utcnow()
         for reminder in Reminder.query.filter_by(enabled=True).all():
             if reminder.next_at > now:
@@ -99,7 +138,7 @@ def register_planner(app, db, tables):
             local = now.replace(tzinfo=timezone.utc).astimezone(zone)
             day = local.date().isoformat()
             start, end = time.fromisoformat(reminder.active_start), time.fromisoformat(reminder.active_end)
-            if not start <= local.time().replace(tzinfo=None) <= end:
+            if reminder.repeat == "interval" and not start <= local.time().replace(tzinfo=None) <= end:
                 next_day = local.date() if local.time().replace(tzinfo=None) < start else local.date() + timedelta(days=1)
                 reminder.next_at = datetime.combine(next_day, start, zone).astimezone(timezone.utc).replace(tzinfo=None)
                 continue
@@ -137,13 +176,17 @@ def register_planner(app, db, tables):
     @app.get("/api/v1/planner")
     def planner_data():
         tick()
-        today = date.today().isoformat()
+        try:
+            today = date.fromisoformat(request.args.get("day", date.today().isoformat())).isoformat()
+        except ValueError:
+            return jsonify(error="Enter a valid date."), 400
         water = db.session.query(db.func.coalesce(db.func.sum(WaterLog.ml), 0)).filter_by(day=today).scalar()
         return jsonify(water_ml=water,
             water_history=[dict(id=w.id, day=w.day, ml=w.ml) for w in WaterLog.query.order_by(WaterLog.id.desc()).limit(60)],
             reminders=[dict(id=r.id, title=r.title, category=r.category, zone=r.zone, repeat=r.repeat,
                 interval=r.interval, active_start=r.active_start, active_end=r.active_end,
-                water_target=r.water_target, next_at=r.next_at.isoformat()+"Z", enabled=r.enabled)
+                water_target=r.water_target, next_at=r.next_at.isoformat()+"Z",
+                local_when=r.next_at.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(r.zone)).strftime("%Y-%m-%dT%H:%M"), enabled=r.enabled)
                 for r in Reminder.query.order_by(Reminder.next_at)],
             notices=[dict(id=n.id, title=n.title, read=n.read, created=n.created.isoformat()+"Z")
                 for n in Notice.query.order_by(Notice.id.desc()).limit(100)],
@@ -153,6 +196,18 @@ def register_planner(app, db, tables):
     @app.post("/api/v1/planner/<kind>")
     def planner_create(kind):
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify(error="Enter valid planner values."), 400
+        operation = data.get("operation_id")
+        if operation is not None and (not isinstance(operation, str) or not 1 <= len(operation) <= 80):
+            return jsonify(error="Invalid operation identifier."), 400
+        previous = db.session.get(MobileOperation, operation) if operation else None
+        if previous:
+            if previous.action != "planner:" + kind:
+                return jsonify(error="Operation conflict."), 409
+            model = {"water":WaterLog, "reminders":Reminder, "series":RepeatTask, "subtasks":Subtask}.get(kind)
+            row = db.session.get(model, previous.task_id) if model else None
+            return jsonify(ok=True, id=previous.task_id, record=planner_record(row) if row else None)
         try:
             if kind == "water":
                 amount = int(data.get("ml", 0))
@@ -161,26 +216,7 @@ def register_planner(app, db, tables):
                 day = date.fromisoformat(data.get("day") or date.today().isoformat()).isoformat()
                 db.session.add(WaterLog(day=day, ml=amount))
             elif kind == "reminders":
-                title = str(data.get("title", "")).strip()
-                category = str(data.get("category", "Task"))
-                zone = str(data.get("zone", "UTC"))
-                tz = ZoneInfo(zone)
-                repeat = data.get("repeat", "once")
-                interval = int(data.get("interval", 120))
-                target = int(data.get("water_target", 2000))
-                start, end = data.get("active_start", "09:00"), data.get("active_end", "21:00")
-                if not title or len(title) > 120 or repeat not in ("once", "daily", "interval"):
-                    raise ValueError("Enter a title and valid repeat setting.")
-                if not 1 <= interval <= 1440 or not 1 <= target <= 10000:
-                    raise ValueError("Enter a valid interval and water target.")
-                if time.fromisoformat(start) >= time.fromisoformat(end):
-                    raise ValueError("Active end must follow active start.")
-                when = datetime.fromisoformat(data["when"])
-                if when.tzinfo is not None:
-                    raise ValueError("Use a local date and time.")
-                db.session.add(Reminder(title=title, category=category[:40], zone=zone, repeat=repeat,
-                    interval=interval, water_target=target, active_start=start, active_end=end,
-                    next_at=when.replace(tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)))
+                db.session.add(Reminder(**reminder_values(data)))
             elif kind == "series":
                 title = str(data.get("title", "")).strip()
                 frequency = data.get("frequency")
@@ -196,8 +232,12 @@ def register_planner(app, db, tables):
                 db.session.add(Subtask(task_id=task_id, title=title))
             else:
                 return jsonify(error="Unknown record type."), 404
+            row = next(iter(db.session.new))
+            db.session.flush()
+            if operation:
+                db.session.add(MobileOperation(id=operation, action="planner:" + kind, task_id=row.id))
             db.session.commit()
-            return jsonify(ok=True)
+            return jsonify(ok=True, id=row.id, record=planner_record(row))
         except (ValueError, TypeError, KeyError, ZoneInfoNotFoundError) as exc:
             db.session.rollback()
             return jsonify(error=str(exc)), 400
@@ -206,31 +246,57 @@ def register_planner(app, db, tables):
     def planner_update(kind, ident):
         model = {"reminders": Reminder, "notices": Notice, "series": RepeatTask,
                  "water": WaterLog, "subtasks": Subtask}.get(kind)
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify(error="Enter valid planner values."), 400
+        operation = data.get("operation_id")
+        if operation is not None and (not isinstance(operation, str) or not 1 <= len(operation) <= 80):
+            return jsonify(error="Invalid operation identifier."), 400
+        previous = db.session.get(MobileOperation, operation) if operation else None
+        if previous:
+            if previous.action != kind + ":update" or previous.task_id != ident:
+                return jsonify(error="Operation conflict."), 409
+            row = db.session.get(model, ident) if model else None
+            return jsonify(ok=True, id=ident, record=planner_record(row) if row else None)
         row = db.session.get(model, ident) if model else None
         if not row:
             return jsonify(error="Record not found."), 404
-        data = request.get_json(silent=True) or {}
+        if "expected_enabled" in data and getattr(row, "enabled", None) != data["expected_enabled"]:
+            return jsonify(error="Planner item changed on the server. Review the current version."), 409
+        deleted = data.get("delete") is True
         if data.get("delete") is True:
             if kind == "series":
                 return jsonify(error="Pause a series to retain its history."), 400
             if kind == "reminders":
                 Notice.query.filter_by(reminder_id=row.id).delete()
             db.session.delete(row)
+        elif kind == "reminders" and data.get("edit") is True:
+            try:
+                values = reminder_values(data)
+            except (ValueError, TypeError, KeyError, ZoneInfoNotFoundError) as exc:
+                return jsonify(error=str(exc)), 400
+            for key, value in values.items():
+                setattr(row, key, value)
         elif kind in ("reminders", "series"):
-            row.enabled = not row.enabled
+            row.enabled = data["enabled"] if isinstance(data.get("enabled"), bool) else not row.enabled
         elif kind == "notices":
             row.read = True
         elif kind == "subtasks":
             row.done = not row.done
         else:
             return jsonify(error="Choose delete for this record."), 400
+        if operation:
+            db.session.add(MobileOperation(id=operation, action=kind + ":update", task_id=ident))
         db.session.commit()
-        return jsonify(ok=True)
+        return jsonify(ok=True, id=ident, record=planner_record(row) if not deleted else None)
 
     @app.get("/api/v1/tasks")
     def api_tasks():
+        subtasks = {}
+        for s in Subtask.query.order_by(Subtask.id):
+            subtasks.setdefault(s.task_id, []).append(dict(id=s.id, title=s.title, done=s.done))
         return jsonify([dict(id=t.id, title=t.title, completed=bool(t.completed), due=t.due,
-            subtasks=[dict(id=s.id, title=s.title, done=s.done) for s in Subtask.query.filter_by(task_id=t.id)])
+            subtasks=subtasks.get(t.id, []))
             for t in tables["tasks"].query.order_by(tables["tasks"].id.desc())])
 
     @app.post("/api/v1/tasks")
@@ -295,6 +361,12 @@ def register_planner(app, db, tables):
         tick()
         print("Planner processed.")
 
+    def planner_record(row):
+        return {column.name: (value.isoformat() if isinstance(value, (datetime, date)) else value)
+                for column in row.__table__.columns for value in [getattr(row, column.name)]}
+
+    app.extensions["planner_tick"] = tick
+
     def export_planner():
         result = {}
         for model in (WaterLog, Reminder, Notice, RepeatTask, Occurrence, Subtask, MobileOperation):
@@ -306,4 +378,19 @@ def register_planner(app, db, tables):
         return result
 
     return export_planner
+
+def start_planner_worker(app, interval=30):
+    stop = Event()
+    def run():
+        while not stop.is_set():
+            with app.app_context():
+                try:
+                    app.extensions["planner_tick"]()
+                except Exception:
+                    app.extensions["sqlalchemy"].session.rollback()
+                    app.logger.exception("Planner processing failed")
+            stop.wait(interval)
+    thread = Thread(target=run, name="mylife-planner", daemon=True)
+    thread.start()
+    return stop
 
