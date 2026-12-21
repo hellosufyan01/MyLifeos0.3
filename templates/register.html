@@ -1,0 +1,9 @@
+{% extends 'auth_base.html' %}{% block title %}Create account{% endblock %}{% block content %}
+<h2>Create account</h2>
+<form method="post"><input type="hidden" name="_csrf" value="{{ form_token }}">
+<label>Email<input name="email" type="email" autocomplete="username" maxlength="254" value="{{ email or '' }}" required></label>
+<label>Password (at least 10 characters)<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+<label>Repeat password<input name="confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+<button>Create account</button></form>
+<p><a class="link" href="{{ url_for('login') }}">I already have an account</a></p>
+{% endblock %}

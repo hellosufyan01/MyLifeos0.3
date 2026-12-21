@@ -23,6 +23,53 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -B -m unittest discover -s tests -v
 
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: mylife_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MYLIFE_TEST_DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/mylife_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -B -m unittest discover -s tests -v
+
+  upgrade:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: mylife_upgrade
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      # The last commit before accounts existed.
+      - run: git worktree add "$RUNNER_TEMP/previous" f252a52d008ec7d8cd1716686bee4a9ed6a87b00
+      - run: python -B tests/upgrade_from_previous.py "$RUNNER_TEMP/previous"
+      - run: python -B tests/upgrade_from_previous.py "$RUNNER_TEMP/previous"
+        env:
+          MYLIFE_TEST_DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/mylife_upgrade
+
   browser:
     runs-on: ubuntu-latest
     steps:

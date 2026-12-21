@@ -38,7 +38,18 @@ export async function discard(id:number) {
   await connection.runAsync('DELETE FROM pending_errors WHERE id=?',id);
   await connection.runAsync('DELETE FROM pending WHERE id=?',id);
 }
+// Removes everything cached or queued for one server. Used when the account
+// changes, so one person's data is never shown to or sent as another.
+export async function clearServerData(server:string) {
+  const connection=await db();
+  await connection.runAsync('DELETE FROM pending_errors WHERE id IN (SELECT id FROM pending WHERE server=?)',server);
+  for(const table of ['pending','task_cache','record_cache'])
+    await connection.runAsync('DELETE FROM '+table+' WHERE server=?',server);
+}
 const syncing=new Map<string,Promise<void>>();
+export async function syncFinished(server:string) {
+  await syncing.get(server)?.catch(()=>{});
+}
 export function sync(server:string, send:(path:string,body:object)=>Promise<unknown>) {
   const existing=syncing.get(server);
   if(existing) return existing;
@@ -50,6 +61,8 @@ async function syncChanges(server:string, send:(path:string,body:object)=>Promis
   let blocked=0;
   for(const change of await changes(server)) {
     if(change.error) {blocked++;continue;}
+    // Skip changes removed by a sign-out or account switch after the list was read.
+    if(!(await changes(server)).some(c=>c.id===change.id)) continue;
     const payload=JSON.parse(change.payload);
     const path=change.action==='create'?'tasks':change.action==='record'?payload.path:'tasks/'+payload.id+'/complete';
     let result:{id?:number;record?:RecordRow|null};

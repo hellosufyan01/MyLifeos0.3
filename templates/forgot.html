@@ -1,0 +1,9 @@
+{% extends 'auth_base.html' %}{% block title %}Reset password{% endblock %}{% block content %}
+<h2>Reset password</h2>
+{% if not mail_ready %}<p>This server cannot send email yet. Ask the person who runs it to create a reset link for you.</p>
+{% elif sent %}<p role="status">If an account uses that email, a reset link is on its way.</p>
+{% else %}<form method="post"><input type="hidden" name="_csrf" value="{{ form_token }}">
+<label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<button>Send reset link</button></form>{% endif %}
+<p><a class="link" href="{{ url_for('login') }}">Back to sign in</a></p>
+{% endblock %}
