@@ -1,0 +1,132 @@
+function message(text) {
+  const n = document.querySelector('#notice');
+  n.textContent = text; n.classList.add('visible');
+  setTimeout(() => n.classList.remove('visible'), 3500);
+}
+document.addEventListener('click', event => {
+  if (document.body.classList.contains('open') && !event.target.closest('aside, .menu')) {
+    document.body.classList.remove('open');
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') document.body.classList.remove('open');
+});
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-ajax]')) return;
+  event.preventDefault();
+  if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
+  try {
+    const response = await fetch(form.action, {method:'POST', body:new FormData(form)});
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'Could not save.');
+    location.reload();
+  } catch (error) { message(error.message); }
+});
+function openForm(key) {
+  const form = document.querySelector('#form-' + key);
+  form.reset(); form.action = '/record/' + key;
+  form.closest('dialog').showModal();
+}
+function editRecord(key, id) {
+  const record = JSON.parse(document.querySelector('#record-' + key + '-' + id).textContent);
+  const form = document.querySelector('#form-' + key);
+  form.reset(); form.action = '/record/' + key + '/' + id;
+  for (const input of form.elements) {
+    if (!input.name) continue;
+    if (input.type === 'checkbox') input.checked = !!record[input.name];
+    else input.value = record[input.name] ?? '';
+  }
+  form.closest('dialog').showModal();
+}
+let currentHabit;
+async function goalHistory(id) {
+  const dialog=document.querySelector('#goal-history'), list=document.querySelector('#goal-history-list');
+  list.textContent='Loading…'; dialog.showModal();
+  try {
+    const records=await (await fetch('/goal-history/'+id)).json();
+    list.replaceChildren();
+    if (!records.length) list.textContent='No progress changes recorded.';
+    for (const record of records) {
+      const line=document.createElement('p');
+      line.textContent=record.day.slice(0,10)+' · '+record.progress+'%'; list.append(line);
+    }
+  } catch { list.textContent='Could not load progress history.'; }
+}
+let calendarMonth = new Date();
+let calendarRecords = {};
+function localDate(year, month, day) {
+  return year + '-' + String(month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+}
+function drawCalendar() {
+  const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
+  document.querySelector('#month-label').textContent = calendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const grid = document.querySelector('#habit-calendar');
+  grid.replaceChildren();
+  for (const name of ['Su','Mo','Tu','We','Th','Fr','Sa']) {
+    const label = document.createElement('small'); label.textContent = name; grid.append(label);
+  }
+  for (let i=0;i<new Date(year,month,1).getDay();i++) grid.append(document.createElement('span'));
+  for (let day=1;day<=new Date(year,month+1,0).getDate();day++) {
+    const key=localDate(year,month,day), button=document.createElement('button');
+    button.type='button'; button.textContent=day;
+    if (key in calendarRecords) button.className=calendarRecords[key] ? 'checked' : 'missed';
+    button.title=key + (key in calendarRecords ? (calendarRecords[key] ? ' Completed' : ' Missed') : ' Unrecorded');
+    button.onclick=()=>{document.querySelector('#history-form [name=day]').value=key;};
+    grid.append(button);
+  }
+}
+function changeMonth(delta) {
+  calendarMonth = new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);
+  drawCalendar();
+}
+async function historyView(id) {
+  currentHabit = id;
+  const list = document.querySelector('#history-list');
+  list.textContent = 'Loading…';
+  document.querySelector('#history').showModal();
+  try {
+    const data = await (await fetch('/history/' + id)).json();
+    calendarMonth = new Date();
+    calendarRecords = Object.fromEntries(data.map(item=>[item.day,item.completed]));
+    drawCalendar();
+    list.replaceChildren();
+    if (!data.length) list.textContent = 'No check-ins yet.';
+    for (const item of data) {
+      const line = document.createElement('p');
+      line.textContent = item.day + (item.completed ? ' · Completed' : ' · Missed');
+      list.append(line);
+    }
+  } catch { list.textContent = 'Could not load history.'; }
+}
+document.addEventListener('submit', async event => {
+  if (event.target.id !== 'history-form') return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  try {
+    const response = await fetch('/check/' + currentHabit, {method:'POST', body:new FormData(event.target)});
+    if (!response.ok) throw Error('Could not update check-in.');
+    location.reload();
+  } catch (error) { message(error.message); }
+}, true);
+const buckets = document.querySelector('#buckets');
+if (buckets) {
+  const values = JSON.parse(buckets.textContent);
+  document.querySelectorAll('.chart').forEach(canvas => {
+    const data = values.map(v => v[canvas.dataset.key]);
+    if (window.Chart) {
+      new Chart(canvas, {type:'bar', data:{labels:values.map(v=>v.label),datasets:[{data,backgroundColor:'#8980f5',borderRadius:5}]}, options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aeb7ce'}},y:{beginAtZero:true,ticks:{color:'#aeb7ce'}}}}});
+      return;
+    }
+    const ctx = canvas.getContext('2d');
+    canvas.width = 600; canvas.height = 230;
+    const max = Math.max(1, ...data), step = 550 / data.length;
+    ctx.font = '12px sans-serif'; ctx.fillStyle = '#aeb7ce';
+    data.forEach((v,i) => {
+      const height = v/max*165, x = 25+i*step;
+      ctx.fillStyle = '#8980f5'; ctx.fillRect(x,190-height, Math.max(2,step-5),height);
+      if (data.length <= 12 || i % 5 === 0) {ctx.fillStyle='#aeb7ce';ctx.fillText(values[i].label,x,210);}
+    });
+  });
+}
+
+

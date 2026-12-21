@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='calendar.css') }}">
+<section class="hero"><div class="eyebrow">TASK PLANNING</div><h2>Calendar & board</h2><p>View due dates and track task completion.</p><a href="/planner">Back to planner</a></section>
+<section>
+  <div class="line"><button id="previous" type="button">Previous</button><strong id="period"></strong><button id="next" type="button">Next</button></div>
+  <label>View<select id="view"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option></select></label>
+  <label>Search tasks<input id="search" placeholder="Search by title"></label>
+  <div id="calendar-grid" class="calendar-grid"></div>
+</section>
+<section><h3>Task board</h3><div id="task-board" class="grid"></div></section>
+<p id="calendar-status" role="status"></p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='calendar.js') }}"></script>{% endblock %}
