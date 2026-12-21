@@ -8,8 +8,9 @@ The user id only ever comes from the verified session, never from request data.
 from contextlib import contextmanager
 
 from flask import g, has_app_context
-from sqlalchemy import Column, ForeignKey, Integer, event, inspect
+from sqlalchemy import Column, ForeignKey, Integer, Table, event, inspect
 from sqlalchemy.orm import declared_attr, with_loader_criteria
+from sqlalchemy.sql import visitors
 
 
 class OwnershipError(RuntimeError):
@@ -54,6 +55,13 @@ def find(model, ident, lock=False):
     return (query.with_for_update() if lock else query).first()
 
 
+def touches_private(statement):
+    """Look through subqueries too, so that count() and similar are covered."""
+    private = {model.__table__.name for model in Owned.__subclasses__()}
+    return any(isinstance(element, Table) and element.name in private
+               for element in visitors.iterate(statement))
+
+
 def install_guard(session_factory):
     @event.listens_for(session_factory, "do_orm_execute")
     def scope_statement(state):
@@ -61,7 +69,7 @@ def install_guard(session_factory):
             return
         if not (state.is_select or state.is_update or state.is_delete):
             return
-        if not any(issubclass(mapper.class_, Owned) for mapper in state.all_mappers):
+        if not touches_private(state.statement):
             return
         user_id = current_user_id()
         state.statement = state.statement.options(

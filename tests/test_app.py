@@ -272,7 +272,7 @@ class ApplicationTests(unittest.TestCase):
         env.pop("DATABASE_URL", None)
         subprocess.run([sys.executable, "-B", "-c", "import app"], cwd=Path(project.__file__).parent, env=env, check=True)
         with closing(sqlite3.connect(path)) as connection:
-            self.assertEqual(connection.execute("SELECT version FROM schema_version WHERE id=1").fetchone()[0], 5)
+            self.assertEqual(connection.execute("SELECT version FROM schema_version WHERE id=1").fetchone()[0], 6)
             self.assertEqual(connection.execute("SELECT title FROM tasks WHERE title='Migration task'").fetchone()[0], "Migration task")
             self.assertIsNotNone(connection.execute("SELECT version FROM change_version WHERE id=1").fetchone())
 
@@ -356,7 +356,7 @@ class ApplicationTests(unittest.TestCase):
         subprocess.run([sys.executable, "-c", "import app"], cwd=Path(project.__file__).parent, env=env, check=True)
         with closing(sqlite3.connect(path)) as connection:
             self.assertEqual(connection.execute("SELECT title FROM tasks").fetchone()[0], "Existing task")
-            self.assertEqual(connection.execute("SELECT version FROM schema_version").fetchone()[0], 5)
+            self.assertEqual(connection.execute("SELECT version FROM schema_version").fetchone()[0], 6)
 
 if __name__ == "__main__":
     unittest.main()

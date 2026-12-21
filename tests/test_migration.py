@@ -14,7 +14,7 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import Boolean, Column, DateTime, Integer, MetaData, Numeric, Table, create_engine, inspect, select, text
+from sqlalchemy import Boolean, Column, DateTime, Integer, MetaData, Numeric, String, Table, create_engine, inspect, select, text
 from sqlalchemy.engine import make_url
 
 import support
@@ -44,6 +44,8 @@ def legacy_metadata():
 
 
 def sample_value(column):
+    if column.name == "id" and isinstance(column.type, String):
+        return "legacy"
     if column.name == "id":
         return 7
     if column.name.endswith("_id"):

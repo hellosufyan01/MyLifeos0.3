@@ -311,7 +311,8 @@ class PasswordResetTests(AuthTestCase):
 
     def request_link(self, email):
         client = project.app.test_client()
-        token = support.form_token(client, "/forgot-password")
+        # Any signed-out page supplies the token, even when this form is hidden.
+        token = support.form_token(client, "/login")
         return client.post("/forgot-password", data={"email": email, "_csrf": token})
 
     def reset(self, token, password=None):
