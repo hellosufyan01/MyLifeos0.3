@@ -1,0 +1,68 @@
+# MyLifeOS 0.3 Project Status
+
+**Repository:** `hellosufyan01/MyLifeos0.3`  
+**Development branch:** `codex/my-life-os-03`  
+**Status:** Local single-user development preview. Not ready for shared or public use.
+
+## Summary
+
+The existing Flask/SQLite application and Expo preview are preserved. The current development branch has passing local backend, browser, startup, and mobile type checks. Authentication and ownership work is available in open PR #2, stacked on open PR #1; it has not been merged into the development branch. PR #2's GitHub Actions checks pass, but Neon, SMTP delivery, production proxy setup, and physical-device behavior remain unverified.
+
+## Implemented
+
+- Flask/Jinja web app with the 13 navigation modules and generic record CRUD/validation.
+- Dashboard summaries and configurable widgets; habit check-ins and goal progress history.
+- Planner with water logging, recurring daily/weekly tasks, subtasks, reminders, pause/resume/edit, and in-app notices.
+- Task API, task calendar/board, filtering, conflict detection, and change revision polling.
+- SQLite migrations through schema v5, SQLite backup/restore validation, and JSON export.
+- Expo preview screens, local SQLite cache and queued changes, plus account screens and secure token storage in PR #2.
+- Authentication and per-user ownership implementation in PR #2: registration/login/logout, server-side sessions, password reset, CSRF checks, database-backed rate limits, scoped export/restore, and legacy-data claim.
+
+## Partial or unverified
+
+- Module navigation is broader than module-specific behavior. Several modules use generic record forms and lack the full requested workflows (for example nutrition calories, study timetable/Pomodoro, finance CSV/PDF reports, richer routines, and advanced goal milestones).
+- Reminder system lacks full water-target-driven rescheduling, snooze/quiet hours, server push, and verified hosted scheduling.
+- Offline coverage is selected mobile records and queued changes; local cached data is not encrypted, and full device lifecycle/conflict behavior is unverified.
+- Android export/prebuild passed in CI, but no APK installation or physical-device test is verified. iPhone PWA installation is unverified.
+- PostgreSQL 17 CI passed on PR #2. Neon, live migration, and real production backup/rollback are unverified.
+- Password-reset mail is implemented but real SMTP delivery is unverified.
+
+## Current PRs and blockers
+
+- [PR #1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1): `codex/my-life-os-03` to `main`, head `f252a52`. Open, unmerged.
+- [PR #2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2): `feature/auth-ownership` to `codex/my-life-os-03`, head `031a32d`. Open, unmerged, based on PR #1's head.
+- A prior automated approval review rejected new authentication/security changes and prohibited bypassing that control. Do not make further security-code changes until the authorized review path resolves it. PR #2 remains preserved for review.
+- The exact PR #2 npm audit was attempted from its lockfile but registry DNS failed (`ENOTFOUND registry.npmjs.org`). The PR description reports 19 high and 4 moderate advisories; advisory identities and fixes are not verified.
+- GitHub MCP reports read-only repository permission (`push: false`); CLI access also failed DNS resolution. The local branch has one documentation-only commit ahead of its remote.
+- No Neon credentials/integration, controlled SMTP credentials, physical Android device, or staging host were available in this session.
+
+## Priority remaining work
+
+### Critical
+
+1. Review PR #1 first, then review PR #2 against the accepted base; do not merge without owner approval.
+2. Resolve the security approval block before changing authentication, ownership, token storage, or encryption code.
+3. Keep the unauthenticated base branch off untrusted networks; its phone launcher binds to `0.0.0.0`.
+
+### High
+
+1. Obtain npm registry access and audit the exact PR #2 lockfile; apply only SDK-compatible fixes and rerun Expo checks.
+2. Test PR #2 against a disposable Neon database/branch, including migration, claim, isolation, restore, and rollback.
+3. Verify proxy hop count/forwarded-header handling and rate limits on the intended host.
+4. Exercise password reset using a controlled SMTP sink/mailbox and then a dedicated real mailbox.
+5. Install a rebuilt Android APK on a physical device and verify auth, local data, offline sync, and notifications.
+
+### Medium
+
+- Improve module-specific flows, reminder behavior, sync diagnostics, backup protection, and large-list performance.
+- Test iPhone PWA installation and document platform-specific notification/offline limits.
+
+### Future enhancements
+
+- AI assistant, gamification, achievements, and broader reporting after core correctness and release gates.
+
+## Evidence
+
+- Local base branch checks: 28 backend tests passed; browser checks passed; mobile TypeScript check passed; Windows startup/duplicate-instance check passed.
+- PR #2 GitHub Actions run `51155090208`: all jobs passed, including 94 tests on Python 3.11 and 3.13; PostgreSQL 17 ran 94 with 3 SQLite-only tests skipped; upgrade, browser, mobile, Android export/prebuild, and Windows startup jobs passed.
+- No local live-host, Neon, SMTP, or physical-device test was performed.
