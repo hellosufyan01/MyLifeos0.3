@@ -62,10 +62,18 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 ## Testing and CI gaps
 
 - Local base checks: 28 backend tests, browser checks, mobile typecheck, and Windows startup/duplicate-instance check passed.
-- Current branch after finance CSV date-range filtering: **30 backend tests passed** and browser workflow **passed**. No mobile files changed in this increment.
+- Current branch after finance CSV date-range filtering and synthetic demo seeder: **31 backend tests passed** and browser workflow **passed**. The seeder regression test verifies the generated database has module data, selected routes render against it, and rerunning refuses to overwrite the existing file.
+- README documents how to create and select a separate ignored demo database. The generator writes only to the explicit target and protects the default application database.
 - A local `npm run typecheck` attempt could not execute because `mobile/node_modules` is absent (`tsc` not recognized). No dependency installation was performed.
 - PR #2 GitHub Actions run `51155090208`: SQLite 94/94 on Python 3.11 and 3.13; PostgreSQL 94 with 3 SQLite-only skips; upgrade, browser, mobile, Android export/prebuild, and Windows jobs passed.
 - Local PR #2 worktree after test-only timezone fixture correction `a6ad4ec`: **94 passed** on disposable SQLite. Initial 3 failures came from fixtures using local calendar dates with a UTC scheduler; no application data-isolation defect was established.
 - PR #1 has no workflow result surfaced in the repository query; its source checkpoint passed local checks above.
 - No independent security audit, real SMTP, Neon, reverse-proxy, staging, physical Android, or iPhone PWA test.
 - Proxy hop/forwarded-header tests and encrypted-cache/backup behavior are not demonstrated by current CI.
+
+## Demo-readiness increment
+
+- A synthetic SQLite fixture can now be generated with `python tools/seed_demo_database.py --database demo-data/mylifeos-demo.db`; records cover the dashboard, finance, goals, habits, study, fitness, nutrition, sleep, mood/journal, routine, tasks, and planner.
+- The generator never copies from the app's existing DB. It refuses to target the default DB and uses exclusive publication so an existing target is not replaced.
+- Verified routes against generated data: dashboard, finance, analytics, sleep, tasks, planner, and calendar. This proves route rendering with the fixture, not completeness of every module's product workflow.
+- An actual demo database was not retained in the repository; `*.db` is ignored. Owners can reproducibly generate local demo data from the committed script.

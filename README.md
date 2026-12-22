@@ -25,6 +25,18 @@ The launcher opens the dashboard at http://127.0.0.1:5052. The Windows shortcut 
 
 The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
 
+## College demo data
+
+Create a separate SQLite database containing synthetic records for the dashboard and modules:
+
+```powershell
+python tools\seed_demo_database.py --database demo-data\mylifeos-demo.db
+$env:MYLIFE_DATABASE = (Resolve-Path .\demo-data\mylifeos-demo.db).Path
+python launcher.py
+```
+
+The seeder only creates a new `.db` file and refuses to overwrite an existing file or the application's default database. The generated database is ignored by Git. To switch back to the usual local data, close the app and clear the environment variable with `$env:MYLIFE_DATABASE = $null` before starting it. Demo content is fabricated and should not be treated as personal records.
+
 ## Mobile preview
 
 The `mobile/` directory contains an Expo Router client for life records, task calendars, planner items, settings and local notification scheduling. It caches records in SQLite and checks for changes when a screen becomes active and every 30 seconds while it is focused. Queued writes use operation identifiers and compare previous record snapshots. Conflicts are shown as pending changes for review and discard. The Android JavaScript bundle has been exported, but no APK or physical-device test has been completed.

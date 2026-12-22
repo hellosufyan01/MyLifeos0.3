@@ -2,7 +2,7 @@
 
 **Repository:** `hellosufyan01/MyLifeos0.3`  
 **Development branch:** `codex/my-life-os-03`  
-**Status:** Local single-user development preview. Not ready for shared or public use.
+**Status:** Local single-user development preview. Core web workflows and a reproducible synthetic demo database are available; this is not ready for shared or public use.
 
 ## Summary
 
@@ -15,6 +15,7 @@ The existing Flask/SQLite application and Expo preview are preserved. The curren
 - Planner with water logging, recurring daily/weekly tasks, subtasks, reminders, pause/resume/edit, and in-app notices.
 - Task API, task calendar/board, filtering, conflict detection, and change revision polling.
 - Finance CSV export for expenses, income, and budgets, with optional date-range filtering, spreadsheet formula escaping, and invalid/reversed-range validation.
+- Synthetic demo database generator at `tools/seed_demo_database.py`, which creates a separate SQLite file, refuses to overwrite, and seeds records across the app modules and planner.
 - SQLite migrations through schema v5, SQLite backup/restore validation, and JSON export.
 - Expo preview screens, local SQLite cache and queued changes, plus account screens and secure token storage in PR #2.
 - Authentication and per-user ownership implementation in PR #2: registration/login/logout, server-side sessions, password reset, CSRF checks, database-backed rate limits, scoped export/restore, and legacy-data claim.
@@ -63,11 +64,13 @@ The existing Flask/SQLite application and Expo preview are preserved. The curren
 
 - AI assistant, gamification, achievements, and broader reporting after core correctness and release gates.
 
-## Evidence
+## Evidence (current local branch)
 
 - Local base branch checks: 28 backend tests passed; browser checks passed; mobile TypeScript check passed; Windows startup/duplicate-instance check passed.
-- Current development branch after finance CSV date-range filtering: `python -B -m unittest discover -s tests -v` **30 passed**; `python -B tests/browser_check.py` **passed**.
-- Local mobile typecheck was attempted but could not start because `mobile/node_modules` is absent (`tsc` not recognized). Dependencies were not installed; rely only on existing CI evidence until a deliberate local install is approved.
+- After adding the demo seeder and route/overwrite regression test: `python -B -m unittest discover -s tests -v` **31 passed**; `python -B tests/browser_check.py` **passed** (mobile browser, task form, chart, planner and calendar checks).
+- The demo seed regression test itself verified nonempty synthetic records, the dashboard/finance/analytics/sleep/tasks/planner/calendar routes, and refusal to overwrite an existing file.
+- Mobile typecheck was last attempted earlier and could not start because `mobile/node_modules` is absent (`tsc` not recognized). Dependencies were not installed. No new mobile check was executed in this increment.
+- Current uncommitted demo-readiness work has not yet been committed or pushed. Local remote access currently fails DNS resolution for `github.com`; `gh` CLI is unavailable.
 - PR #2 after `a6ad4ec`: `python -B -m unittest discover -s tests -v` **94 passed, 0 failed** on disposable SQLite. Before the fixture correction: 91 passed, 2 failed, 1 errored due to local-date versus UTC-date test setup.
 - PR #2 GitHub Actions run `51155090208`: all jobs passed, including 94 tests on Python 3.11 and 3.13; PostgreSQL 17 ran 94 with 3 SQLite-only tests skipped; upgrade, browser, mobile, Android export/prebuild, and Windows startup jobs passed.
 - No local live-host, Neon, SMTP, or physical-device test was performed.

@@ -188,6 +188,41 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.get("/export/finances.csv?start=bad-date").status_code, 400)
         self.assertEqual(self.client.get("/export/finances.csv?start=2026-12-24&end=2026-12-23").status_code, 400)
 
+    def test_demo_seed_creates_synthetic_database_and_refuses_overwrite(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root / "tools" / "seed_demo_database.py"
+        with tempfile.TemporaryDirectory(dir=root) as temp:
+            database = Path(temp) / "demo.db"
+            command = [sys.executable, str(script), "--database", str(database)]
+            created = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=30)
+            self.assertEqual(created.returncode, 0, created.stderr)
+            self.assertTrue(database.is_file())
+            with closing(sqlite3.connect(database)) as connection:
+                for table in ("habits", "tasks", "expenses", "income", "budgets", "goals",
+                              "fitness", "nutrition", "study", "sleep", "mood", "journal", "routine",
+                              "checkin", "goal_progress", "planner_water", "planner_reminders",
+                              "planner_repeat_tasks"):
+                    self.assertGreater(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0,
+                                       table)
+            demo_env = dict(os.environ, MYLIFE_DATABASE=str(database))
+            demo_env.pop("DATABASE_URL", None)
+            route_check = subprocess.run([sys.executable, "-c",
+                "import app; c=app.app.test_client(); paths=['/','/page/finances','/page/analytics',"
+                "'/page/sleep','/page/tasks','/planner','/calendar']; "
+                "codes=[c.get(p).status_code for p in paths]; print(codes); assert all(x==200 for x in codes)"],
+                cwd=root, env=demo_env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(route_check.returncode, 0, route_check.stderr + route_check.stdout)
+            before = database.read_bytes()
+            refused = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=30)
+            self.assertEqual(refused.returncode, 2)
+            self.assertEqual(database.read_bytes(), before)
+        with tempfile.TemporaryDirectory() as outside:
+            outside_database = Path(outside) / "demo.db"
+            rejected = subprocess.run([sys.executable, str(script), "--database", str(outside_database)],
+                                      cwd=root, capture_output=True, text=True, timeout=30)
+            self.assertEqual(rejected.returncode, 2)
+            self.assertFalse(outside_database.exists())
+
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta
         with project.app.app_context():
