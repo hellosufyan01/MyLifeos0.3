@@ -5,9 +5,10 @@
 - **Repository:** `https://github.com/hellosufyan01/MyLifeos0.3.git`
 - **Checkout:** `C:\Users\shaik\OneDrive\Documents\ChatGPT\mylife OS\MyLifeos0.3`
 - **Branch:** `codex/my-life-os-03`
-- **Latest local HEAD:** `3bdddf63f1d99d687513b41e075c51ba6e1a7f0a` (`Add safe synthetic demo database`). This is one commit ahead of `origin/codex/my-life-os-03` as last locally recorded; the remote could not be fetched to check for new commits.
+- **Current local HEAD:** `ffdabd9990fa41d3a90709e08b0161c3f157de45` (`Add portable local launch setup`). Earlier local commits `3bdddf63f1d99d687513b41e075c51ba6e1a7f0a` and `eb8f0cb8d92f384967628ac71cad2a257a4bfdbc` remain intact. Three local commits are ahead of the last locally recorded remote-tracking ref (`1833df3`); remote HEAD could not be fetched.
 - **Remote:** `origin` points to the correct repository for fetch and push.
-- The application/demo code commit changed `README.md`, `docs/PHASE_TRACKER.md`, `docs/PROJECT_STATUS.md`, `docs/TECHNICAL_AUDIT.md`, `tests/test_app.py`, and added `tools/seed_demo_database.py`. The handover file is being updated in a separate documentation commit.
+- Previous demo-readiness commits are `3bdddf63f1d99d687513b41e075c51ba6e1a7f0a` and `eb8f0cb8d92f384967628ac71cad2a257a4bfdbc`.
+- Commit `ffdabd9990fa41d3a90709e08b0161c3f157de45` adds `Start_MyLife_OS.bat`, `Start_MyLife_OS_Phone.bat` flag preservation, executable `launch.sh`, `README.md`, `tests/startup_check.py`, and project status/phase/audit docs. This handover follow-up records the final state separately.
 - Attempting `git ls-remote origin refs/heads/codex/my-life-os-03` failed because this terminal could not resolve `github.com`. GitHub connector confirms PRs #1 and #2 remain open. The `gh` CLI is unavailable. No merge or deployment was performed.
 
 ## Open pull requests
@@ -28,6 +29,10 @@
 - `python -B -m unittest discover -s tests -v`: **31 passed**.
 - `python -B tests/browser_check.py`: **passed** (mobile browser, task form, chart, planner and calendar checks).
 - Seed regression test verifies synthetic records, selected demo-backed routes, and overwrite refusal.
+- `python -B tests/startup_check.py`: **passed** for app startup, automatic SQLite schema creation on a disposable path, and duplicate-instance behavior.
+- The Windows batch launcher was exercised, but its fresh `.venv` install could not complete because this terminal could not resolve the Python package index. Do not claim fresh-clone package installation was verified.
+- A terminal Git remote query and a normal `git push` both failed with DNS resolution for `github.com`. The branch is still three commits ahead locally; no force push or rewrite was attempted.
+- The POSIX launcher was not run because this Windows environment does not have `sh` available.
 - No database migration, production DB access, mobile dependency install, APK build, external email, PostgreSQL/Neon, or physical device test was performed.
 - A previous local mobile typecheck attempt could not run because `mobile/node_modules` is absent (`tsc` unavailable). Do not describe a current mobile check as passed.
 
@@ -43,6 +48,8 @@
   ```
   The generator refuses overwrite. To use the default database later, close the app and clear `$env:MYLIFE_DATABASE` before restarting.
 - The database generated in tests is temporary. No demo DB file is tracked or copied from user data.
+- One-click Windows bootstrap requires Python 3.11+ plus the `py` launcher. First dependency install requires internet. `launch.sh` is provided for macOS/Linux with Python 3.11+ and a terminal but was not tested on those platforms. Both use a project-local `.venv` and local SQLite; a hosted DB is not required for independent local use.
+- Each computer's database is separate. Cloud hosting, accounts, and cross-device sync are not implemented on the base branch.
 
 ## Mobile, reminders, and deployment status
 
@@ -57,7 +64,7 @@ A prior automated security review rejected an uncommitted attempt to add authent
 
 ## Next tasks, in order
 
-1. Retry a normal fetch and push after terminal DNS/network access to GitHub is restored. Verify remote HEAD before pushing; preserve both new local commits if connectivity remains unavailable.
+1. Retry a normal fetch and push after terminal DNS/network access to GitHub and the package index is restored. Verify remote HEAD before pushing; preserve the existing two commits and all new local commits if connectivity remains unavailable.
 2. For the college demo, generate a synthetic DB and run the app locally using the documented command; verify the user's chosen walkthrough manually.
 3. Continue Phase 2 with one confirmed module workflow gap at a time and regression tests. Do not duplicate the seeded-data task.
 4. Prepare mobile dependencies deliberately from the existing lockfile, inspect advisories, and run Expo checks without blind upgrades.
