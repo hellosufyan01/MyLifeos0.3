@@ -1,0 +1,82 @@
+# Accounts, data ownership and upgrading
+
+## Upgrading an existing single-user install
+
+The first start of this version changes the database schema (version 5 to 6). The change is additive: it adds an owner column and new tables, and rewrites no existing rows. Your old records have no owner, so **they are hidden until you claim them**. They are not deleted.
+
+1. Stop the application.
+2. Copy `mylife_v03.db` somewhere safe yourself.
+3. Start the application. On SQLite it also saves `backups/pre-migration-*.db` before changing anything.
+4. Create your account at `/register`.
+5. Claim the old records (Windows):
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m flask --app app claim-legacy-data you@example.com
+   ```
+
+   Elsewhere: `flask --app app claim-legacy-data you@example.com`. SQLite is backed up again first. Only one account can ever claim the old records. The command shows when the account was created and asks you to confirm; if that date is not when you registered, stop.
+6. Sign in and check your records.
+
+**Set `DATABASE_URL` with care.** The application upgrades whatever database it is pointed at as soon as it starts. Never start a development checkout against a production database.
+
+### PostgreSQL and Neon
+
+Take a `pg_dump` or create a Neon branch first, and try the upgrade on that copy. Start one instance for the upgrade, then run `claim-legacy-data` with the same `DATABASE_URL`. This project has no tool for moving SQLite data into PostgreSQL.
+
+### Rolling back
+
+Stop the application, then use the previous code **together with** the pre-migration backup. Records created after the upgrade are not in that backup. Do not run the previous code against an upgraded database: it has no accounts, so it would show every user's records to anyone who can reach it.
+
+## Server commands
+
+| Command | Purpose |
+|---|---|
+| `flask --app app create-user EMAIL` | Create an account (works when registration is off) |
+| `flask --app app reset-link EMAIL` | Print a 30-minute, single-use password reset link |
+| `flask --app app claim-legacy-data EMAIL` | Assign pre-account records to one account |
+| `flask --app app planner-tick` | Process due reminders and recurring tasks for all accounts |
+
+## Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MYLIFE_ENV=production` | unset (`wsgi.py` sets it) | Secure, `__Host-` cookies and HSTS |
+| `MYLIFE_SECURE_COOKIES=1` | unset | The same without the production flag |
+| `MYLIFE_TRUSTED_PROXIES` | `0` | Number of reverse proxies in front. **Set this behind a proxy**, or all visitors share one rate limit. Never set it without a proxy |
+| `MYLIFE_ALLOW_REGISTRATION=0` | on | Turn off self-registration |
+| `MYLIFE_SESSION_IDLE_MINUTES` | `10080` (7 days) | Sign out after this much inactivity |
+| `MYLIFE_SESSION_DAYS` | `30` | Maximum session length |
+| `MYLIFE_BASE_URL` | unset | Public `https://` address used in reset links |
+| `MYLIFE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | unset, port `587` | STARTTLS mail for password reset. Email reset is off until host, from and base URL are set |
+
+No application secret key is needed. Session tokens are random values held in the database as SHA-256 digests.
+
+## How it works
+
+- **Passwords:** Werkzeug scrypt, 10 to 128 characters.
+- **Browser sessions:** `HttpOnly`, `SameSite=Lax` cookie. The token is replaced every 24 hours, with a 60-second grace period for requests already in flight. Background polling does not extend a session.
+- **App sessions:** bearer token, accepted only under `/api/`, renewable through `/api/v1/auth/refresh` with the current token only. The app keeps it with `expo-secure-store` (Android Keystore, iOS Keychain), and Android backup of app data is turned off. Rebuild the native app after this change.
+- **Restore:** files holding more than one account, or generated columns, are refused. The newest 10 safety copies per account are kept.
+- **CSRF:** every cookie-authenticated write needs the session's token (`X-CSRF-Token` header or `_csrf` field).
+- **Rate limits per 15 minutes:** 5 failed sign-ins per email and address, 30 per address. Per hour: 100 per email, 10 registrations per address, 3 reset emails per account.
+- **Ownership:** every private table has `user_id`. Routes filter with `owned()` and `find()` from `ownership.py`; a session guard filters ORM queries again and raises if no user is set. Another user's record id returns 404.
+
+### Adding a new private table
+
+Inherit `Owned`, query through `owned()` or `find()`, and add the table to `transfer.py` so backups include it. A test fails if a new table is neither owned nor listed as shared.
+
+### Shared tables
+
+`users`, `auth_sessions`, `password_resets`, `auth_attempts`, `schema_version` and `legacy_claim` are account or system tables. `preference`, `planner_mobile_operations` and `change_version` are the pre-account tables, kept so nothing is lost; no page or API reads them.
+
+## Known limitations
+
+- No email verification, multi-factor authentication, in-app password change or account deletion. Change a password through reset.
+- Registration reveals whether an email already has an account. Someone who knows an email can trigger its hourly sign-in or reset limit.
+- Isolation is enforced by the application. There is no database row-level security, and `user_id` stays nullable for unclaimed legacy rows.
+- The content security policy does not restrict scripts, because pages use inline handlers.
+- Cached records and queued changes on the phone are not encrypted by the app. Revoking a session or "sign out on all devices" does not erase them from a phone; they go when someone signs out on that phone or signs in as another account. Use HTTPS outside local development.
+- `npm audit` reports advisories in Expo SDK 54 dependencies that predate accounts. Fixing all of them needs an SDK upgrade.
+- Server-side backup copies are unencrypted, and migration and claim copies are never pruned. Restore needs a writable disk, so it will not work on read-only serverless hosts.
+- Restoring a backup discards stored operation ids, so an app change that was mid-retry can be applied twice.
+- Extremely large numbers in requests can produce a server error on PostgreSQL.

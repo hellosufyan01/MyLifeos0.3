@@ -1,4 +1,4 @@
-"""Local MyLife OS 0.2 application."""
+"""MyLife OS 0.3 application. Every private record belongs to one account."""
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -11,9 +11,16 @@ import os
 import sqlite3
 import tempfile
 import calendar
+import click
 
 from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file, send_from_directory, abort, g, has_request_context
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import event, exc as sqlalchemy_exc
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from auth import register_auth
+from ownership import Owned, acting_as, current_user_id, find, install_guard, owned
+import transfer
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
@@ -24,7 +31,14 @@ elif database_url.startswith("postgresql://"):
     database_url = "postgresql+psycopg://" + database_url[len("postgresql://"):]
 app.config.update(SQLALCHEMY_DATABASE_URI=database_url,
                   SQLALCHEMY_TRACK_MODIFICATIONS=False, MAX_CONTENT_LENGTH=16 * 1024 * 1024)
+if database_url.startswith("postgresql"):
+    # Neon suspends idle computes and its pooler reassigns connections.
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "connect_args": {"prepare_threshold": None}}
+trusted_proxies = int(os.environ.get("MYLIFE_TRUSTED_PROXIES", "0"))
+if trusted_proxies:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=trusted_proxies, x_host=trusted_proxies)
 db = SQLAlchemy(app)
+db.exc = sqlalchemy_exc
 
 @app.get("/sw.js")
 def service_worker():
@@ -65,8 +79,11 @@ WIDGETS = {"progress":"Daily progress", "habits":"Habit check-in", "priorities":
            "spending":"Recent spending", "actions":"Quick actions", "deadlines":"Upcoming deadlines",
            "activity":"Recent activity", "highlights":"Daily highlights"}
 
+def preference_row(key):
+    return owned(UserPreference).filter_by(key=key).first()
+
 def selected_widgets():
-    preference = db.session.get(Preference, "dashboard_widgets")
+    preference = preference_row("dashboard_widgets")
     return json.loads(preference.value) if preference else list(WIDGETS)
 TABLES = {}
 for key, (_, _, fields) in SPECS.items():
@@ -78,15 +95,17 @@ for key, (_, _, fields) in SPECS.items():
         columns[name] = db.Column(typ, nullable=True)
     if key == "tasks":
         columns["completed_on"] = db.Column(db.String(10))
-    TABLES[key] = type(key.title() + "Entry", (db.Model,), {"__tablename__": key, **columns})
+    TABLES[key] = type(key.title() + "Entry", (Owned, db.Model), {"__tablename__": key, **columns})
 
-class Checkin(db.Model):
+class Checkin(Owned, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     habit_id = db.Column(db.Integer, db.ForeignKey("habits.id"), nullable=False)
     day = db.Column(db.String(10), nullable=False)
     completed = db.Column(db.Boolean, nullable=False, default=True)
     __table_args__ = (db.UniqueConstraint("habit_id", "day"),)
 
+# Preference, MobileOperation and ChangeVersion are the pre-account tables. They
+# are kept unchanged so no data is lost; the User* tables below replace them.
 class Preference(db.Model):
     key = db.Column(db.String(80), primary_key=True)
     value = db.Column(db.Text, nullable=False)
@@ -95,7 +114,7 @@ class SchemaVersion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     version = db.Column(db.Integer, nullable=False)
 
-class GoalProgress(db.Model):
+class GoalProgress(Owned, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     goal_id = db.Column(db.Integer, db.ForeignKey("goals.id"), nullable=False)
     progress = db.Column(db.Integer, nullable=False)
@@ -112,6 +131,32 @@ class ChangeVersion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     version = db.Column(db.Integer, nullable=False, default=0)
 
+class UserPreference(Owned, db.Model):
+    __tablename__ = "user_preference"
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    key = db.Column(db.String(80), primary_key=True)
+    value = db.Column(db.Text, nullable=False)
+
+class UserOperation(Owned, db.Model):
+    """Idempotency keys chosen by clients, so they are scoped to their owner."""
+    __tablename__ = "user_operation"
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    id = db.Column(db.String(80), primary_key=True)
+    action = db.Column(db.String(20), nullable=False)
+    task_id = db.Column(db.Integer, nullable=False)
+
+class UserRevision(Owned, db.Model):
+    __tablename__ = "user_revision"
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    version = db.Column(db.Integer, nullable=False, default=0)
+
+class LegacyClaim(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+def create_user_rows(connection, user_id):
+    connection.execute(UserRevision.__table__.insert().values(user_id=user_id, version=0))
+
 def backup_before_migration():
     if db.engine.dialect.name != "sqlite":
         return
@@ -124,7 +169,7 @@ def backup_before_migration():
     with closing(sqlite3.connect(source_path)) as source:
         has_version = source.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_version'").fetchone()
         version = source.execute("SELECT version FROM schema_version WHERE id=1").fetchone() if has_version else None
-        if version and version[0] >= 5:
+        if version and version[0] >= 6:
             return
         folder = source_path.parent / "backups"
         folder.mkdir(exist_ok=True)
@@ -135,12 +180,36 @@ def backup_before_migration():
             if saved.execute("PRAGMA quick_check").fetchone() != ("ok",):
                 raise RuntimeError("The pre-migration backup could not be verified.")
 
+def owned_tables():
+    """Tables that gained an owner column in schema version 6."""
+    return [mapper.local_table for mapper in db.Model.registry.mappers if issubclass(mapper.class_, Owned)]
+
+def add_owner_columns():
+    # Additive only: existing rows and ids are untouched and stay unowned.
+    inspector = db.inspect(db.engine)
+    missing = [table.name for table in owned_tables()
+               if "user_id" not in {c["name"] for c in inspector.get_columns(table.name)}]
+    with db.engine.begin() as connection:
+        for name in sorted(missing):
+            connection.execute(db.text(f'ALTER TABLE "{name}" ADD COLUMN user_id INTEGER REFERENCES users (id)'))
+            connection.execute(db.text(f'CREATE INDEX IF NOT EXISTS "ix_{name}_user_id" ON "{name}" (user_id)'))
+
 def migrate():
+    if db.engine.dialect.name == "postgresql":
+        # Stops two starting processes from altering tables at the same time.
+        with db.engine.begin() as lock:
+            lock.execute(db.text("SELECT pg_advisory_xact_lock(7319060)"))
+            upgrade_schema()
+    else:
+        upgrade_schema()
+
+def upgrade_schema():
     backup_before_migration()
     # Initial schema is created without replacing existing tables.
     db.create_all()
+    add_owner_columns()
     if not db.session.get(SchemaVersion, 1):
-        db.session.add(SchemaVersion(id=1, version=5))
+        db.session.add(SchemaVersion(id=1, version=6))
         db.session.commit()
     elif db.session.get(SchemaVersion, 1).version == 1:
         # create_all has added the new goal progress table without changing existing rows.
@@ -172,6 +241,10 @@ def migrate():
                                    {"clock":clock, "id":reminder["id"]})
         version.version = 5
         db.session.commit()
+    if version.version == 5:
+        # The owner columns were added above.
+        version.version = 6
+        db.session.commit()
     if not db.session.get(ChangeVersion, 1):
         db.session.add(ChangeVersion(id=1, version=0))
         db.session.commit()
@@ -188,7 +261,7 @@ def serialize(key, row):
 def rows(key):
     cache = g.setdefault("record_cache", {}) if has_request_context() else {}
     if key not in cache:
-        cache[key] = [serialize(key, r) for r in TABLES[key].query.order_by(TABLES[key].id.desc()).all()]
+        cache[key] = [serialize(key, r) for r in owned(TABLES[key]).order_by(TABLES[key].id.desc()).all()]
     return [item.copy() for item in cache[key]]
 
 def validate(key, data):
@@ -236,20 +309,26 @@ def validate(key, data):
 
 @app.context_processor
 def common():
-    preference = db.session.get(Preference, "name")
-    revision = db.session.get(ChangeVersion, 1)
-    return dict(nav=NAV, today=date.today().isoformat(), specs=SPECS,
-                display_name=preference.value if preference else "",
-                revision=revision.version if revision else 0)
+    shared = dict(nav=NAV, today=date.today().isoformat(), specs=SPECS,
+                  display_name="", revision=0, account_email="", csrf_token="")
+    if g.get("auth"):
+        preference = preference_row("name")
+        shared.update(display_name=preference.value if preference else "", revision=revision_number(),
+                      account_email=g.auth["email"], csrf_token=g.auth["csrf"])
+    return shared
+
+def revision_number():
+    revision = owned(UserRevision).first()
+    return revision.version if revision else 0
 
 @app.get("/api/v1/revision")
 def current_revision():
-    return jsonify(version=db.session.get(ChangeVersion, 1).version)
+    return jsonify(version=revision_number())
 
 def overview():
     day = date.today().isoformat()
     habits = rows("habits")
-    checks = {(c.habit_id, c.day): c.completed for c in Checkin.query.all()}
+    checks = {(c.habit_id, c.day): c.completed for c in owned(Checkin).all()}
     for h in habits:
         h["checked"] = checks.get((h["id"], day), False)
         cursor = date.today()
@@ -299,7 +378,7 @@ def dashboard():
 @app.post("/dashboard-widgets")
 def dashboard_widgets():
     choices = [key for key in request.form.getlist("widgets") if key in WIDGETS]
-    preference = db.session.get(Preference, "dashboard_widgets") or Preference(key="dashboard_widgets")
+    preference = preference_row("dashboard_widgets") or UserPreference(key="dashboard_widgets")
     preference.value = json.dumps(choices)
     db.session.add(preference)
     db.session.commit()
@@ -316,7 +395,7 @@ def page(section):
     if section == "dashboard":
         return redirect(url_for("dashboard"))
     if section == "settings":
-            return render_template("settings.html", page=section, name=Preference.query.filter_by(key="name").first(),
+            return render_template("settings.html", page=section, name=preference_row("name"),
                                    widget_options=WIDGETS, widgets=selected_widgets())
     if section == "analytics":
         period = request.args.get("period", "weekly")
@@ -325,9 +404,9 @@ def page(section):
         length = {"daily": 1, "weekly": 7, "monthly": 30, "yearly": 365}[period]
         start = date.today() - timedelta(days=length-1)
         buckets = []
-        checkins = [(c.day, c.completed) for c in Checkin.query.all()]
+        checkins = [(c.day, c.completed) for c in owned(Checkin).all()]
         goal_history = [(p.goal_id, p.recorded.date().isoformat(), p.progress)
-                        for p in GoalProgress.query.order_by(GoalProgress.recorded, GoalProgress.id)]
+                        for p in owned(GoalProgress).order_by(GoalProgress.recorded, GoalProgress.id)]
         count = length if length <= 30 else 12
         for i in range(count):
             if length <= 30:
@@ -407,7 +486,7 @@ def module_summary(section):
                 ("Month balance", f"₹{earned-spent:.2f}"), ("Budget remaining", f"₹{budget-spent:.2f}" if budget else "No budget"),
                 ("Year income", f"₹{total(income, year):.2f}"), ("Year expenses", f"₹{total(expenses, year):.2f}")]
     if section == "habits":
-        checks = Checkin.query.all()
+        checks = owned(Checkin).all()
         weekly = [c for c in checks if week_start <= c.day <= today.isoformat()]
         monthly = [c for c in checks if c.day.startswith(month)]
         return [("Habits", len(rows("habits"))), ("7-day check-ins", sum(c.completed for c in weekly)),
@@ -456,7 +535,7 @@ def save(key, ident=None):
     model = TABLES[key]
     if ident:
         begin_record_write()
-    row = model.query.filter_by(id=ident).with_for_update().first() if ident else model()
+    row = find(model, ident, lock=True) if ident else model()
     if row is None:
         abort(404)
     if ident and not matches_form_snapshot(key, row):
@@ -490,7 +569,7 @@ def delete(key, ident):
     if key not in TABLES:
         abort(404)
     begin_record_write()
-    row = TABLES[key].query.filter_by(id=ident).with_for_update().first()
+    row = find(TABLES[key], ident, lock=True)
     if not row:
         abort(404)
     if not matches_form_snapshot(key, row):
@@ -501,9 +580,9 @@ def delete(key, ident):
 def remove_record(key, row, commit=True):
     ident = row.id
     if key == "habits":
-        Checkin.query.filter_by(habit_id=ident).delete()
+        owned(Checkin).filter_by(habit_id=ident).delete()
     if key == "goals":
-        GoalProgress.query.filter_by(goal_id=ident).delete()
+        owned(GoalProgress).filter_by(goal_id=ident).delete()
     db.session.delete(row)
     if commit:
         db.session.commit()
@@ -534,14 +613,14 @@ def api_write_record(key, ident=None):
         return jsonify(error="Choose a record to delete."), 400
     action_key = key + ":" + action
     begin_record_write()
-    previous = db.session.get(MobileOperation, operation)
+    previous = previous_operation(operation)
     if previous:
         if previous.action != action_key or (ident and previous.task_id != ident):
             return jsonify(error="Operation conflict."), 409
-        current = db.session.get(TABLES[key], previous.task_id) if action != "delete" else None
+        current = find(TABLES[key], previous.task_id) if action != "delete" else None
         return jsonify(id=previous.task_id, record=serialize(key, current) if current else None)
     model = TABLES[key]
-    row = model.query.filter_by(id=ident).with_for_update().first() if ident else model()
+    row = find(model, ident, lock=True) if ident else model()
     if row is None:
         return jsonify(error="Record not found."), 404
     if ident and data.get("expected") != serialize(key, row):
@@ -558,14 +637,14 @@ def api_write_record(key, ident=None):
         store_values(key, row, values, commit=False)
         db.session.flush()
         record_id = row.id
-    db.session.add(MobileOperation(id=operation, action=action_key, task_id=record_id))
+    db.session.add(UserOperation(id=operation, action=action_key, task_id=record_id))
     db.session.commit()
     return jsonify(id=record_id, record=serialize(key, row) if action != "delete" else None)
 
 @app.get("/api/v1/checkins")
 def api_checkins():
     return jsonify([dict(id=c.id, habit_id=c.habit_id, day=c.day, completed=c.completed)
-                    for c in Checkin.query.order_by(Checkin.id.desc())])
+                    for c in owned(Checkin).order_by(Checkin.id.desc())])
 
 @app.post("/api/v1/checkins")
 def api_save_checkin():
@@ -575,11 +654,11 @@ def api_save_checkin():
     operation = data.get("operation_id")
     if not isinstance(operation, str) or not 1 <= len(operation) <= 80:
         return jsonify(error="An operation identifier is required."), 400
-    previous = db.session.get(MobileOperation, operation)
+    previous = previous_operation(operation)
     if previous:
         if previous.action != "checkin:save":
             return jsonify(error="Operation conflict."), 409
-        row = db.session.get(Checkin, previous.task_id)
+        row = find(Checkin, previous.task_id)
         return jsonify(id=previous.task_id, record=dict(id=row.id, habit_id=row.habit_id, day=row.day,
                        completed=row.completed) if row else None)
     try:
@@ -589,9 +668,9 @@ def api_save_checkin():
             raise ValueError()
     except (KeyError, TypeError, ValueError):
         return jsonify(error="Enter a valid check-in."), 400
-    if not db.session.get(TABLES["habits"], habit_id):
+    if not find(TABLES["habits"], habit_id):
         return jsonify(error="Habit not found."), 404
-    row = Checkin.query.filter_by(habit_id=habit_id, day=day).with_for_update().first()
+    row = owned(Checkin).filter_by(habit_id=habit_id, day=day).with_for_update().first()
     if data.get("expected") != (row.completed if row else None):
         return jsonify(error="Check-in changed on the server. Review the current version."), 409
     if not row:
@@ -599,12 +678,15 @@ def api_save_checkin():
         db.session.add(row)
     row.completed = data["completed"]
     db.session.flush()
-    db.session.add(MobileOperation(id=operation, action="checkin:save", task_id=row.id))
+    db.session.add(UserOperation(id=operation, action="checkin:save", task_id=row.id))
     db.session.commit()
     return jsonify(id=row.id, record=dict(id=row.id, habit_id=row.habit_id, day=row.day, completed=row.completed))
 
+def previous_operation(operation):
+    return owned(UserOperation).filter_by(id=operation).first()
+
 def settings_snapshot():
-    name = db.session.get(Preference, "name")
+    name = preference_row("name")
     return dict(id=1, name=name.value if name else "", widgets=selected_widgets())
 
 @app.get("/api/v1/settings")
@@ -619,7 +701,7 @@ def api_save_settings():
     operation = data.get("operation_id")
     if not isinstance(operation, str) or not 1 <= len(operation) <= 80:
         return jsonify(error="An operation identifier is required."), 400
-    previous = db.session.get(MobileOperation, operation)
+    previous = previous_operation(operation)
     if previous:
         if previous.action != "settings:save":
             return jsonify(error="Operation conflict."), 409
@@ -631,23 +713,23 @@ def api_save_settings():
         return jsonify(error="Enter valid settings."), 400
     for key, value in (("name", str(values.get("name", ""))[:60]),
                        ("dashboard_widgets", json.dumps([w for w in values.get("widgets", []) if isinstance(w, str) and w in WIDGETS]))):
-        row = db.session.get(Preference, key) or Preference(key=key)
+        row = preference_row(key) or UserPreference(key=key)
         row.value = value
         db.session.add(row)
-    db.session.add(MobileOperation(id=operation, action="settings:save", task_id=1))
+    db.session.add(UserOperation(id=operation, action="settings:save", task_id=1))
     db.session.commit()
     return jsonify(id=1, record=settings_snapshot())
 
 @app.post("/check/<int:ident>")
 def check(ident):
-    if not db.session.get(TABLES["habits"], ident):
+    if not find(TABLES["habits"], ident):
         abort(404)
     day = request.form.get("day", date.today().isoformat())
     try:
         date.fromisoformat(day)
     except ValueError:
         return jsonify(error="Invalid date."), 400
-    record = Checkin.query.filter_by(habit_id=ident, day=day).first()
+    record = owned(Checkin).filter_by(habit_id=ident, day=day).first()
     if record is None:
         record = Checkin(habit_id=ident, day=day, completed=True)
         db.session.add(record)
@@ -658,117 +740,169 @@ def check(ident):
 
 @app.get("/history/<int:ident>")
 def history(ident):
-    return jsonify([dict(day=c.day, completed=c.completed) for c in Checkin.query.filter_by(habit_id=ident).order_by(Checkin.day.desc())])
+    if not find(TABLES["habits"], ident):
+        abort(404)
+    return jsonify([dict(day=c.day, completed=c.completed) for c in owned(Checkin).filter_by(habit_id=ident).order_by(Checkin.day.desc())])
 
 @app.get("/goal-history/<int:ident>")
 def goal_history(ident):
+    if not find(TABLES["goals"], ident):
+        abort(404)
     return jsonify([dict(day=p.recorded.isoformat(), progress=p.progress)
-                    for p in GoalProgress.query.filter_by(goal_id=ident).order_by(GoalProgress.id.desc())])
+                    for p in owned(GoalProgress).filter_by(goal_id=ident).order_by(GoalProgress.id.desc())])
 
 @app.post("/preferences")
 def preferences():
     name = request.form.get("name", "").strip()[:60] or "there"
-    p = db.session.get(Preference, "name") or Preference(key="name")
+    p = preference_row("name") or UserPreference(key="name")
     p.value = name
     db.session.add(p)
     db.session.commit()
     return jsonify(ok=True)
 
+SAFETY_COPIES = 10
+
+def backup_folder():
+    if db.engine.dialect.name == "sqlite":
+        return Path(db.engine.url.database).resolve().parent / "backups"
+    return ROOT / "backups"
+
 @app.get("/backup")
 def backup():
-    if db.engine.dialect.name != "sqlite":
-        return jsonify(error="SQLite backup is available in local mode only."), 501
-    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
-        target = Path(temp) / "backup.db"
-        with closing(sqlite3.connect(db.engine.url.database)) as src, closing(sqlite3.connect(target)) as dst:
-            src.backup(dst)
-        content = target.read_bytes()
+    content = transfer.build_backup(db, current_user_id())
     return send_file(io.BytesIO(content), as_attachment=True, download_name="mylife-v03-backup.db")
 
 @app.post("/restore")
 def restore():
-    if db.engine.dialect.name != "sqlite":
-        return jsonify(error="SQLite restore is available in local mode only."), 501
     upload = request.files.get("backup")
     if not upload:
         return jsonify(error="Choose a backup file."), 400
-    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+    user_id = current_user_id()
+    with tempfile.TemporaryDirectory() as temp:
         target = Path(temp) / "restore.db"
         upload.save(target)
         try:
-            with closing(sqlite3.connect(target)) as source:
-                version = source.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
-                if version not in ((1,), (2,), (3,), (4,), (5,)) or source.execute("PRAGMA integrity_check").fetchone() != ("ok",):
-                    raise ValueError()
-                present = {r[0] for r in source.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                required = {model.__tablename__ for model in TABLES.values()}
-                required.update((Checkin.__tablename__, Preference.__tablename__, SchemaVersion.__tablename__))
-                if not required <= present:
-                    raise ValueError()
-                for name in present & set(db.metadata.tables):
-                    columns = {r[1] for r in source.execute(f'PRAGMA table_info("{name}")')}
-                    expected = set(db.metadata.tables[name].columns.keys())
-                    if name == "tasks" and version[0] <= 2:
-                        expected.discard("completed_on")
-                    if name == "planner_reminders" and version[0] <= 4:
-                        expected.discard("clock_time")
-                    if not expected <= columns:
-                        raise ValueError()
-                if source.execute("PRAGMA foreign_key_check").fetchone():
-                    raise ValueError()
-                # Preserve the current database before replacing its contents.
-                stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-                folder = Path(db.engine.url.database).parent / "backups"
-                folder.mkdir(exist_ok=True)
-                db.session.remove()
-                db.engine.dispose()
-                backup_path = folder / (stamp + ".db")
-                with closing(sqlite3.connect(db.engine.url.database)) as current, closing(sqlite3.connect(backup_path)) as saved:
-                    current.backup(saved)
-                    source.backup(current)
+            data, preferences = transfer.read_backup(db, target, SPECS)
+            # Keep a copy of this account's records before replacing them.
+            folder = backup_folder()
+            folder.mkdir(exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            (folder / f"pre-restore-user{user_id}-{stamp}.db").write_bytes(transfer.build_backup(db, user_id))
+            # Keep the newest few, so repeated restores cannot fill the disk.
+            for old in sorted(folder.glob(f"pre-restore-user{user_id}-*.db"))[:-SAFETY_COPIES]:
+                old.unlink(missing_ok=True)
             db.session.remove()
-            db.engine.dispose()
-            try:
-                migrate()
-            except Exception:
-                db.session.remove()
-                db.engine.dispose()
-                with closing(sqlite3.connect(backup_path)) as saved, closing(sqlite3.connect(db.engine.url.database)) as current:
-                    saved.backup(current)
-                app.logger.exception("Restore migration failed; previous database restored")
-                return jsonify(error="Restore failed. The previous database was restored."), 400
-        except (sqlite3.Error, ValueError):
-            return jsonify(error="This is not a valid version 0.2 backup."), 400
+            transfer.replace_records(db, user_id, data, preferences)
+        except OSError:
+            app.logger.exception("A restore could not write its files.")
+            return jsonify(error="The server could not save a safety copy. Your records were not changed."), 500
+        except (sqlite3.Error, ValueError, TypeError, KeyError, InvalidOperation, sqlalchemy_exc.SQLAlchemyError):
+            app.logger.warning("A backup restore was rejected.")
+            return jsonify(error="This is not a valid backup. Your records were not changed."), 400
     return jsonify(ok=True)
 
 @app.get("/export")
 def export():
     data = {k: rows(k) for k in TABLES}
     data["checkins"] = [dict(id=r.id, habit_id=r.habit_id, day=r.day, completed=r.completed)
-                        for r in Checkin.query.order_by(Checkin.id)]
+                        for r in owned(Checkin).order_by(Checkin.id)]
     data["goal_progress"] = [dict(id=r.id, goal_id=r.goal_id, progress=r.progress,
-                                  recorded=r.recorded.isoformat()) for r in GoalProgress.query.order_by(GoalProgress.id)]
-    data["preferences"] = [dict(key=r.key, value=r.value) for r in Preference.query.order_by(Preference.key)]
+                                  recorded=r.recorded.isoformat()) for r in owned(GoalProgress).order_by(GoalProgress.id)]
+    data["preferences"] = [dict(key=r.key, value=r.value) for r in owned(UserPreference).order_by(UserPreference.key)]
     data["schema_version"] = [dict(id=r.id, version=r.version) for r in SchemaVersion.query.order_by(SchemaVersion.id)]
     data.update(export_planner())
     return send_file(io.BytesIO(json.dumps(data, indent=2).encode()),
                      as_attachment=True, download_name="mylife-v03.json", mimetype="application/json")
 
+@app.cli.command("claim-legacy-data")
+@click.argument("email")
+@click.option("--yes", is_flag=True, help="Do not ask for confirmation.")
+def claim_legacy_data_command(email, yes):
+    """Give records created before accounts existed to one account."""
+    user = app.extensions["auth"]["find_user"](email.strip().lower())
+    if not user:
+        raise click.ClickException("Create the account first. No account uses that email.")
+    if not yes:
+        # Someone else could have registered this address first. Check the date.
+        click.confirm(f"Give all pre-account records to {user['email']}, created "
+                      f"{user['created']:%Y-%m-%d %H:%M} UTC? This cannot be undone here", abort=True)
+    try:
+        counts = claim_legacy_data(user["id"])
+    except ValueError as exc:
+        raise click.ClickException(str(exc))
+    for name, count in counts.items():
+        click.echo(f"{name}: {count}")
+    click.echo("Legacy records assigned.")
+
+def claim_legacy_data(user_id):
+    """Assign unowned rows. Only one account can ever claim them."""
+    backup_before_claim()
+    counts = {}
+    claims = LegacyClaim.__table__
+    with db.engine.begin() as connection:
+        earlier = connection.execute(db.select(claims.c.user_id).where(claims.c.id == 1)).scalar()
+        if earlier is not None and earlier != user_id:
+            raise ValueError("Legacy records were already claimed by another account.")
+        if earlier is None:
+            connection.execute(claims.insert().values(id=1, user_id=user_id))
+        for table in owned_tables():
+            if table.name in ("user_preference", "user_operation", "user_revision"):
+                continue
+            result = connection.execute(table.update().where(table.c.user_id.is_(None)).values(user_id=user_id))
+            if result.rowcount:
+                counts[table.name] = result.rowcount
+        if earlier is None:
+            preferences = UserPreference.__table__
+            for row in connection.execute(db.select(Preference.__table__)).mappings().all():
+                match = (preferences.c.user_id == user_id) & (preferences.c.key == row["key"])
+                connection.execute(preferences.delete().where(match))
+                connection.execute(preferences.insert().values(user_id=user_id, **row))
+            operations = UserOperation.__table__
+            for row in connection.execute(db.select(MobileOperation.__table__)).mappings().all():
+                match = (operations.c.user_id == user_id) & (operations.c.id == row["id"])
+                if not connection.execute(db.select(operations.c.id).where(match)).first():
+                    connection.execute(operations.insert().values(user_id=user_id, **row))
+    return counts
+
+def backup_before_claim():
+    if db.engine.dialect.name != "sqlite":
+        return
+    source_path = Path(db.engine.url.database)
+    folder = source_path.parent / "backups"
+    folder.mkdir(exist_ok=True)
+    target = folder / ("pre-claim-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".db")
+    with closing(sqlite3.connect(source_path)) as source, closing(sqlite3.connect(target)) as saved:
+        source.backup(saved)
+
+install_guard(db.session.session_factory)
+register_auth(app, db, create_user_rows)
+
 from planner import register_planner
-app.extensions["mobile_operation_model"] = MobileOperation
+app.extensions["operation_model"] = UserOperation
 export_planner = register_planner(app, db, TABLES)
+
+def warn_about_setup():
+    """Tell the server owner about steps that are easy to miss."""
+    with db.engine.connect() as connection:
+        unowned = any(connection.execute(db.select(table.c.user_id).where(table.c.user_id.is_(None)).limit(1)).first()
+                      for table in owned_tables())
+    if unowned:
+        app.logger.warning("Records from before accounts exist and are hidden. Your data is still there. "
+                           "Create your account, then run: flask --app app claim-legacy-data YOUR_EMAIL")
+    if os.environ.get("MYLIFE_ENV") == "production" and not trusted_proxies:
+        app.logger.warning("MYLIFE_TRUSTED_PROXIES is not set. Behind a proxy, all visitors share one rate limit.")
 
 with app.app_context():
     migrate()
-
-from sqlalchemy import event
+    warn_about_setup()
 
 @event.listens_for(db.session.session_factory, "before_flush")
 def record_revision(session, context, instances):
-    changed = session.new or session.deleted or any(session.is_modified(row) for row in session.dirty)
-    if changed and not session.info.get("revision_bumped"):
-        session.connection().execute(ChangeVersion.__table__.update().where(ChangeVersion.id == 1)
-                                     .values(version=ChangeVersion.version + 1))
+    changed = [*session.new, *session.deleted, *(row for row in session.dirty if session.is_modified(row))]
+    if any(isinstance(row, Owned) for row in changed) and not session.info.get("revision_bumped"):
+        table = UserRevision.__table__
+        session.connection().execute(table.update().where(table.c.user_id == current_user_id())
+                                     .values(version=table.c.version + 1))
         session.info["revision_bumped"] = True
 
 @event.listens_for(db.session.session_factory, "after_transaction_end")

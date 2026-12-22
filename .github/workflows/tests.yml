@@ -1,0 +1,110 @@
+name: tests
+
+on:
+  push:
+    branches: [feature/auth-ownership]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - run: python -B -m unittest discover -s tests -v
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: mylife_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MYLIFE_TEST_DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/mylife_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -B -m unittest discover -s tests -v
+
+  upgrade:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: mylife_upgrade
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      # The last commit before accounts existed.
+      - run: git worktree add "$RUNNER_TEMP/previous" f252a52d008ec7d8cd1716686bee4a9ed6a87b00
+      - run: python -B tests/upgrade_from_previous.py "$RUNNER_TEMP/previous"
+      - run: python -B tests/upgrade_from_previous.py "$RUNNER_TEMP/previous"
+        env:
+          MYLIFE_TEST_DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/mylife_upgrade
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt playwright
+      - run: python -B tests/browser_check.py
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx expo export --platform android --output-dir "$RUNNER_TEMP/bundle"
+      # Generates the native project so config plugins and app.json are exercised.
+      - run: npx expo prebuild --platform android --no-install
+      - run: grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+
+  windows-startup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: py -m venv .venv
+      - run: .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+      - run: python -B tests/startup_check.py

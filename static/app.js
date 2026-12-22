@@ -1,3 +1,5 @@
+const csrfToken = document.querySelector('meta[name=csrf-token]')?.content || '';
+function csrfHeaders(extra) { return {'X-CSRF-Token': csrfToken, ...extra}; }
 function message(text) {
   const n = document.querySelector('#notice');
   n.textContent = text; n.classList.add('visible');
@@ -22,7 +24,8 @@ document.addEventListener('submit', async event => {
       const record=document.querySelector('#record-'+form.dataset.recordKey+'-'+form.dataset.recordId);
       if(record) body.set('_expected',record.textContent);
     }
-    const response = await fetch(form.action, {method:'POST', body});
+    const response = await fetch(form.action, {method:'POST', body, headers:csrfHeaders()});
+    if (response.status === 401) { location.href = '/login'; return; }
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Could not save.');
     location.reload();
@@ -109,7 +112,7 @@ document.addEventListener('submit', async event => {
   if (event.target.id !== 'history-form') return;
   event.preventDefault(); event.stopImmediatePropagation();
   try {
-    const response = await fetch('/check/' + currentHabit, {method:'POST', body:new FormData(event.target)});
+    const response = await fetch('/check/' + currentHabit, {method:'POST', body:new FormData(event.target), headers:csrfHeaders()});
     if (!response.ok) throw Error('Could not update check-in.');
     location.reload();
   } catch (error) { message(error.message); }
@@ -145,10 +148,10 @@ async function checkForUpdates() {
   if(!revisionMeta || document.hidden || revisionCheckRunning) return;
   revisionCheckRunning=true;
   try {
-    const response=await fetch('/api/v1/revision');
-    if(!response.ok) return;
-    const data=await response.json();
-    if(String(data.version)!==revisionMeta.content) {
+    const response=await fetch('/api/v1/revision',{headers:{'X-Background':'1'}});
+    if(!response.ok && response.status!==401) return;
+    // A signed-out tab reloads to the sign-in page, keeping any unsaved draft.
+    if(response.status===401 || String((await response.json()).version)!==revisionMeta.content) {
       if(formChanged || document.querySelector('dialog[open]')) updateButton.hidden=false;
       else location.reload();
     }

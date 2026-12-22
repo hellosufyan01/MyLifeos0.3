@@ -12,7 +12,11 @@ py -m venv .venv
 .\.venv\Scripts\python.exe launcher.py
 ```
 
-The launcher opens the dashboard at http://127.0.0.1:5052. The Windows shortcut script `Start_MyLife_OS.bat` performs the same setup. The default database is `mylife_v03.db` beside the application. Set `MYLIFE_DATABASE` to use a different SQLite path. The optional `DATABASE_URL` selects a SQLAlchemy database URL, including PostgreSQL. PostgreSQL operation and migration have not been verified.
+The launcher opens the dashboard at http://127.0.0.1:5052. The Windows shortcut script `Start_MyLife_OS.bat` performs the same setup. The default database is `mylife_v03.db` beside the application. Set `MYLIFE_DATABASE` to use a different SQLite path. The optional `DATABASE_URL` selects a SQLAlchemy database URL, including PostgreSQL. The test suite and schema upgrade run against PostgreSQL 17 in CI. Neon itself has not been tested.
+
+## Accounts
+
+Every page and API now needs an account, and each account sees only its own records. **Upgrading an existing install: your old records are hidden until you claim them.** Follow [accounts and upgrading](docs/AUTHENTICATION.md) before first use.
 
 ## Web features
 
@@ -21,7 +25,7 @@ The launcher opens the dashboard at http://127.0.0.1:5052. The Windows shortcut 
 - Planner at `/planner` for water logs, recurring tasks, subtasks, reminders and an in-app notification history.
 - Task calendar and completion board at `/calendar`, linked from the planner.
 - PWA manifest and service worker for an offline fallback. Pages and records require a connection. Installation behavior varies by browser.
-- SQLite backup and restore, plus JSON export. Export includes planner records. Backups contain personal data.
+- Backup and restore (an SQLite file), plus JSON export. Each holds only the signed-in account's records. Backups contain personal data.
 
 The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
 
@@ -46,10 +50,10 @@ Expo lists up to 15 Android and 15 iOS builds per month on its free plan, with l
 python -B -m unittest discover -s tests -v
 ```
 
-The automated Flask tests use a temporary SQLite database within this repository. Browser checks in `tests/browser_check.py` require Playwright and its browser separately. The test suite does not establish PostgreSQL, mobile-device or live-host behavior.
+The automated Flask tests use a temporary SQLite database within this repository. Set `MYLIFE_TEST_DATABASE_URL` to an empty throwaway PostgreSQL database to run them there. Mobile account-isolation tests run with `cd mobile && npm test` (Node 22). Browser checks in `tests/browser_check.py` require Playwright and its browser separately. The test suite does not establish Neon, mobile-device or live-host behavior.
 
 ## Project status
 
-This is a development preview. The application remains single-user. Multi-user workflows, verified PostgreSQL migration, server push, hosted background scheduling, AI assistance and gamification remain unfinished. Mobile device behavior and production hosting remain unverified. Do not treat this preview as ready for shared public deployment. See [stability notes](docs/STABILITY.md).
+This is a development preview. Accounts and per-user ownership are implemented and tested, but not independently audited or run on a live host. Verified Neon migration, server push, hosted background scheduling, AI assistance and gamification remain unfinished. Mobile device behavior and production hosting remain unverified. Do not treat this preview as ready for shared public deployment. See [stability notes](docs/STABILITY.md).
 
 No previous repository, live deployment or production database is used by this project. Existing personal records are not included. See [development notes](docs/DEVELOPMENT.md) for architecture and verification scope.

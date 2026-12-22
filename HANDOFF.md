@@ -1,5 +1,9 @@
 # MyLifeOS 0.3 Agent Handoff
 
+## Update: accounts and ownership (branch `feature/auth-ownership`)
+
+Accounts, sessions and per-user ownership across all 13 modules are implemented on this branch (schema version 6). Read [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) first. Statements below about single-user operation, missing login and untested PostgreSQL describe the earlier checkpoint.
+
 ## Project overview
 
 MyLifeOS 0.3 is a Flask, SQLAlchemy, SQLite and Jinja life-management application with an Expo Router Android client. This handoff describes the code in the development branch. It is not a production release record.
@@ -112,7 +116,6 @@ Use Python 3.11 or newer as documented in `README.md`. For tests, use `python -B
 - **Implemented** web revision polling with a refresh notice when an edited form is open.
 - **VERIFIED** TypeScript check and Android JavaScript bundle export.
 - **UNVERIFIED** end-to-end laptop-to-phone use, offline conflict recovery on a real phone, APK installation, app lifecycle under device suspension and physical-device behavior.
-- The web app remains single-user. No account login or multi-user identity is implemented.
 
 ## Reminders and notifications
 
@@ -125,8 +128,7 @@ Use Python 3.11 or newer as documented in `README.md`. For tests, use `python -B
 
 ## Unfinished work and known limitations
 
-- **NOT IMPLEMENTED** registration, login, password reset, account management and multi-user support.
-- **NOT IMPLEMENTED** user ownership fields on application records and verified per-user data separation.
+- **IMPLEMENTED** registration, login, password reset and per-user data separation. **NOT IMPLEMENTED** email verification, multi-factor authentication and account deletion.
 - **UNVERIFIED** a security audit. Do not describe this project as security-reviewed.
 - **UNVERIFIED** PostgreSQL schema behavior, production migration, backup and rollback.
 - **NOT IMPLEMENTED** Vercel configuration, deployment and live URL verification.
