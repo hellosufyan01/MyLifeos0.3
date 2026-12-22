@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 import tempfile
+import time
 import unittest
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
@@ -364,6 +365,19 @@ class RestoreTests(unittest.TestCase):
         for name, content in cases.items():
             self.assertEqual(self.restore(user, content).status_code, 400, name)
             self.assertEqual(export_of(user), before, name)
+
+
+    def test_a_file_that_never_finishes_reading_is_refused(self):
+        user = person("BRAVO")
+        before = export_of(user)
+        endless = ("WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n) "
+                   "SELECT 1 AS id, count(*) AS version FROM n")
+        crafted = self.edited(user["client"].get("/backup").data,
+                              "DROP TABLE schema_version", "CREATE VIEW schema_version AS " + endless)
+        started = time.monotonic()
+        self.assertEqual(self.restore(user, crafted).status_code, 400)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(export_of(user), before)
 
 
 class GuardTests(unittest.TestCase):

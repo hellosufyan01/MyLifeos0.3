@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "main": "expo-router/entry",
-  "scripts": {"start":"expo start","android":"expo start --android","typecheck":"tsc --noEmit"},
+  "scripts": {"start":"expo start","android":"expo start --android","typecheck":"tsc --noEmit","test":"node --experimental-strip-types --experimental-sqlite --import ./test/register.mjs --test test/account.test.mjs"},
   "dependencies": {
     "expo":"~54.0.38",
     "expo-router":"~6.0.24",

@@ -116,16 +116,17 @@ class MigrationTests(unittest.TestCase):
             self.env = dict(os.environ, MYLIFE_DATABASE=str(path))
             self.env.pop("DATABASE_URL", None)
 
-    def run_app(self, code):
+    def run_app(self, code, stream="stdout"):
         result = subprocess.run([sys.executable, "-B", "-c", textwrap.dedent(code)], cwd=support.ROOT,
                                 env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        return result.stdout
+        return getattr(result, stream)
 
     def test_upgrade_keeps_every_row_and_claim_assigns_them_once(self):
         build_legacy(self.url)
         before = snapshot(self.url)
-        self.run_app("import app")
+        warning = self.run_app("import app", stream="stderr")
+        self.assertIn("claim-legacy-data", warning)
         self.run_app("import app")  # A second start must change nothing.
         after = snapshot(self.url)
         for name, rows in before.items():

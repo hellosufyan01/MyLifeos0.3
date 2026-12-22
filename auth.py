@@ -239,18 +239,31 @@ def register_auth(app, db, on_user_created):
     def throttled(*rules):
         """Count this attempt against each (name, key, limit, window) rule.
 
-        Counts live in the database so every worker process shares them.
+        Counts live in the database so every worker process shares them. Each
+        bucket is counted under a lock, so a parallel burst cannot slip past.
         """
         now, exceeded = utcnow(), False
         with db.engine.begin() as connection:
             connection.execute(delete(attempts).where(attempts.c.created < now - timedelta(days=1)))
-            for name, key, limit, window in rules:
-                bucket = name + ":" + digest(key)
+        for name, key, limit, window in rules:
+            bucket = name + ":" + digest(key)
+            with db.engine.begin() as connection:
+                if db.engine.dialect.name == "postgresql":
+                    connection.execute(select(func.pg_advisory_xact_lock(func.hashtext(bucket))))
+                # On SQLite this insert takes the write lock before the count.
                 connection.execute(insert(attempts).values(bucket=bucket, created=now))
                 count = connection.execute(select(func.count()).select_from(attempts).where(
                     attempts.c.bucket == bucket, attempts.c.created > now - window)).scalar()
-                exceeded = exceeded or count > limit
+            exceeded = exceeded or count > limit
         return exceeded
+
+    def forget_attempt(name, key, only_latest=True):
+        bucket = name + ":" + digest(key)
+        with db.engine.begin() as connection:
+            target = attempts.c.bucket == bucket
+            if only_latest:
+                target = attempts.c.id == select(func.max(attempts.c.id)).where(target).scalar_subquery()
+            connection.execute(delete(attempts).where(target))
 
     quarter, hour = timedelta(minutes=15), timedelta(hours=1)
 
@@ -283,8 +296,10 @@ def register_auth(app, db, on_user_created):
         matches = check_password_hash(user["password_hash"] if user else dummy_hash, password[:PASSWORD_MAX + 1])
         if not user or not matches:
             return None, "Email or password is incorrect.", 401
-        with db.engine.begin() as connection:
-            connection.execute(delete(attempts).where(attempts.c.bucket == "login-pair:" + digest(pair)))
+        # Successful sign-ins do not count against an address shared by many people.
+        forget_attempt("login-pair", pair, only_latest=False)
+        forget_attempt("login-ip", client_address())
+        forget_attempt("login-email", email)
         return user, None, 200
 
     def register_account(email, password):

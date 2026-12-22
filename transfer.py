@@ -8,6 +8,7 @@ The same format reads backups made before accounts existed.
 import json
 import sqlite3
 import tempfile
+import time as clock
 from contextlib import closing
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
@@ -18,6 +19,7 @@ from sqlalchemy import Boolean, Column, DateTime, Integer, MetaData, Numeric, St
 
 SCHEMA_VERSION = 6
 ROW_LIMIT = 100_000
+READ_SECONDS = 10
 PREFERENCE_KEYS = ("name", "dashboard_widgets")
 
 
@@ -54,7 +56,13 @@ def build_backup(db, user_id):
         target = create_engine("sqlite:///" + str(path))
         try:
             metadata.create_all(target)
-            with db.engine.connect() as source, target.begin() as out:
+            engine = db.engine
+            if engine.dialect.name == "postgresql":
+                engine = engine.execution_options(isolation_level="REPEATABLE READ")
+            with engine.connect() as source, target.begin() as out:
+                # One snapshot, so a concurrent write cannot split parents from children.
+                if engine.dialect.name == "sqlite":
+                    source.exec_driver_sql("BEGIN")
                 for table, copy in pairs:
                     query = select(table).where(table.c.user_id == user_id).order_by(table.c.id)
                     rows = [{k: v for k, v in row.items() if k != "user_id"}
@@ -124,15 +132,20 @@ def read_backup(db, path, specs):
     required = set(specs) | {"checkin", "preference", "schema_version"}
     with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as source:
         source.row_factory = sqlite3.Row
+        # Abort a crafted file that would keep the server busy.
+        deadline = clock.monotonic() + READ_SECONDS
+        source.set_progress_handler(lambda: clock.monotonic() > deadline, 10_000)
+        # Before reading anything, keep only ordinary tables. Views and virtual
+        # tables can hide queries that never finish.
+        present = {r[0] for r in source.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'")}
+        if not required <= present:
+            raise ValueError("missing tables")
         version = source.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
         if not version or version[0] not in range(1, SCHEMA_VERSION + 1):
             raise ValueError("unsupported version")
         if source.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("damaged file")
-        # Only real tables are read, so a crafted view cannot run queries.
-        present = {r[0] for r in source.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not required <= present:
-            raise ValueError("missing tables")
         data = {}
         for table in tables:
             data[table.name] = []

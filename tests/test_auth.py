@@ -1,6 +1,7 @@
 """Registration, sign-in, sessions, CSRF, rate limits, cookies and password reset."""
 import hashlib
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from unittest import mock
 
@@ -122,6 +123,18 @@ class LoginTests(AuthTestCase):
         self.assertEqual(codes, [401] * 5)
         blocked = self.anonymous.post("/api/v1/auth/login", json={"email": self.email, "password": PASSWORD})
         self.assertEqual(blocked.status_code, 429)
+
+    def test_a_parallel_burst_cannot_beat_the_limit(self):
+        attempt = {"email": self.email, "password": "wrong password!"}
+        send = lambda _: project.app.test_client().post("/api/v1/auth/login", json=attempt).status_code
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            codes = list(pool.map(send, range(16)))
+        self.assertEqual(sorted(codes), [401] * 5 + [429] * 11)
+
+    def test_successful_sign_ins_do_not_use_up_the_shared_limit(self):
+        good = {"email": self.email, "password": PASSWORD}
+        codes = {self.anonymous.post("/api/v1/auth/login", json=good).status_code for _ in range(35)}
+        self.assertEqual(codes, {200})
 
     def test_redirect_target_stays_on_this_site(self):
         self.assertEqual(safe_next("/page/tasks?q=a"), "/page/tasks?q=a")

@@ -788,6 +788,9 @@ def restore():
             (folder / f"pre-restore-user{user_id}-{stamp}.db").write_bytes(transfer.build_backup(db, user_id))
             db.session.remove()
             transfer.replace_records(db, user_id, data, preferences)
+        except OSError:
+            app.logger.exception("A restore could not write its files.")
+            return jsonify(error="The server could not save a safety copy. Your records were not changed."), 500
         except (sqlite3.Error, ValueError, TypeError, KeyError, InvalidOperation, sqlalchemy_exc.SQLAlchemyError):
             app.logger.warning("A backup restore was rejected.")
             return jsonify(error="This is not a valid backup. Your records were not changed."), 400
@@ -868,8 +871,20 @@ from planner import register_planner
 app.extensions["operation_model"] = UserOperation
 export_planner = register_planner(app, db, TABLES)
 
+def warn_about_setup():
+    """Tell the server owner about steps that are easy to miss."""
+    with db.engine.connect() as connection:
+        unowned = any(connection.execute(db.select(table.c.user_id).where(table.c.user_id.is_(None)).limit(1)).first()
+                      for table in owned_tables())
+    if unowned:
+        app.logger.warning("Records from before accounts exist and are hidden. Your data is still there. "
+                           "Create your account, then run: flask --app app claim-legacy-data YOUR_EMAIL")
+    if os.environ.get("MYLIFE_ENV") == "production" and not trusted_proxies:
+        app.logger.warning("MYLIFE_TRUSTED_PROXIES is not set. Behind a proxy, all visitors share one rate limit.")
+
 with app.app_context():
     migrate()
+    warn_about_setup()
 
 @event.listens_for(db.session.session_factory, "before_flush")
 def record_revision(session, context, instances):

@@ -29,6 +29,8 @@ export async function changes(server:string):Promise<Change[]> {
   return (await db()).getAllAsync<Change>('SELECT p.id,p.action,p.payload,e.error FROM pending p LEFT JOIN pending_errors e ON e.id=p.id WHERE p.server=? ORDER BY p.id',server);
 }
 export async function enqueue(server:string,action:Change['action'],data:object) {
+  // Without an owner, a queued change could be sent as whoever signs in next.
+  if(!await setting('account:'+server)) throw Error('Sign in on the Account screen first.');
   const operation_id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   await (await db()).runAsync('INSERT INTO pending(server,action,payload) VALUES (?,?,?)',
     server,action,JSON.stringify({...data,operation_id}));
