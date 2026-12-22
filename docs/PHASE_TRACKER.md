@@ -19,8 +19,8 @@ This tracker records evidence-backed state. “Complete” means the stated chec
 **Status: In progress.**
 
 - [x] Preserve existing app structure and feature set; confirm the correct checkout and clean starting state.
-- [x] Add finance CSV export for expenses, income, and budgets, escape spreadsheet formula input, and expose it from Finances.
-- [x] Run backend suite: 29 passed. Run browser workflows: passed.
+- [x] Add finance CSV export for expenses, income, and budgets, with date filtering, range validation, formula escaping, and a Finance page form.
+- [x] Run backend suite: 30 passed. Run browser workflows: passed.
 - [ ] Review and improve the highest-impact incomplete module workflows one small task at a time.
 - [ ] Add tested validation/empty/error states where a real gap is confirmed.
 - [ ] Improve module boundaries incrementally without large folder moves or duplicated business logic.

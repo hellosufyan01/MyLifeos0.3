@@ -757,6 +757,14 @@ def export():
 @app.get("/export/finances.csv")
 def export_finances_csv():
     """Download expenses, income and budgets as a spreadsheet-friendly CSV."""
+    try:
+        start = date.fromisoformat(request.args["start"]) if request.args.get("start") else None
+        end = date.fromisoformat(request.args["end"]) if request.args.get("end") else None
+    except ValueError:
+        abort(400, description="Enter valid start and end dates.")
+    if start and end and start > end:
+        abort(400, description="The start date must not be after the end date.")
+
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(("record_type", "id", "title", "amount", "category", "payment", "day", "notes"))
@@ -770,8 +778,32 @@ def export_finances_csv():
             return "'" + value
         return value
 
+    def transaction_in_range(row):
+        if start is None and end is None:
+            return True
+        try:
+            day = date.fromisoformat(row.get("day") or "")
+        except ValueError:
+            return False
+        return (start is None or day >= start) and (end is None or day <= end)
+
+    def budget_in_range(row):
+        month = row.get("title") or ""
+        if len(month) != 7 or month[4] != "-":
+            return start is None and end is None
+        if start and month < start.strftime("%Y-%m"):
+            return False
+        if end and month > end.strftime("%Y-%m"):
+            return False
+        return True
+
     for key, kind in (("expenses", "Expense"), ("income", "Income"), ("budgets", "Budget")):
         for row in rows(key):
+            if key == "budgets":
+                if not budget_in_range(row):
+                    continue
+            elif not transaction_in_range(row):
+                continue
             amount = "" if row.get("amount") is None else f"{row['amount']:.2f}"
             writer.writerow((kind, row["id"], safe_text(row.get("title")), amount,
                              safe_text(row.get("category")), safe_text(row.get("payment")),

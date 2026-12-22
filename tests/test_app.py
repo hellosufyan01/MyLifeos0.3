@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import closing
 import subprocess
 import sys
+from datetime import date, timedelta
 
 # Tests always use a disposable database inside this project.
 TEMP = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1])
@@ -160,10 +161,32 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("attachment", response.headers["Content-Disposition"])
         content = response.get_data(as_text=True).lstrip("\ufeff")
         rows = list(csv.DictReader(io.StringIO(content)))
-        self.assertEqual([row["record_type"] for row in rows], ["Expense", "Income", "Budget"])
-        self.assertEqual(rows[0]["amount"], "12.50")
-        self.assertEqual(rows[0]["title"], "'=HYPERLINK(\"https://example.test\")")
-        self.assertEqual(rows[0]["notes"], "'@SUM(A1:A2)")
+        expense = next(row for row in rows if row["title"] == "'=HYPERLINK(\"https://example.test\")")
+        self.assertIn("Income", [row["record_type"] for row in rows])
+        self.assertIn("Budget", [row["record_type"] for row in rows])
+        self.assertEqual(expense["record_type"], "Expense")
+        self.assertEqual(expense["amount"], "12.50")
+        self.assertEqual(expense["notes"], "'@SUM(A1:A2)")
+
+    def test_finance_csv_date_range_filters_transactions_and_budgets(self):
+        today = date(2099, 5, 15)
+        older = date(2099, 4, 30)
+        current_month = today.strftime("%Y-%m")
+        old_month = older.strftime("%Y-%m")
+        self.client.post("/record/expenses", data={"title":"Older expense", "amount":"9.00",
+            "category":"Food", "day":older.isoformat()})
+        self.client.post("/record/expenses", data={"title":"Current expense", "amount":"4.00",
+            "category":"Food", "day":today.isoformat()})
+        self.client.post("/record/income", data={"title":"Current income", "amount":"50.00",
+            "category":"Work", "day":today.isoformat()})
+        self.client.post("/record/budgets", data={"title":old_month, "amount":"100.00"})
+        self.client.post("/record/budgets", data={"title":current_month, "amount":"200.00"})
+
+        response = self.client.get(f"/export/finances.csv?start={today.isoformat()}&end={today.isoformat()}")
+        rows = list(csv.DictReader(io.StringIO(response.get_data(as_text=True).lstrip("\ufeff"))))
+        self.assertEqual([row["title"] for row in rows], ["Current expense", "Current income", current_month])
+        self.assertEqual(self.client.get("/export/finances.csv?start=bad-date").status_code, 400)
+        self.assertEqual(self.client.get("/export/finances.csv?start=2026-12-24&end=2026-12-23").status_code, 400)
 
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta

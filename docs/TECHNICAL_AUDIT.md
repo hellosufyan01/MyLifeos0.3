@@ -18,7 +18,7 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 | Tasks | Implemented and tested | CRUD, priorities/dates, completion, filter/search, calendar/board, subtasks, recurring series; advanced recurrence/history incomplete. |
 | Planner | Implemented, partly tested | Water logging, reminder create/edit/pause/resume, notices and worker; water-target rescheduling, snooze, quiet hours, hosted delivery incomplete. |
 | Habits | Implemented and tested | Records, check-ins, history/streak summaries; advanced schedule/frequency support incomplete. |
-| Finance/budgets | Partial | Income, expenses, budgets and summaries exist. CSV export is implemented and tested; PDF, savings/net-worth, recurring transaction and alert flows remain incomplete. |
+| Finance/budgets | Partial | Income, expenses, budgets and summaries exist. CSV export with date-range filtering and formula escaping is implemented and tested; PDF, savings/net-worth, recurring transaction and alert flows remain incomplete. |
 | Goals | Implemented, partial depth | Record/progress history and charts tested; rich milestones/automatic progress incomplete. |
 | Analytics | Implemented and tested | Daily/weekly/monthly/yearly aggregates/charts; not all desired metrics/reports exist. |
 | Fitness | Partial | Generic exercise/workout records; schedules/library and richer analytics incomplete. |
@@ -62,6 +62,7 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 ## Testing and CI gaps
 
 - Local base checks: 28 backend tests, browser checks, mobile typecheck, and Windows startup/duplicate-instance check passed.
+- Current branch after finance CSV date-range filtering: **30 backend tests passed** and browser workflow **passed**. No mobile files changed in this increment.
 - PR #2 GitHub Actions run `51155090208`: SQLite 94/94 on Python 3.11 and 3.13; PostgreSQL 94 with 3 SQLite-only skips; upgrade, browser, mobile, Android export/prebuild, and Windows jobs passed.
 - Local PR #2 worktree after test-only timezone fixture correction `a6ad4ec`: **94 passed** on disposable SQLite. Initial 3 failures came from fixtures using local calendar dates with a UTC scheduler; no application data-isolation defect was established.
 - PR #1 has no workflow result surfaced in the repository query; its source checkpoint passed local checks above.
