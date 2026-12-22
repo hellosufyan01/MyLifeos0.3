@@ -2,17 +2,33 @@
 
 An independent development version of the Flask life-management application. The web interface retains the dashboard and 13 navigation modules. This repository also contains planning tools, a PWA shell and an Android development client.
 
-## Run locally
+## Run MyLifeOS on your computer
 
-Use Python 3.11 or later. From this repository's directory on Windows:
+### Windows: one click
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe launcher.py
+1. Install Python 3.11 or later from [python.org](https://www.python.org/downloads/windows/). Keep the Python Launcher (`py`) option enabled.
+2. On GitHub, select the `codex/my-life-os-03` branch, choose **Code → Download ZIP**, and extract the complete folder. (A Git clone of that branch works too.)
+3. Open the folder and double-click `Start_MyLife_OS.bat`.
+
+On first launch, the script makes a private `.venv` in this project folder and installs the listed Python packages. Internet access is required for that first package download. It then starts MyLifeOS and opens the local dashboard in your browser at `http://127.0.0.1:5052`. Keep the launcher window open while using the app. Close it to stop the server.
+
+If Python is missing or too old, the launcher displays what to install. If package installation fails, check the network and retry the same file; the existing environment is reused. The launcher does not require administrator access.
+
+### macOS and Linux
+
+Install Python 3.11 or later, download/extract or clone this repository, open a terminal in its folder, and run:
+
+```sh
+sh launch.sh
 ```
 
-The launcher opens the dashboard at http://127.0.0.1:5052. The Windows shortcut script `Start_MyLife_OS.bat` performs the same setup. The default database is `mylife_v03.db` beside the application. Set `MYLIFE_DATABASE` to use a different SQLite path. The optional `DATABASE_URL` selects a SQLAlchemy database URL, including PostgreSQL. PostgreSQL operation and migration have not been verified.
+The script creates a project-local `.venv`, installs dependencies on first launch, and starts the browser. Internet access is needed for the initial install.
+
+### Data and synchronization
+
+The default database is the SQLite file `mylife_v03.db` beside the application. It is created and initialized automatically when the app starts for the first time. Later launches use the same file, so records persist. The one-click launchers deliberately use this local database and ignore `DATABASE_URL` and `MYLIFE_DATABASE` inherited from the computer. The database is excluded from Git. Back up the file before moving or deleting it.
+
+Each computer has its own independent local database. A hosted database is **not required** to launch locally, and cloud hosting, multi-user accounts, and cross-computer synchronization are **not implemented on this branch**. Do not use the phone launcher to expose this unauthenticated single-user app to an untrusted network.
 
 ## Web features
 

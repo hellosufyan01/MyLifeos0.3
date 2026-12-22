@@ -77,3 +77,13 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 - The generator never copies from the app's existing DB. It refuses to target the default DB and uses exclusive publication so an existing target is not replaced.
 - Verified routes against generated data: dashboard, finance, analytics, sleep, tasks, planner, and calendar. This proves route rendering with the fixture, not completeness of every module's product workflow.
 - An actual demo database was not retained in the repository; `*.db` is ignored. Owners can reproducibly generate local demo data from the committed script.
+
+## Portable local setup
+
+- `Start_MyLife_OS.bat` checks for Python 3.11+, creates `.venv` beside the project if missing, installs `requirements.txt` when core/required imports are absent, clears inherited database URL overrides, and runs `launcher.py` from the repository folder.
+- `launch.sh` provides the same local setup path for macOS/Linux using Python 3.11+.
+- The app's default SQLite path is based on `Path(__file__).resolve().parent`, not the shell's current directory. Startup calls `db.create_all()` and applies additive schema migrations. Local startup and first-run schema creation were verified with a disposable path using `tests/startup_check.py`.
+- A truly fresh venv could not install requirements in this terminal because DNS resolution to the package index failed. Therefore package installation on another computer is documented but not verified here. First setup needs internet access and a supported Python installation.
+- The POSIX `launch.sh` path is documented but was not executed or syntax-checked here because no `sh` executable is available in this Windows environment.
+- No hosted service is required for a single computer. Each clone has its own SQLite file; shared cloud database, account isolation, and cross-computer synchronization are not implemented on this branch.
+- The one-click launcher deliberately clears `DATABASE_URL` and `MYLIFE_DATABASE` to prevent a local machine's inherited settings from redirecting this checkout's default launch to another database. Advanced manual database configuration remains possible outside the one-click flow.

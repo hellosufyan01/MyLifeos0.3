@@ -14,7 +14,9 @@ Status labels describe verified work only. No PR has been merged and no deployme
 - [x] Implement finance CSV export, date filtering, validation, and spreadsheet formula escaping.
 - [x] Add reproducible synthetic demo-database generation with overwrite protection.
 - [x] Verify seeded dashboard, finance, analytics, sleep, tasks, planner, and calendar routes.
-- [x] Run backend suite (31 passed) and browser checks (passed).
+- [x] Add one-click Windows bootstrap and macOS/Linux local launcher; keep SQLite local and create/migrate its schema on startup.
+- [x] Run backend suite (31 passed), browser checks (passed), and startup check for first-run DB initialization/duplicate instance (passed).
+- [ ] Verify the Windows launcher's first dependency install in a network-enabled clean environment; terminal package-index DNS was unavailable during this run.
 - [ ] Improve remaining incomplete module workflows through small, tested changes.
 - [ ] Prepare a deliberate mobile dependency environment and run local Expo checks; no dependency installation was done in this increment.
 
