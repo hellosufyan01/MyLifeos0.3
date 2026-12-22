@@ -363,7 +363,7 @@ class RestoreTests(unittest.TestCase):
         with mock.patch.object(project, "SAFETY_COPIES", 2):
             for _ in range(4):
                 self.assertEqual(self.restore(user, content).status_code, 200)
-        folder = project.backup_folder() if not support.USES_SQLITE else support.Path(support.TEMP.name) / "backups"
+        folder = (support.Path(support.TEMP.name) if support.USES_SQLITE else support.ROOT) / "backups"
         copies = list(folder.glob(f"pre-restore-user{user['id']}-*.db"))
         self.assertEqual(len(copies), 2)
         for path in copies:
