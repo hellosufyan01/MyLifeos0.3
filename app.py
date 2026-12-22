@@ -760,6 +760,8 @@ def preferences():
     db.session.commit()
     return jsonify(ok=True)
 
+SAFETY_COPIES = 10
+
 def backup_folder():
     if db.engine.dialect.name == "sqlite":
         return Path(db.engine.url.database).resolve().parent / "backups"
@@ -786,6 +788,9 @@ def restore():
             folder.mkdir(exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             (folder / f"pre-restore-user{user_id}-{stamp}.db").write_bytes(transfer.build_backup(db, user_id))
+            # Keep the newest few, so repeated restores cannot fill the disk.
+            for old in sorted(folder.glob(f"pre-restore-user{user_id}-*.db"))[:-SAFETY_COPIES]:
+                old.unlink(missing_ok=True)
             db.session.remove()
             transfer.replace_records(db, user_id, data, preferences)
         except OSError:
@@ -811,11 +816,16 @@ def export():
 
 @app.cli.command("claim-legacy-data")
 @click.argument("email")
-def claim_legacy_data_command(email):
+@click.option("--yes", is_flag=True, help="Do not ask for confirmation.")
+def claim_legacy_data_command(email, yes):
     """Give records created before accounts existed to one account."""
     user = app.extensions["auth"]["find_user"](email.strip().lower())
     if not user:
         raise click.ClickException("Create the account first. No account uses that email.")
+    if not yes:
+        # Someone else could have registered this address first. Check the date.
+        click.confirm(f"Give all pre-account records to {user['email']}, created "
+                      f"{user['created']:%Y-%m-%d %H:%M} UTC? This cannot be undone here", abort=True)
     try:
         counts = claim_legacy_data(user["id"])
     except ValueError as exc:

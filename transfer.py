@@ -135,12 +135,18 @@ def read_backup(db, path, specs):
         # Abort a crafted file that would keep the server busy.
         deadline = clock.monotonic() + READ_SECONDS
         source.set_progress_handler(lambda: clock.monotonic() > deadline, 10_000)
+        # No single value in a real backup comes near this size.
+        source.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 1_000_000)
+        source.execute("PRAGMA trusted_schema=OFF")
         # Before reading anything, keep only ordinary tables. Views and virtual
         # tables can hide queries that never finish.
         present = {r[0] for r in source.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'")}
         if not required <= present:
             raise ValueError("missing tables")
+        if "users" in present and source.execute("SELECT count(*) FROM users").fetchone()[0] > 1:
+            # A whole server database would merge other people's records into this account.
+            raise ValueError("database of several accounts")
         version = source.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
         if not version or version[0] not in range(1, SCHEMA_VERSION + 1):
             raise ValueError("unsupported version")

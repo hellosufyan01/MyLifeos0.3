@@ -38,7 +38,7 @@ UPGRADE = """
     import json, app
     with app.app.app_context():
         app.app.extensions["auth"]["create_user"]("owner@example.test", "correct horse battery")
-    result = app.app.test_cli_runner().invoke(args=["claim-legacy-data", "owner@example.test"])
+    result = app.app.test_cli_runner().invoke(args=["claim-legacy-data", "owner@example.test", "--yes"])
     assert result.exit_code == 0, result.output
     client = app.app.test_client()
     token = client.post("/api/v1/auth/login", json={"email": "owner@example.test",

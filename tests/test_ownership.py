@@ -9,6 +9,7 @@ import unittest
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 import support
 from support import project
@@ -347,6 +348,26 @@ class RestoreTests(unittest.TestCase):
         saved = list((support.Path(support.TEMP.name) / "backups").glob(f"pre-restore-user{user['id']}-*.db"))
         if support.USES_SQLITE:
             self.assertTrue(saved)
+
+    def test_a_server_database_with_several_accounts_is_refused(self):
+        user = person("BRAVO")
+        before = export_of(user)
+        crafted = self.edited(user["client"].get("/backup").data,
+                              "CREATE TABLE users (id INTEGER PRIMARY KEY)", "INSERT INTO users VALUES (1), (2)")
+        self.assertEqual(self.restore(user, crafted).status_code, 400)
+        self.assertEqual(export_of(user), before)
+
+    def test_only_recent_safety_copies_are_kept(self):
+        user = person("BRAVO")
+        content = user["client"].get("/backup").data
+        with mock.patch.object(project, "SAFETY_COPIES", 2):
+            for _ in range(4):
+                self.assertEqual(self.restore(user, content).status_code, 200)
+        folder = project.backup_folder() if not support.USES_SQLITE else support.Path(support.TEMP.name) / "backups"
+        copies = list(folder.glob(f"pre-restore-user{user['id']}-*.db"))
+        self.assertEqual(len(copies), 2)
+        for path in copies:
+            path.unlink()
 
     def test_hostile_files_are_rejected_without_changes(self):
         user = person("BRAVO")

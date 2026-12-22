@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as api from '../lib/api.ts';
 import * as offline from '../lib/offline.ts';
+import { items } from './expo-secure-store.mjs';
 
 let server, count = 0, expired, sent;
 globalThis.fetch = async (url, options) => {
@@ -71,4 +72,27 @@ test('changes saved before sign-in existed can be discarded', async () => {
   await api.signIn(server, 'b@x.test', 'pw', false, true);
   await send();
   assert.deepEqual(sent, []);
+});
+
+test('the token is kept in the secure store, never in the database', async () => {
+  items.clear();
+  await api.signIn(server, 'a@x.test', 'pw');
+  assert.deepEqual([...items.values()], ['token-a@x.test']);
+  assert.equal(await offline.setting('token:' + server), undefined);
+  await api.signOut(server);
+  assert.equal(items.size, 0);
+});
+
+test('a token left in the keychain without a local account is ignored', async () => {
+  await api.signIn(server, 'a@x.test', 'pw');
+  await offline.setting('account:' + server, '');
+  assert.equal(await api.account(server), '');
+  await assert.rejects(api.request(server, 'tasks'), /Sign in/);
+});
+
+test('each server has its own token', async () => {
+  items.clear();
+  await api.signIn(server, 'a@x.test', 'pw');
+  await api.signIn(server + '/other', 'b@x.test', 'pw');
+  assert.equal(items.size, 2);
 });

@@ -286,6 +286,13 @@ class SessionTests(AuthTestCase):
         self.assertEqual(second.get("/api/v1/tasks").status_code, 401)
         self.assertEqual(self.anonymous.get("/api/v1/tasks", headers=headers).status_code, 401)
 
+    def test_a_replaced_app_token_cannot_be_refreshed(self):
+        client, headers = self.mobile()
+        renewed = client.post("/api/v1/auth/refresh", json={}, headers=headers).json["token"]
+        self.assertEqual(client.post("/api/v1/auth/refresh", json={}, headers=headers).status_code, 409)
+        fresh = {"Authorization": "Bearer " + renewed}
+        self.assertEqual(client.get("/api/v1/tasks", headers=fresh).status_code, 200)
+
     def test_mobile_refresh_and_logout(self):
         client, headers = self.mobile()
         expires = client.get("/api/v1/auth/me", headers=headers).json["expires_at"]

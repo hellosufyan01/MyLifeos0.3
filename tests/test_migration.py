@@ -157,10 +157,15 @@ class MigrationTests(unittest.TestCase):
                 with acting_as(first):
                     assert all(owned(model).count() == 0 for model in private)
             runner = app.app.test_cli_runner()
-            result = runner.invoke(args=["claim-legacy-data", "first@example.test"])
+            declined = runner.invoke(args=["claim-legacy-data", "first@example.test"], input="n\\n")
+            assert declined.exit_code != 0, declined.output
+            with app.app.app_context():
+                with acting_as(first):
+                    assert all(owned(model).count() == 0 for model in private)
+            result = runner.invoke(args=["claim-legacy-data", "first@example.test"], input="y\\n")
             assert result.exit_code == 0, result.output
-            assert runner.invoke(args=["claim-legacy-data", "first@example.test"]).exit_code == 0
-            refused = runner.invoke(args=["claim-legacy-data", "second@example.test"])
+            assert runner.invoke(args=["claim-legacy-data", "first@example.test", "--yes"]).exit_code == 0
+            refused = runner.invoke(args=["claim-legacy-data", "second@example.test", "--yes"])
             assert refused.exit_code != 0, refused.output
             with app.app.app_context():
                 with acting_as(first):

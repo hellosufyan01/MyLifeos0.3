@@ -504,6 +504,10 @@ def register_auth(app, db, on_user_created):
         """Replace the token. The original absolute expiry is kept."""
         if g.auth["kind"] != "mobile":
             return refuse(400, "Only app tokens can be refreshed here.")
+        # A replaced token is tolerated briefly for requests in flight, but it
+        # must not be able to obtain a new one.
+        if digest(bearer_token()) != g.auth["token_hash"]:
+            return refuse(409, "The session was already renewed.")
         token, now = secrets.token_urlsafe(32), utcnow()
         with db.engine.begin() as connection:
             changed = connection.execute(

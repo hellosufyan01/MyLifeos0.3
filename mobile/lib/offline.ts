@@ -13,6 +13,7 @@ function db() {
       CREATE TABLE IF NOT EXISTS record_cache (server TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(server,kind));
       CREATE TABLE IF NOT EXISTS client_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS pending_errors (id INTEGER PRIMARY KEY, error TEXT NOT NULL);
+      DELETE FROM client_settings WHERE key LIKE 'token:%';
     `);
     return connection;
   })();
