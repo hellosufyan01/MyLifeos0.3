@@ -104,3 +104,24 @@ jobs:
       - run: py -m venv .venv
       - run: .\.venv\Scripts\python.exe -m pip install -r requirements.txt
       - run: python -B tests/startup_check.py
+
+  temp-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          cd mobile
+          npm ci --ignore-scripts
+          npx expo install expo-secure-store
+          cd ..
+          echo BEGIN-PATCH
+          git diff -- mobile/package.json mobile/package-lock.json mobile/app.json
+          echo END-PATCH
+      - run: cd mobile && npm audit --omit=dev || true
+      - run: pip install pip-audit && pip-audit -r requirements.txt || true
