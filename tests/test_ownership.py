@@ -401,6 +401,29 @@ class RestoreTests(unittest.TestCase):
         self.assertEqual(export_of(user), before)
 
 
+    def test_expressions_in_an_uploaded_file_cannot_tie_up_the_server(self):
+        user = person("BRAVO")
+        good = user["client"].get("/backup").data
+        # One evaluation takes a good fraction of a second and cannot be interrupted.
+        slow = "instr(zeroblob(400000), CAST(zeroblob(200000)||x'01' AS BLOB))"
+        per_row = slow.replace("zeroblob(200000)", "zeroblob(200000+0*id)")
+        rows = ("WITH RECURSIVE n(i) AS (SELECT 100 UNION ALL SELECT i+1 FROM n WHERE i<111) "
+                "INSERT INTO journal (id, title, created) SELECT i, 'x', '2026-01-01 00:00:00' FROM n")
+        # An integrity check would evaluate this index again for every row.
+        indexed = self.edited(good, rows, f"CREATE INDEX slow ON journal ({per_row})")
+        generated = [self.edited(good, f"ALTER TABLE {table} ADD COLUMN extra INTEGER AS ({slow}) VIRTUAL")
+                     for table in ("journal", "preference", "schema_version")]
+        before = export_of(user)
+        for content in generated:
+            started = time.monotonic()
+            self.assertEqual(self.restore(user, content).status_code, 400)
+            self.assertLess(time.monotonic() - started, 5)
+            self.assertEqual(export_of(user), before)
+        started = time.monotonic()
+        self.assertEqual(self.restore(user, indexed).status_code, 200)
+        self.assertLess(time.monotonic() - started, 5)
+
+
 class GuardTests(unittest.TestCase):
     def test_every_table_is_private_or_listed_as_shared(self):
         private = {m.local_table.name for m in db.Model.registry.mappers if issubclass(m.class_, Owned)}

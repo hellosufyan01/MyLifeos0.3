@@ -144,14 +144,21 @@ def read_backup(db, path, specs):
             "SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'")}
         if not required <= present:
             raise ValueError("missing tables")
+        # A generated column runs its expression when read, and one slow
+        # function call cannot be interrupted, so refuse them outright.
+        readable = {t.name for t in tables} | {"preference", "schema_version", "users"}
+        for name in readable & present:
+            if any(column[6] for column in source.execute(f'PRAGMA table_xinfo("{name}")')):
+                raise ValueError("generated column")
         if "users" in present and source.execute("SELECT count(*) FROM users").fetchone()[0] > 1:
             # A whole server database would merge other people's records into this account.
             raise ValueError("database of several accounts")
         version = source.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
         if not version or version[0] not in range(1, SCHEMA_VERSION + 1):
             raise ValueError("unsupported version")
-        if source.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise ValueError("damaged file")
+        # integrity_check is deliberately not run: it evaluates expressions the file
+        # defines, such as indexed ones. Damage surfaces when reading, and values are
+        # validated below.
         data = {}
         for table in tables:
             data[table.name] = []

@@ -55,7 +55,8 @@ No application secret key is needed. Session tokens are random values held in th
 
 - **Passwords:** Werkzeug scrypt, 10 to 128 characters.
 - **Browser sessions:** `HttpOnly`, `SameSite=Lax` cookie. The token is replaced every 24 hours, with a 60-second grace period for requests already in flight. Background polling does not extend a session.
-- **App sessions:** bearer token, accepted only under `/api/`, renewable through `/api/v1/auth/refresh` with the current token only. The app keeps it with `expo-secure-store` (Android Keystore, iOS Keychain), and Android backup of app data is turned off. Rebuild the native app after this change.\n- **Restore:** files holding more than one account are refused. The newest 10 safety copies per account are kept.
+- **App sessions:** bearer token, accepted only under `/api/`, renewable through `/api/v1/auth/refresh` with the current token only. The app keeps it with `expo-secure-store` (Android Keystore, iOS Keychain), and Android backup of app data is turned off. Rebuild the native app after this change.
+- **Restore:** files holding more than one account, or generated columns, are refused. The newest 10 safety copies per account are kept.
 - **CSRF:** every cookie-authenticated write needs the session's token (`X-CSRF-Token` header or `_csrf` field).
 - **Rate limits per 15 minutes:** 5 failed sign-ins per email and address, 30 per address. Per hour: 100 per email, 10 registrations per address, 3 reset emails per account.
 - **Ownership:** every private table has `user_id`. Routes filter with `owned()` and `find()` from `ownership.py`; a session guard filters ORM queries again and raises if no user is set. Another user's record id returns 404.
@@ -74,7 +75,8 @@ Inherit `Owned`, query through `owned()` or `find()`, and add the table to `tran
 - Registration reveals whether an email already has an account. Someone who knows an email can trigger its hourly sign-in or reset limit.
 - Isolation is enforced by the application. There is no database row-level security, and `user_id` stays nullable for unclaimed legacy rows.
 - The content security policy does not restrict scripts, because pages use inline handlers.
-- Cached records and queued changes on the phone are not encrypted by the app. Revoking a session or "sign out on all devices" does not erase them from a phone; they go when someone signs out on that phone or signs in as another account. Use HTTPS outside local development.\n- `npm audit` reports advisories in Expo SDK 54 dependencies that predate accounts. Fixing all of them needs an SDK upgrade.
+- Cached records and queued changes on the phone are not encrypted by the app. Revoking a session or "sign out on all devices" does not erase them from a phone; they go when someone signs out on that phone or signs in as another account. Use HTTPS outside local development.
+- `npm audit` reports advisories in Expo SDK 54 dependencies that predate accounts. Fixing all of them needs an SDK upgrade.
 - Server-side backup copies are unencrypted, and migration and claim copies are never pruned. Restore needs a writable disk, so it will not work on read-only serverless hosts.
 - Restoring a backup discards stored operation ids, so an app change that was mid-retry can be applied twice.
 - Extremely large numbers in requests can produce a server error on PostgreSQL.
