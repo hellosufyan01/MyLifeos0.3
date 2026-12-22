@@ -67,6 +67,7 @@ The existing Flask/SQLite application and Expo preview are preserved. The curren
 
 - Local base branch checks: 28 backend tests passed; browser checks passed; mobile TypeScript check passed; Windows startup/duplicate-instance check passed.
 - Current development branch after finance CSV date-range filtering: `python -B -m unittest discover -s tests -v` **30 passed**; `python -B tests/browser_check.py` **passed**.
+- Local mobile typecheck was attempted but could not start because `mobile/node_modules` is absent (`tsc` not recognized). Dependencies were not installed; rely only on existing CI evidence until a deliberate local install is approved.
 - PR #2 after `a6ad4ec`: `python -B -m unittest discover -s tests -v` **94 passed, 0 failed** on disposable SQLite. Before the fixture correction: 91 passed, 2 failed, 1 errored due to local-date versus UTC-date test setup.
 - PR #2 GitHub Actions run `51155090208`: all jobs passed, including 94 tests on Python 3.11 and 3.13; PostgreSQL 17 ran 94 with 3 SQLite-only tests skipped; upgrade, browser, mobile, Android export/prebuild, and Windows startup jobs passed.
 - No local live-host, Neon, SMTP, or physical-device test was performed.

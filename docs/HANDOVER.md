@@ -41,6 +41,7 @@ Review PR #1 first. Do not merge either PR without owner approval. PR #2 remains
 - PR #2 local SQLite suite after the pushed test-only change: **94 passed**. No local PostgreSQL/Neon, SMTP, proxy, staging or physical-device run.
 - Current PR #1 base branch: backend suite **29 passed**; browser workflow passed after adding the finance CSV export.
 - Latest Phase 2 increment adds CSV date-range filtering and validation; backend suite **30 passed** and browser workflow **passed**.
+- Local mobile typecheck was attempted but blocked because `mobile/node_modules` is absent (`tsc` not recognized). No dependencies were installed and no mobile file changed.
 
 ## Security and production cautions
 
@@ -65,3 +66,4 @@ Review PR #1 first. Do not merge either PR without owner approval. PR #2 remains
 7. Record new work and test evidence in these docs; keep changes in this repository and development branch.
 8. Before any authentication, authorization, ownership, token-storage, CSRF, or encryption implementation, obtain a documented decision through the original security-review channel; no alternate route is approved.
 9. Phase 2 has tested finance CSV export and date-range filtering at `/export/finances.csv`; next, choose one incomplete P1/P2 workflow from `PROJECT_STATUS.md`, inspect its existing route/template/test, and make a focused functional improvement. Do not start Phase 3 UI polish or deferred security work.
+10. Before any local Expo check, prepare dependencies deliberately from the existing lockfile and consider the recorded npm advisories; this session did not install them.

@@ -63,6 +63,7 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 
 - Local base checks: 28 backend tests, browser checks, mobile typecheck, and Windows startup/duplicate-instance check passed.
 - Current branch after finance CSV date-range filtering: **30 backend tests passed** and browser workflow **passed**. No mobile files changed in this increment.
+- A local `npm run typecheck` attempt could not execute because `mobile/node_modules` is absent (`tsc` not recognized). No dependency installation was performed.
 - PR #2 GitHub Actions run `51155090208`: SQLite 94/94 on Python 3.11 and 3.13; PostgreSQL 94 with 3 SQLite-only skips; upgrade, browser, mobile, Android export/prebuild, and Windows jobs passed.
 - Local PR #2 worktree after test-only timezone fixture correction `a6ad4ec`: **94 passed** on disposable SQLite. Initial 3 failures came from fixtures using local calendar dates with a UTC scheduler; no application data-isolation defect was established.
 - PR #1 has no workflow result surfaced in the repository query; its source checkpoint passed local checks above.

@@ -24,6 +24,7 @@ This tracker records evidence-backed state. “Complete” means the stated chec
 - [ ] Review and improve the highest-impact incomplete module workflows one small task at a time.
 - [ ] Add tested validation/empty/error states where a real gap is confirmed.
 - [ ] Improve module boundaries incrementally without large folder moves or duplicated business logic.
+- [ ] Run local mobile typecheck/build in a prepared dependency environment; this checkout has no `mobile/node_modules` (`tsc` unavailable), and no dependencies were installed.
 
 **Completion criteria:** core demo workflows persist correctly, validation and errors are handled, and relevant backend/browser checks pass.
 
