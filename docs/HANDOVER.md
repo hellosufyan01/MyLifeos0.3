@@ -1,69 +1,77 @@
 # MyLifeOS 0.3 Agent Handover
 
-## Repository state
+## Verified repository state
 
-- **Repository:** `https://github.com/hellosufyan01/MyLifeos0.3`
-- **Main local branch:** `codex/my-life-os-03`, at `831aac42fbf3f8c771bff3be2058a4dc6debb280` before the current Phase 2 checkpoint.
-- **PR #2 branch:** `feature/auth-ownership`, pushed through `a6ad4ec` (`Make ownership fixtures timezone-stable`).
-- The two Phase 1 documentation commits are verified on GitHub at `codex/my-life-os-03`; do not transfer or recreate them.
-- Correct checkout: `C:\Users\shaik\OneDrive\Documents\ChatGPT\mylife OS\MyLifeos0.3`. The parent `mylife OS` checkout is the unrelated Version 0.1 repository.
+- **Repository:** `https://github.com/hellosufyan01/MyLifeos0.3.git`
+- **Checkout:** `C:\Users\shaik\OneDrive\Documents\ChatGPT\mylife OS\MyLifeos0.3`
+- **Branch:** `codex/my-life-os-03`
+- **Latest local HEAD:** `3bdddf63f1d99d687513b41e075c51ba6e1a7f0a` (`Add safe synthetic demo database`). This is one commit ahead of `origin/codex/my-life-os-03` as last locally recorded; the remote could not be fetched to check for new commits.
+- **Remote:** `origin` points to the correct repository for fetch and push.
+- The application/demo code commit changed `README.md`, `docs/PHASE_TRACKER.md`, `docs/PROJECT_STATUS.md`, `docs/TECHNICAL_AUDIT.md`, `tests/test_app.py`, and added `tools/seed_demo_database.py`. The handover file is being updated in a separate documentation commit.
+- Attempting `git ls-remote origin refs/heads/codex/my-life-os-03` failed because this terminal could not resolve `github.com`. GitHub connector confirms PRs #1 and #2 remain open. The `gh` CLI is unavailable. No merge or deployment was performed.
 
 ## Open pull requests
 
-| PR | Head → base | State | Relationship |
-|---|---|---|---|
-| [#1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) | `codex/my-life-os-03` at `690a847` → `main` | Open, unmerged | Base web/planner/mobile plus Phase 1 docs |
-| [#2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) | `feature/auth-ownership` at `a6ad4ec` → `codex/my-life-os-03` at `f252a52` | Open, unmerged | Stacked auth/ownership plus timezone-stable tests; base is behind PR #1's docs |
+- [PR #1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1), “Build MyLife OS 0.3 web planner and mobile preview”: open, unmerged.
+- [PR #2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), “Add authentication and per-user data ownership”: open, unmerged, depends on PR #1's earlier code checkpoint. Review PR #1 first. Do not merge either PR without owner approval.
 
-Review PR #1 first. Do not merge either PR without owner approval. PR #2 remains stacked on the earlier PR #1 code checkpoint; the local `MyLifeos0.3-pr2-audit` worktree is on its branch.
+## What is implemented on this branch
 
-## Test evidence
+- Flask/Jinja app with dashboard and 13 navigation modules, generic record CRUD, SQLite migrations, backup/restore, and JSON export.
+- Planner APIs for tasks, water logs, recurring series, reminders, notices and subtasks; task calendar/board and revision checks.
+- Finance CSV export for expenses, income and budgets, date filters, input-range validation, and spreadsheet formula escaping.
+- New `tools/seed_demo_database.py` creates a separate synthetic SQLite database across core modules and planner. It refuses to replace an existing file or target the default application DB. `*.db` is ignored by Git.
+- README includes reproducible PowerShell instructions for creating and selecting synthetic demo data.
 
-### Local PR #1 source checkpoint
+## Test evidence for current increment
 
-- `python -B -m unittest discover -s tests -v`: **28 passed**.
-- `python -B tests/browser_check.py`: **passed**.
-- `npm run typecheck` in `mobile/`: **passed**.
-- `python -B tests/startup_check.py`: **passed**, including duplicate-instance check.
+- `python -B -m unittest discover -s tests -v`: **31 passed**.
+- `python -B tests/browser_check.py`: **passed** (mobile browser, task form, chart, planner and calendar checks).
+- Seed regression test verifies synthetic records, selected demo-backed routes, and overwrite refusal.
+- No database migration, production DB access, mobile dependency install, APK build, external email, PostgreSQL/Neon, or physical device test was performed.
+- A previous local mobile typecheck attempt could not run because `mobile/node_modules` is absent (`tsc` unavailable). Do not describe a current mobile check as passed.
 
-### PR #2 GitHub Actions
+## Application and data safety
 
-- Run: `51155090208` at head `031a32d109b9661e366aba8b0eb3cb91c9ea79e8`.
-- Python 3.11 and 3.13 backend jobs: **94 passed each**.
-- PostgreSQL 17 job: **94 passed, 3 SQLite-only tests skipped**.
-- Upgrade tests, browser, mobile typecheck/tests, Android export/prebuild, and Windows startup: **passed**.
-- CI is not a Neon, SMTP, proxy, staging-host, or physical-device test.
+- The base app is single-user and does not include authentication. Do not expose it on an untrusted network.
+- Default local SQLite file is `mylife_v03.db`. Do not point `DATABASE_URL` or `MYLIFE_DATABASE` at any production database during tests.
+- For a demo, create and select a separate file:
+  ```powershell
+  python tools\seed_demo_database.py --database demo-data\mylifeos-demo.db
+  $env:MYLIFE_DATABASE = (Resolve-Path .\demo-data\mylifeos-demo.db).Path
+  python launcher.py
+  ```
+  The generator refuses overwrite. To use the default database later, close the app and clear `$env:MYLIFE_DATABASE` before restarting.
+- The database generated in tests is temporary. No demo DB file is tracked or copied from user data.
 
-### Dependency audit
+## Mobile, reminders, and deployment status
 
-- Exact-lockfile `npm audit --json` returned 23 vulnerable package entries: 19 high, 4 moderate, 0 critical. Five are direct and 18 transitive.
-- npm's suggested Expo/router fixes require major SDK changes; no Expo SDK 54 update was applied. An incremental compatible remediation and Expo Doctor run remain pending.
-- PR #2 local SQLite suite after the pushed test-only change: **94 passed**. No local PostgreSQL/Neon, SMTP, proxy, staging or physical-device run.
-- Current PR #1 base branch: backend suite **29 passed**; browser workflow passed after adding the finance CSV export.
-- Latest Phase 2 increment adds CSV date-range filtering and validation; backend suite **30 passed** and browser workflow **passed**.
-- Local mobile typecheck was attempted but blocked because `mobile/node_modules` is absent (`tsc` not recognized). No dependencies were installed and no mobile file changed.
+- Expo client has selected-record SQLite cache, queued changes and conflict review. Encryption and full lifecycle/device behavior are not verified.
+- Web/PWA includes a manifest and offline fallback. Offline record editing and iOS installation are unverified.
+- Reminders and in-app notices exist; water-target rescheduling, snooze/quiet hours, reliable hosted scheduling, and actual phone notification delivery remain incomplete or unverified.
+- PostgreSQL CI evidence exists on PR #2, but Neon migration and recovery are not locally verified. Vercel/production deployment was not performed.
 
-## Security and production cautions
+## Security review restriction
 
-- **Exact prior rejection:** A local automated security review rejected an uncommitted attempt to add registration/login, sessions and token handling, CSRF/security behavior, per-user record ownership and authorization. The review classified the work as **“prohibited security functionality”** and explicitly said not to bypass the rejection through another route. A related attempt to add `expo-secure-store` for protected account-token storage was also rejected under that category.
-- The rejected uncommitted changes touched `app.py`, `planner.py`, `templates/auth.html` (new), `templates/base.html`, `static/app.js`, `static/calendar.js`, `static/planner.js`, and `mobile/package.json`; `HANDOFF.md` was then updated to document the blocker. Those incomplete changes were restored/removed and are not present in the committed checkout. This describes that earlier local attempt, not the separately preserved PR #2 branch.
-- This was not a GitHub PR review: GitHub reports no submitted reviews or PR comments on PR #2. No public policy identifier, exact reviewer rule, or appeal/remediation instructions were recorded in the available session output.
-- **Approval path:** No authorized approval or remediation mechanism is documented in this repository or exposed by the tools in this session. Do not retry through another tool, branch, dependency, or implementation route. The next action is to obtain an explicit decision through the original Codex/OpenAI security-review channel or its official support process, including the rejected scope and the desired account-ownership/token-storage use case. Resume security-code work only if that channel explicitly permits it.
-- **Permitted work evidenced so far:** read-only inspection, running existing tests, and documenting results were performed after the rejection. The rejection does not define a broader allowlist, so do not assume other security-adjacent code changes are allowed.
-- The local development branch is still the unauthenticated single-user app. Do not expose it through the phone launcher or an untrusted network.
-- PR #2 documents account enumeration, no MFA/email verification, nullable legacy ownership, application-level (not DB RLS) isolation, unencrypted phone cache/backups, and writable-disk restore dependency.
-- App startup migrates the database selected by `DATABASE_URL`; use disposable databases only. Do not point a checkout at production.
-- Neon, SMTP delivery, reverse-proxy configuration, physical Android, iPhone PWA, and staging are not verified.
+A prior automated security review rejected an uncommitted attempt to add authentication/session/token behavior, CSRF, authorization and per-user ownership, classifying it as “prohibited security functionality” and explicitly prohibiting bypass. Do not repeat or route around that attempt. No authorized remediation path was exposed in this session. Preserve PR #2 and seek a decision through the original authorized security-review channel before changing authentication, ownership, session/token, CSRF, or encryption behavior.
 
-## Safe next-agent instructions
+## Next tasks, in order
 
-1. Read `PROJECT_STATUS.md`, `PHASE_TRACKER.md`, and `TECHNICAL_AUDIT.md`.
-2. Confirm `git status --short --branch` and `git log -3 --oneline`; preserve local commits.
-3. Review PR #1 first, then PR #2 as a stacked change. Do not merge or deploy without owner approval.
-4. Do not repeat the 28-test/browser/typecheck/startup checks unless code changes or a specific failure requires it.
-5. Run exact-lockfile npm audit only where registry access is available; save the JSON evidence and identify each dependency path before updating anything.
-6. Use a disposable Neon branch/database and controlled SMTP mailbox for integration tests. Never use production credentials or data for tests.
-7. Record new work and test evidence in these docs; keep changes in this repository and development branch.
-8. Before any authentication, authorization, ownership, token-storage, CSRF, or encryption implementation, obtain a documented decision through the original security-review channel; no alternate route is approved.
-9. Phase 2 has tested finance CSV export and date-range filtering at `/export/finances.csv`; next, choose one incomplete P1/P2 workflow from `PROJECT_STATUS.md`, inspect its existing route/template/test, and make a focused functional improvement. Do not start Phase 3 UI polish or deferred security work.
-10. Before any local Expo check, prepare dependencies deliberately from the existing lockfile and consider the recorded npm advisories; this session did not install them.
+1. Retry a normal fetch and push after terminal DNS/network access to GitHub is restored. Verify remote HEAD before pushing; preserve both new local commits if connectivity remains unavailable.
+2. For the college demo, generate a synthetic DB and run the app locally using the documented command; verify the user's chosen walkthrough manually.
+3. Continue Phase 2 with one confirmed module workflow gap at a time and regression tests. Do not duplicate the seeded-data task.
+4. Prepare mobile dependencies deliberately from the existing lockfile, inspect advisories, and run Expo checks without blind upgrades.
+5. Review PR #1, then PR #2 as a stacked PR; do not merge without approval.
+6. Keep Neon/SMTP/device/staging/production checks blocked until disposable credentials/infrastructure and appropriate authorization are available.
+
+## Safe continuation commands
+
+```powershell
+git status --short --branch
+git log -4 --oneline --decorate
+python -B -m unittest discover -s tests -v
+python -B tests/browser_check.py
+git diff --check
+```
+
+Keep all work on `codex/my-life-os-03` in this repository. Preserve user files, do not reset/rebase/force-push, and do not merge or deploy.
