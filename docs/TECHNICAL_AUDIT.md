@@ -55,14 +55,15 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 ## Dependencies and advisories
 
 - PR #2 mobile manifest uses Expo SDK 54 (`expo ~54.0.38`) and SDK-aligned native packages, including `expo-secure-store ~15.0.8`.
-- PR #2 description reports 19 high/4 moderate npm advisories. The workflow does not run `npm audit`.
-- Exact-lockfile audit attempt failed because the environment could not resolve `registry.npmjs.org`; advisory IDs and safe fixes remain unknown.
-- Do not apply force updates/overrides without advisory path and Expo compatibility evidence. Follow Expo's incremental SDK upgrade procedure and re-run Expo validation.
+- **Verified locally** with `npm audit --json` against PR #2's exact lockfile: 23 package entries (19 high, 4 moderate, 0 critical). Five are direct (`expo`, `expo-constants`, `expo-linking`, `expo-notifications`, `expo-router`); 18 are transitive, including Expo CLI/config/prebuild/fingerprint/asset and `decode-uri-component`, `glob`, `image-size`, `minimatch`, `plist`, `postcss`, `query-string`, `semver`, `simple-plist`, `tar`, `xcode`.
+- npm's suggested Expo/router remediations jump to major SDK versions (reported Expo 52 or 58 targets); these are not safe drop-in updates for the current SDK 54 app. No dependency or lockfile change was made.
+- Expo Doctor and local mobile checks were not rerun because there was no dependency change and no local dependency install. Existing PR #2 CI mobile checks remain the evidence.
 
 ## Testing and CI gaps
 
 - Local base checks: 28 backend tests, browser checks, mobile typecheck, and Windows startup/duplicate-instance check passed.
 - PR #2 GitHub Actions run `51155090208`: SQLite 94/94 on Python 3.11 and 3.13; PostgreSQL 94 with 3 SQLite-only skips; upgrade, browser, mobile, Android export/prebuild, and Windows jobs passed.
+- Local PR #2 worktree after test-only timezone fixture correction `a6ad4ec`: **94 passed** on disposable SQLite. Initial 3 failures came from fixtures using local calendar dates with a UTC scheduler; no application data-isolation defect was established.
 - PR #1 has no workflow result surfaced in the repository query; its source checkpoint passed local checks above.
 - No independent security audit, real SMTP, Neon, reverse-proxy, staging, physical Android, or iPhone PWA test.
 - Proxy hop/forwarded-header tests and encrypted-cache/backup behavior are not demonstrated by current CI.

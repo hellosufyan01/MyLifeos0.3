@@ -14,16 +14,19 @@ This tracker records evidence-backed state. “Complete” means the stated chec
 
 **Completion criteria:** four documents saved and committed; no source, database, or deployment change.
 
-## Phase 2 — PR #1 base readiness
+## Phase 2 — Security fixes and verification
 
-**Status: Pending owner review.**
+**Status: Partially verified; security-code changes remain blocked by the prior automated review.**
 
-- [x] Run safe local backend, browser, TypeScript, and Windows startup checks against the PR #1 source checkpoint.
-- [ ] Review PR #1 and resolve any confirmed defect.
-- [ ] Confirm the owner approves merging PR #1. Do not merge without approval.
-- [ ] Establish the accepted base for PR #2 after PR #1 is resolved.
+- [x] Verify the correct checkout, branch and clean starting state.
+- [x] Audit PR #2's exact lockfile: 19 high and 4 moderate package advisories; classify direct/transitive package entries.
+- [x] Run the full PR #2 SQLite suite. Correct three timezone-dependent test fixtures in `a6ad4ec`; rerun with 94 passed.
+- [ ] Resolve the prior security-review block through its authorized path before changing authentication, ownership, encryption, or other security code.
+- [ ] Review account enumeration, legacy claims, mobile cache/queue, backup encryption, proxy hop configuration and rate limits on an approved branch.
+- [ ] Run disposable PostgreSQL/Neon, controlled email and physical-device tests.
+- [ ] Apply only SDK-compatible Expo fixes, then run Expo Doctor and mobile checks.
 
-**Completion criteria:** PR #1 has reviewed diffs, passing required checks, and an owner-approved merge decision.
+**Completion criteria:** approved security review, accepted fixes for verified findings, green backend/mobile checks, and integration tests. Phase 3 cannot start before this phase is verified.
 
 ## Phase 3 — PR #2 authentication and ownership
 

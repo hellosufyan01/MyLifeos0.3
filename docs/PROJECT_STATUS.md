@@ -29,11 +29,12 @@ The existing Flask/SQLite application and Expo preview are preserved. The curren
 
 ## Current PRs and blockers
 
-- [PR #1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1): `codex/my-life-os-03` to `main`, head `f252a52`. Open, unmerged.
-- [PR #2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2): `feature/auth-ownership` to `codex/my-life-os-03`, head `031a32d`. Open, unmerged, based on PR #1's head.
+- [PR #1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1): `codex/my-life-os-03` to `main`, head `690a847`. Open, unmerged.
+- [PR #2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2): `feature/auth-ownership` to `codex/my-life-os-03`, head `a6ad4ec`. Open, unmerged; based on PR #1's earlier code checkpoint `f252a52`.
 - A prior automated approval review rejected new authentication/security changes and prohibited bypassing that control. Do not make further security-code changes until the authorized review path resolves it. PR #2 remains preserved for review.
-- The exact PR #2 npm audit was attempted from its lockfile but registry DNS failed (`ENOTFOUND registry.npmjs.org`). The PR description reports 19 high and 4 moderate advisories; advisory identities and fixes are not verified.
-- GitHub MCP reports read-only repository permission (`push: false`); CLI access also failed DNS resolution. The local branch has one documentation-only commit ahead of its remote.
+- Exact-lockfile `npm audit --json` completed: 23 vulnerable package entries (19 high, 4 moderate, 0 critical). Five are direct and 18 transitive. npm recommends major Expo/router changes; no SDK 54 dependency update was applied.
+- PR #2's local SQLite suite initially exposed three timezone-dependent fixture failures. Test-only correction `a6ad4ec` is pushed; the full suite then passed 94/94. No PostgreSQL, Neon, SMTP, or device checks were run locally.
+- The Phase 1 documentation commits are verified on the correct GitHub branch. The correct local checkout is `MyLifeos0.3`.
 - No Neon credentials/integration, controlled SMTP credentials, physical Android device, or staging host were available in this session.
 
 ## Priority remaining work
@@ -64,5 +65,6 @@ The existing Flask/SQLite application and Expo preview are preserved. The curren
 ## Evidence
 
 - Local base branch checks: 28 backend tests passed; browser checks passed; mobile TypeScript check passed; Windows startup/duplicate-instance check passed.
+- PR #2 after `a6ad4ec`: `python -B -m unittest discover -s tests -v` **94 passed, 0 failed** on disposable SQLite. Before the fixture correction: 91 passed, 2 failed, 1 errored due to local-date versus UTC-date test setup.
 - PR #2 GitHub Actions run `51155090208`: all jobs passed, including 94 tests on Python 3.11 and 3.13; PostgreSQL 17 ran 94 with 3 SQLite-only tests skipped; upgrade, browser, mobile, Android export/prebuild, and Windows startup jobs passed.
 - No local live-host, Neon, SMTP, or physical-device test was performed.
