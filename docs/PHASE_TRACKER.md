@@ -14,56 +14,38 @@ This tracker records evidence-backed state. “Complete” means the stated chec
 
 **Completion criteria:** four documents saved and committed; no source, database, or deployment change.
 
-## Phase 2 — Security fixes and verification
+## Phase 2 — Functional application and verified non-restricted fixes
 
-**Status: Partially verified; security-code changes remain blocked by the prior automated review.**
+**Status: In progress.**
 
-- [x] Verify the correct checkout, branch and clean starting state.
-- [x] Audit PR #2's exact lockfile: 19 high and 4 moderate package advisories; classify direct/transitive package entries.
-- [x] Run the full PR #2 SQLite suite. Correct three timezone-dependent test fixtures in `a6ad4ec`; rerun with 94 passed.
-- [ ] Resolve the prior security-review block through its authorized path before changing authentication, ownership, encryption, or other security code.
-- [ ] Review account enumeration, legacy claims, mobile cache/queue, backup encryption, proxy hop configuration and rate limits on an approved branch.
-- [ ] Run disposable PostgreSQL/Neon, controlled email and physical-device tests.
-- [ ] Apply only SDK-compatible Expo fixes, then run Expo Doctor and mobile checks.
+- [x] Preserve existing app structure and feature set; confirm the correct checkout and clean starting state.
+- [x] Add finance CSV export for expenses, income, and budgets, escape spreadsheet formula input, and expose it from Finances.
+- [x] Run backend suite: 29 passed. Run browser workflows: passed.
+- [ ] Review and improve the highest-impact incomplete module workflows one small task at a time.
+- [ ] Add tested validation/empty/error states where a real gap is confirmed.
+- [ ] Improve module boundaries incrementally without large folder moves or duplicated business logic.
 
-**Completion criteria:** approved security review, accepted fixes for verified findings, green backend/mobile checks, and integration tests. Phase 3 cannot start before this phase is verified.
+**Completion criteria:** core demo workflows persist correctly, validation and errors are handled, and relevant backend/browser checks pass.
 
-## Phase 3 — PR #2 authentication and ownership
+## Phase 3 — UI/UX polish and complete module testing
 
-**Status: Implemented in open PR #2; integration and approval pending.**
+**Status: Pending.** Focus on responsive navigation, accessibility, consistent components, and evidence-backed tests across existing modules.
 
-- [x] PR #2 exists on `feature/auth-ownership` and is based on PR #1's `f252a52` head.
-- [x] GitHub Actions passed on PR #2 head `031a32d`.
-- [ ] Resolve the prior automated security-review block through the authorized process; do not bypass it.
-- [ ] Review documented account enumeration, legacy claim, local cache, backup, and application-level ownership risks.
-- [ ] Test upgrade and claim behavior on disposable SQLite and PostgreSQL data.
-- [ ] Verify isolation, session revocation, backup/restore, and proxy behavior on the accepted base.
-- [ ] Obtain owner approval before merging.
+## Phase 4 — Database, cloud integration and cross-device sync
 
-**Completion criteria:** approved security review, accepted PR base, verified tests, documented residual risks, and owner merge approval.
+**Status: Pending.** Use disposable PostgreSQL/Neon infrastructure only; verify migration, backup/restore, API contracts, and sync without production data.
 
-## Phase 4 — Expo dependency maintenance
+## Phase 5 — Mobile verification and demo deployment preparation
 
-**Status: Blocked on registry access for exact audit details.**
+**Status: Pending.** Verify Expo checks and Android build/export; do not claim device/background behavior without device testing. Prepare deployment configuration only.
 
-- [ ] Run `npm audit --json` on PR #2's exact lockfile in a network-enabled environment.
-- [ ] Classify every direct/transitive advisory and its fixed version.
-- [ ] Apply compatible updates without force upgrades or unverified overrides.
-- [ ] Run `npx expo install --check`/`--fix` as appropriate, `npx expo-doctor`, typecheck, mobile tests, export, and prebuild.
-- [ ] Plan an incremental Expo SDK upgrade separately if required.
+## Phase 6 — Mini-project demonstration readiness
 
-**Completion criteria:** advisory report addressed or explicitly accepted, SDK compatibility checked, and mobile CI green.
+**Status: Pending.** Finalize a safe demo dataset, reproducible startup, stable web/mobile walkthrough, and presentation evidence. No deployment without owner approval.
 
-## Phase 5 — Disposable PostgreSQL/Neon validation
+## Phase 7 — Deferred authentication/security remediation
 
-**Status: Local PostgreSQL CI passed; Neon not tested.**
-
-- [x] PR #2 CI tested PostgreSQL 17 and upgrade from the prior release on a disposable CI database.
-- [ ] Obtain authorized disposable Neon access; never point development at production.
-- [ ] Verify schema upgrade, legacy-data claim, row counts/relationships, user isolation, backup/restore, and rollback.
-- [ ] Record Neon-specific connection/pooling behavior and failures.
-
-**Completion criteria:** repeatable Neon test report and recoverable disposable migration; no production data touched.
+**Status: Deferred by the prior automated security review.** Preserve PR #2 and its documented limitations. Resume auth, authorization, ownership, or token-storage work only after explicit authorization through the original review channel; do not route around the restriction.
 
 ## Phase 6 — Email and Android device validation
 

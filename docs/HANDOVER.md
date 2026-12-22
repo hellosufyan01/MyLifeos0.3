@@ -3,7 +3,7 @@
 ## Repository state
 
 - **Repository:** `https://github.com/hellosufyan01/MyLifeos0.3`
-- **Main local branch:** `codex/my-life-os-03`, at `690a847550c34d848ed35befa2be3ff7c80e9516` before the Phase 2 documentation checkpoint.
+- **Main local branch:** `codex/my-life-os-03`, at `913b777054e21585de76a6555601974acc0cf2dd` before the current Phase 2 checkpoint.
 - **PR #2 branch:** `feature/auth-ownership`, pushed through `a6ad4ec` (`Make ownership fixtures timezone-stable`).
 - The two Phase 1 documentation commits are verified on GitHub at `codex/my-life-os-03`; do not transfer or recreate them.
 - Correct checkout: `C:\Users\shaik\OneDrive\Documents\ChatGPT\mylife OS\MyLifeos0.3`. The parent `mylife OS` checkout is the unrelated Version 0.1 repository.
@@ -39,6 +39,7 @@ Review PR #1 first. Do not merge either PR without owner approval. PR #2 remains
 - Exact-lockfile `npm audit --json` returned 23 vulnerable package entries: 19 high, 4 moderate, 0 critical. Five are direct and 18 transitive.
 - npm's suggested Expo/router fixes require major SDK changes; no Expo SDK 54 update was applied. An incremental compatible remediation and Expo Doctor run remain pending.
 - PR #2 local SQLite suite after the pushed test-only change: **94 passed**. No local PostgreSQL/Neon, SMTP, proxy, staging or physical-device run.
+- Current PR #1 base branch: backend suite **29 passed**; browser workflow passed after adding the finance CSV export.
 
 ## Security and production cautions
 
@@ -62,3 +63,4 @@ Review PR #1 first. Do not merge either PR without owner approval. PR #2 remains
 6. Use a disposable Neon branch/database and controlled SMTP mailbox for integration tests. Never use production credentials or data for tests.
 7. Record new work and test evidence in these docs; keep changes in this repository and development branch.
 8. Before any authentication, authorization, ownership, token-storage, CSRF, or encryption implementation, obtain a documented decision through the original security-review channel; no alternate route is approved.
+9. Phase 2's first completed feature is `/export/finances.csv`; next, choose one incomplete module flow from `PROJECT_STATUS.md`, inspect its existing route/template/test, and make a focused functional improvement. Do not start Phase 3 UI polish or deferred security work.

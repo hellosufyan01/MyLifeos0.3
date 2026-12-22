@@ -1,3 +1,5 @@
+import csv
+import io
 import os
 from pathlib import Path
 import tempfile
@@ -141,6 +143,27 @@ class ApplicationTests(unittest.TestCase):
         self.assertTrue(data["goal_progress"])
         self.assertTrue(any(p["key"] == "name" for p in data["preferences"]))
         self.assertIn("schema_version", data)
+
+    def test_finance_csv_export_includes_records_and_escapes_formulas(self):
+        page = self.client.get("/page/finances")
+        self.assertIn(b"/export/finances.csv", page.data)
+        self.client.post("/record/expenses", data={"title":"=HYPERLINK(\"https://example.test\")",
+            "amount":"12.50", "category":"Food", "payment":"Cash", "day":"2026-12-23",
+            "notes":"@SUM(A1:A2)"})
+        self.client.post("/record/income", data={"title":"Salary", "amount":"500.00",
+            "category":"Work", "day":"2026-12-23"})
+        self.client.post("/record/budgets", data={"title":"2026-12", "amount":"250.00"})
+
+        response = self.client.get("/export/finances.csv")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.mimetype.startswith("text/csv"))
+        self.assertIn("attachment", response.headers["Content-Disposition"])
+        content = response.get_data(as_text=True).lstrip("\ufeff")
+        rows = list(csv.DictReader(io.StringIO(content)))
+        self.assertEqual([row["record_type"] for row in rows], ["Expense", "Income", "Budget"])
+        self.assertEqual(rows[0]["amount"], "12.50")
+        self.assertEqual(rows[0]["title"], "'=HYPERLINK(\"https://example.test\")")
+        self.assertEqual(rows[0]["notes"], "'@SUM(A1:A2)")
 
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta

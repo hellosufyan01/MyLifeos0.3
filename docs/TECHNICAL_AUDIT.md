@@ -18,7 +18,7 @@ Read-only source and CI review. Findings distinguish checked code/tests from una
 | Tasks | Implemented and tested | CRUD, priorities/dates, completion, filter/search, calendar/board, subtasks, recurring series; advanced recurrence/history incomplete. |
 | Planner | Implemented, partly tested | Water logging, reminder create/edit/pause/resume, notices and worker; water-target rescheduling, snooze, quiet hours, hosted delivery incomplete. |
 | Habits | Implemented and tested | Records, check-ins, history/streak summaries; advanced schedule/frequency support incomplete. |
-| Finance/budgets | Partial | Income, expenses, budgets, summaries exist; requested CSV/PDF, savings/net-worth, recurring transaction and alert flows incomplete. |
+| Finance/budgets | Partial | Income, expenses, budgets and summaries exist. CSV export is implemented and tested; PDF, savings/net-worth, recurring transaction and alert flows remain incomplete. |
 | Goals | Implemented, partial depth | Record/progress history and charts tested; rich milestones/automatic progress incomplete. |
 | Analytics | Implemented and tested | Daily/weekly/monthly/yearly aggregates/charts; not all desired metrics/reports exist. |
 | Fitness | Partial | Generic exercise/workout records; schedules/library and richer analytics incomplete. |

@@ -754,6 +754,33 @@ def export():
     return send_file(io.BytesIO(json.dumps(data, indent=2).encode()),
                      as_attachment=True, download_name="mylife-v03.json", mimetype="application/json")
 
+@app.get("/export/finances.csv")
+def export_finances_csv():
+    """Download expenses, income and budgets as a spreadsheet-friendly CSV."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(("record_type", "id", "title", "amount", "category", "payment", "day", "notes"))
+
+    def safe_text(value):
+        if value is None:
+            return ""
+        value = str(value)
+        trimmed = value.lstrip(" \t\r\n")
+        if value.startswith(("\t", "\r", "\n")) or trimmed.startswith(("=", "+", "-", "@")):
+            return "'" + value
+        return value
+
+    for key, kind in (("expenses", "Expense"), ("income", "Income"), ("budgets", "Budget")):
+        for row in rows(key):
+            amount = "" if row.get("amount") is None else f"{row['amount']:.2f}"
+            writer.writerow((kind, row["id"], safe_text(row.get("title")), amount,
+                             safe_text(row.get("category")), safe_text(row.get("payment")),
+                             safe_text(row.get("day")), safe_text(row.get("notes"))))
+
+    content = output.getvalue().encode("utf-8-sig")
+    return send_file(io.BytesIO(content), as_attachment=True,
+                     download_name="mylife-v03-finances.csv", mimetype="text/csv")
+
 from planner import register_planner
 app.extensions["mobile_operation_model"] = MobileOperation
 export_planner = register_planner(app, db, TABLES)
