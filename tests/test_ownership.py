@@ -18,6 +18,7 @@ from ownership import Owned, OwnershipError
 
 db = project.db
 TODAY = date.today().isoformat()
+UTC_TODAY = datetime.now(timezone.utc).date().isoformat()
 MODULES = {
     "dashboard": [], "habits": ["habits"], "tasks": ["tasks"],
     "finances": ["expenses", "income", "budgets"], "goals": ["goals"], "analytics": [],
@@ -79,7 +80,7 @@ def person(who):
         "title": who + " take medicine", "category": "Medicine", "zone": "UTC", "repeat": "daily",
         "when": "2000-01-01T08:00", "operation_id": "shared-reminder-op"})["id"]
     ids["series"] = post("/api/v1/planner/series", json={
-        "title": who + " water plants", "frequency": "weekly", "day": TODAY})["id"]
+        "title": who + " water plants", "frequency": "weekly", "day": UTC_TODAY})["id"]
     ids["subtasks"] = post("/api/v1/planner/subtasks",
                            json={"task_id": ids["tasks"], "title": who + " gather receipts"})["id"]
     planner = client.get("/api/v1/planner").json
@@ -287,12 +288,15 @@ class PlannerAndSharedServiceTests(unittest.TestCase):
     def test_scheduler_keeps_each_users_work_separate(self):
         first, second = person("ALPHA"), person("BRAVO")
         due = (datetime.now(timezone.utc) - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M")
+        due_day = datetime.now(timezone.utc).date().isoformat()
+        first["client"].post("/api/v1/planner/water", json={"ml": 900, "day": due_day})
+        second["client"].post("/api/v1/planner/water", json={"ml": 250, "day": due_day})
         water = {"title": "Drink", "category": "Water", "zone": "UTC", "repeat": "once",
                  "when": due, "water_target": 800}
         for user in (first, second):
             self.assertEqual(user["client"].post("/api/v1/planner/reminders", json=water).status_code, 200)
         self.assertEqual(second["client"].post("/api/v1/planner/series", json={
-            "title": "Only second", "frequency": "daily", "day": TODAY}).status_code, 200)
+            "title": "Only second", "frequency": "daily", "day": due_day}).status_code, 200)
         with project.app.app_context():
             project.app.extensions["planner_tick"]()
         titles = lambda user: [n["title"] for n in user["client"].get("/api/v1/planner").json["notices"]]
