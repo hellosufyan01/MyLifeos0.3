@@ -1,0 +1,4 @@
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(80px,1fr));gap:5px;margin:16px 0;overflow:auto}
+.calendar-grid.day-view{grid-template-columns:1fr}
+.calendar-cell{min-height:72px;overflow-wrap:anywhere;border:1px solid #7776;border-radius:8px;padding:6px;font-size:.85rem}
+.calendar-cell p{margin:5px 0}

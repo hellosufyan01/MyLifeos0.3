@@ -1,0 +1,5 @@
+{% macro icon_for(key) -%}
+{% set icons = {'dashboard':'home','habits':'target','tasks':'check','finances':'currency-rupee','goals':'target-arrow','analytics':'chart-bar','fitness':'barbell','nutrition':'tools-kitchen-2','study':'book','sleep':'moon','mood':'mood-smile','routine':'clock','settings':'settings'} %}
+<img class="icon tabler" src="{{ url_for('static',filename=icons[key] ~ '.svg') }}" alt="">
+{%- endmacro %}
+

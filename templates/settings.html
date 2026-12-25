@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block content %}
+<section><h2>Preferences</h2><form data-ajax action="/preferences"><label>Display name<input name="name" value="{{ name.value if name else '' }}" maxlength="60"></label><button>Save preferences</button></form></section>
+<section><h2>Dashboard widgets</h2><form data-ajax action="/dashboard-widgets">
+{% for key,label in widget_options.items() %}<label><input type="checkbox" name="widgets" value="{{ key }}" {{ 'checked' if key in widgets }}> {{ label }}</label>{% endfor %}
+<button>Save dashboard layout</button></form></section>
+<section><h2>Data management</h2><div class="actions"><a class="chip" href="/backup">Download SQLite backup</a><a class="chip" href="/export">Export JSON</a></div>
+<p>Restoring replaces this version's records. A copy of the current database is saved automatically.</p>
+<form data-ajax data-confirm="Replace current records with this backup?" action="/restore" enctype="multipart/form-data"><label>SQLite backup<input type="file" name="backup" accept=".db" required></label><button>Restore backup</button></form></section>
+{% endblock %}
+

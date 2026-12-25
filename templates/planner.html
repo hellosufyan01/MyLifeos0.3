@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block content %}
+<section class="hero"><div class="eyebrow">PLANNING & AUTOMATION</div><h2>Daily planner</h2><p>Water logs, recurring tasks and reminders.</p><a href="/calendar">Open task calendar and board →</a></section>
+<div class="grid">
+<section><h3>Water</h3><p id="water-total">Loading…</p><form id="water-form"><label>Amount (ml)<input name="ml" type="number" min="1" max="10000" value="250" required></label><button>Log water</button></form><div id="water-history"></div></section>
+<section><h3>Recurring tasks</h3><form id="series-form"><label>Task title<input name="title" required maxlength="120"></label><label>Frequency<select name="frequency"><option>daily</option><option>weekly</option></select></label><label>First date<input name="day" type="date" value="{{ today }}" required></label><button>Add series</button></form><div id="series-list"></div></section>
+<section><h3>Reminders</h3><form id="reminders-form">
+<label>Title<input name="title" required maxlength="120"></label>
+<label>Category<select name="category">{% for c in ['Task','Water','Medicine','Workout','Study','Habit','Routine','Sleep','Payment','Event','Goal'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label>First local date and time<input name="when" type="datetime-local" required></label>
+<label>Timezone<input name="zone" value="UTC" required></label>
+<label>Repeat<select name="repeat"><option value="once">Once</option><option value="daily">Daily</option><option value="interval">Interval</option></select></label>
+<label>Interval (minutes)<input name="interval" type="number" min="1" max="1440" value="120"></label>
+<label>Active from<input name="active_start" type="time" value="09:00" required></label>
+<label>Active until<input name="active_end" type="time" value="21:00" required></label>
+<label>Water target (ml, your preference)<input name="water_target" type="number" min="1" max="10000" value="2000"></label>
+<button>Save reminder</button></form><div id="reminder-list"></div></section>
+<section><h3>Notification center</h3><p>Reminders are processed when this page refreshes or the planner command runs.</p><div id="notice-list"></div></section>
+<section><h3>Subtasks</h3><form id="subtasks-form"><label>Task<select name="task_id" id="task-select" required></select></label><label>Subtask title<input name="title" required maxlength="120"></label><button>Add subtask</button></form><div id="subtask-list"></div></section>
+</div><p id="planner-status" role="status"></p>
+{% endblock %}{% block scripts %}<script src="{{ url_for('static',filename='planner.js') }}"></script>{% endblock %}

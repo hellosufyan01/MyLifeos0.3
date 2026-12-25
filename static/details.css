@@ -1,0 +1,15 @@
+.icon{width:21px;height:21px;flex:none}
+.tabler{filter:invert(83%) sepia(13%) saturate(577%) hue-rotate(185deg)}
+.ring{width:66px;height:66px;display:grid;place-items:center;border-radius:50%;margin-top:8px;background:conic-gradient(#a69aff calc(var(--progress)*1%),#303852 0);animation:ring-in .7s ease-out}
+.ring strong{width:54px;height:54px;display:grid!important;place-items:center;margin:0!important;background:#1b223b;border-radius:50%;font-size:17px!important}
+@keyframes ring-in{from{opacity:.3;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}
+.calendar button{padding:8px 2px;background:#242d48;font-size:12px}
+.calendar .checked{background:#5143a4}
+.calendar .missed{background:#583444}
+.calendar-nav{display:flex;justify-content:space-between;align-items:center}
+.calendar{min-width:0;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calendar .chip{min-width:0;padding:6px 2px;text-align:center}
+#updates-available:not([hidden]){position:fixed;bottom:18px;right:18px;z-index:20}
+@media(prefers-reduced-motion:reduce){.ring{animation:none}}
+

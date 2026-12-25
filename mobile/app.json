@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name":"MyLife OS",
+    "slug":"mylife-os-03",
+    "version":"0.3.0",
+    "icon":"../static/app-icon-1024.png",
+    "scheme":"mylifeos",
+    "plugins":["expo-router","expo-notifications"],
+    "android":{"package":"com.mylifeos.personal03"}
+  }
+}
