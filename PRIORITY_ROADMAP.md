@@ -1,6 +1,6 @@
 # Priority roadmap
 
-Findings from the Phase 1 audit. Details are in [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Fixed so far: the routine records in `C2`.
+Findings from the Phase 1 audit. Details are in [PROJECT_AUDIT.md](PROJECT_AUDIT.md). **Status:** `C1` is done. `C2`, `H1` (local use), `H3`, `H4`, `H5` (port only), `M1`, `M7`, `M8` are fixed on branch `claude/project-thread-bj6b6y` and waiting for review. `C3` is handled for the demo by running on one laptop. `C4` needs the owner.
 
 ## Critical: before the college demo
 
@@ -13,20 +13,11 @@ Findings from the Phase 1 audit. Details are in [PROJECT_AUDIT.md](PROJECT_AUDIT
 
 ### Demo checklist
 
-1. The day before: install on the presenting laptop with internet, and start it once.
-2. That morning: seed a new file from the project folder.
-   ```powershell
-   $db = "demo-data\demo-$(Get-Date -Format yyyyMMdd).db"
-   .\.venv\Scripts\python.exe tools\seed_demo_database.py --database $db
-   $env:MYLIFE_DATABASE = (Resolve-Path $db).Path
-   .\.venv\Scripts\python.exe launcher.py
-   ```
-3. Start with `launcher.py` as above, not the one-click file.
-4. Suggested path: Dashboard, check in a habit, add a task, Calendar, Finance and CSV, Analytics, Planner water log.
-5. Daily Routine now works: open today's activity, tick Completed and save.
-6. Do not show the phone app or claim phone notifications: neither has been tested on a device.
-
-These commands were assembled from the README and scripts. The seeder and launcher were tested on Linux, not on Windows.
+1. The day before, with internet: download the project, extract it, and open the demo once on the presenting laptop.
+2. Open the demo with `Start_MyLife_OS_Demo.bat` (Windows) or `sh launch.sh --demo`. Data is fresh at every start.
+3. Suggested path: Dashboard, check in a habit, add a task, Calendar, Finance and CSV, Analytics, Planner water log, complete a Daily Routine activity.
+4. Rehearse twice. Keep the window open during the demo.
+5. Do not show the phone app or claim phone notifications: neither has been tested on a device.
 
 ## High: before public beta
 

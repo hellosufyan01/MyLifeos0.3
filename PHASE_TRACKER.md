@@ -7,9 +7,9 @@ Finding IDs are explained in [PRIORITY_ROADMAP.md](PRIORITY_ROADMAP.md).
 | Phase | Name | Status | Depends on |
 |---|---|---|---|
 | 1 | Project audit and stability | **Complete** | None |
-| 2 | Demo readiness and PR 1 | **In progress** | Owner approval to merge |
+| 2 | Demo readiness and PR 1 | **In progress** | Review of the open work branch, rehearsal |
 | 3 | Accounts and data ownership (PR 2) | Code written, not merged | Phase 2, security review |
-| 4 | Data correctness and validation | Not started | Phase 2 |
+| 4 | Data correctness and validation | **In progress** | Phase 2 |
 | 5 | Module depth | Not started | Phase 4 |
 | 6 | Interface and accessibility | Not started | Phase 2 |
 | 7 | Reminders and notifications | Not started | Phases 3, 4 |
@@ -35,15 +35,15 @@ Finding IDs are explained in [PRIORITY_ROADMAP.md](PRIORITY_ROADMAP.md).
 **Objective:** a reliable demo from `main`.
 
 - [x] Fix Daily Routine demo records, with 2 regression tests (`C2`, commit `facca32a51d8e9a945480f23245d2e0dc2f2d386`)
-- [ ] Add a demo launcher that opens fresh demo data (`C2`)
-- [ ] Sort dashboard priorities (`M1`)
-- [ ] Bring the CI workflow from PR 2 to PR 1's branch
-- [ ] Review and merge PR 1 (`C1`)
+- [x] Add a demo launcher that opens fresh demo data (`C2`, commit `d5d812af9f3dac5d63d627cdf85d738e53326eb1`)
+- [x] Sort dashboard priorities (`M1`)
+- [x] Add automatic checks, including the Windows, macOS and Linux launchers
+- [x] Review and merge PR 1 (`C1`, merge commit `25d4fee6149fffa6404f19967500d917750177f5`)
 - [ ] Rehearse on the presenting laptop (`C3`, `C4`)
 
-**Latest results:** 33 backend tests passed, browser workflow passed, startup check passed.
+**Latest results:** `main` 33 backend tests passed; work branch 38 passed. Browser workflow and demo path passed on both.
 
-**Complete when:** a fresh download of `main` runs the demo path twice with no errors and all tests pass. **Blocker:** owner approval for the merge.
+**Complete when:** a fresh download of `main` runs the demo path twice with no errors and all tests pass. **Remaining:** merge the work branch, then the owner rehearses.
 
 ## Phase 3: Accounts and data ownership
 
@@ -62,8 +62,9 @@ Finding IDs are explained in [PRIORITY_ROADMAP.md](PRIORITY_ROADMAP.md).
 
 **Objective:** correct dates and totals, and no server errors from bad input.
 
-- [ ] Per-user timezone (`H1`)
-- [ ] Validation and error handling (`H3`, `M7`, `M8`)
+- [x] Local day for recurring tasks (`H1`, commit `6e8a3afa046db1db4b33ad091eba506dace59102`)
+- [ ] Timezone per user (`H1`, after accounts in Phase 3)
+- [x] Validation and error handling (`H3`, `M7`, `M8`)
 - [ ] One water log (`M2`), no writes on read (`M3`), clean-up (`M6`)
 
 **Complete when:** tests cover midnight IST on a UTC server and every invalid input in the audit returns a clear 400.
@@ -102,8 +103,9 @@ Finding IDs are explained in [PRIORITY_ROADMAP.md](PRIORITY_ROADMAP.md).
 
 **Objective:** a dependable phone experience.
 
-- [ ] Correct server address and HTTPS (`H5`)
-- [ ] Service worker updates (`H4`)
+- [x] Correct default server port (`H5`)
+- [ ] HTTPS or a development exception, checked on a device (`H5`)
+- [x] Service worker updates (`H4`)
 - [ ] Expo upgrade (`H6`)
 - [ ] Conflict review and wider offline support (`M4`)
 
