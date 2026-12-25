@@ -1,3 +1,5 @@
+> **Superseded.** The current version is [PHASE_TRACKER.md](../PHASE_TRACKER.md) in the repository root. This file is kept for history.
+
 # MyLifeOS 0.3 Phase Tracker
 
 Status labels describe verified work only. No PR has been merged and no deployment has been performed.

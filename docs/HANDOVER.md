@@ -1,3 +1,5 @@
+> **Superseded.** The current version is [HANDOVER.md](../HANDOVER.md) in the repository root. This file is kept for history.
+
 # MyLifeOS 0.3 Agent Handover
 
 ## Verified repository state
