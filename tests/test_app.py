@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -355,6 +356,31 @@ class ApplicationTests(unittest.TestCase):
             title = "t" * length
             self.assertEqual(self.client.post("/record/tasks", data={"title":title}).status_code == 200, status)
             self.assertEqual(self.client.post("/api/v1/tasks", json={"title":title}).status_code == 201, status)
+
+    def test_records_can_be_ticked_off_and_undone(self):
+        for key, field in (("tasks", {"title":"Tick"}), ("study", {"title":"Tick"}), ("routine", {"title":"Tick"})):
+            with self.subTest(module=key):
+                self.client.post("/record/" + key, data=field)
+                record = self.client.get("/api/v1/records/" + key).json[0]
+                path = f"/complete/{key}/{record['id']}"
+                self.assertEqual(self.client.post(path, data={"_expected":json.dumps(record)}).status_code, 200)
+                changed = self.client.get("/api/v1/records/" + key).json[0]
+                self.assertTrue(changed["completed"])
+                self.assertEqual(self.client.post(path, data={"_expected":json.dumps(record)}).status_code, 409)
+                self.assertEqual(self.client.post(path).status_code, 200)
+                self.assertFalse(self.client.get("/api/v1/records/" + key).json[0]["completed"])
+        self.assertEqual(self.client.post("/complete/expenses/1").status_code, 404)
+
+    def test_records_are_shown_in_readable_form(self):
+        self.client.post("/record/sleep", data={"title":"Readable", "bed":"2031-03-01T23:00",
+                                                "wake":"2031-03-02T06:30", "day":"2031-03-02"})
+        page = self.client.get("/page/sleep?day=2031-03-02").get_data(as_text=True)
+        self.assertIn("01 Mar 2031, 23:00", page)
+        self.assertIn("7 h 30 min", page)
+        self.client.post("/record/expenses", data={"title":"Readable", "amount":"1234.5", "day":"2031-03-02"})
+        self.assertIn("₹1,234.50", self.client.get("/page/finances").get_data(as_text=True))
+        for section in ("goals", "nutrition", "mood"):
+            self.assertIn('class="metrics"', self.client.get("/page/" + section).get_data(as_text=True))
 
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta

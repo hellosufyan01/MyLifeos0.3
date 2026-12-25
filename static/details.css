@@ -12,4 +12,4 @@
 .calendar .chip{min-width:0;padding:6px 2px;text-align:center}
 #updates-available:not([hidden]){position:fixed;bottom:18px;right:18px;z-index:20}
 @media(prefers-reduced-motion:reduce){.ring{animation:none}}
-
+.record .done{opacity:.6;text-decoration:line-through}

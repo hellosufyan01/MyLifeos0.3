@@ -78,6 +78,9 @@ NAV = [("dashboard", "Dashboard", "⌂"), ("habits", "Habits", "◉"), ("tasks",
        ("fitness", "Fitness", "↗"), ("nutrition", "Nutrition", "♧"), ("study", "Study", "▤"),
        ("sleep", "Sleep", "☾"), ("mood", "Mood & Journal", "♡"), ("routine", "Daily Routine", "◷"),
        ("settings", "Settings", "⚙")]
+# Records that can be ticked off, and records that cover a span of time.
+COMPLETABLE = ("tasks", "study", "routine")
+DURATIONS = {"sleep": ("bed", "wake"), "routine": ("start", "end")}
 WIDGETS = {"progress":"Daily progress", "habits":"Habit check-in", "priorities":"Priorities",
            "spending":"Recent spending", "actions":"Quick actions", "deadlines":"Upcoming deadlines",
            "activity":"Recent activity", "highlights":"Daily highlights"}
@@ -261,6 +264,35 @@ def validate(key, data):
             raise ValueError("End time must follow start time.")
     return out
 
+@app.template_filter("shown")
+def shown(value, kind):
+    """Write a stored value the way a person would."""
+    if kind == "checkbox":
+        return "Yes" if value else "No"
+    if kind == "money":
+        return f"₹{value:,.2f}"
+    try:
+        if kind in ("date", "optional_date"):
+            return date.fromisoformat(value).strftime("%d %b %Y")
+        if kind == "datetime-local":
+            return datetime.fromisoformat(value).strftime("%d %b %Y, %H:%M")
+    except ValueError:
+        pass
+    return value
+
+def span_minutes(row, first, last):
+    try:
+        return int((datetime.fromisoformat(row[last]) - datetime.fromisoformat(row[first])).total_seconds() / 60)
+    except (KeyError, TypeError, ValueError):
+        return 0
+
+def duration_text(key, row):
+    minutes = span_minutes(row, *DURATIONS[key]) if key in DURATIONS else 0
+    if minutes <= 0:
+        return ""
+    hours, rest = divmod(minutes, 60)
+    return " ".join(part for part in (f"{hours} h" if hours else "", f"{rest} min" if rest else "") if part)
+
 @app.context_processor
 def common():
     preference = db.session.get(Preference, "name")
@@ -404,7 +436,9 @@ def page(section):
                        (status == "completed" and r["completed"]) or
                        (status == "pending" and not r["completed"]) or
                        (status == "overdue" and not r["completed"] and r["due"] and r["due"] < date.today().isoformat())]
-        groups.append(dict(key=key, title=SPECS[key][0], fields=SPECS[key][2], records=records))
+        for r in records:
+            r["duration"] = duration_text(key, r)
+        groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records))
     mood_calendar = None
     if section == "mood":
         try:
@@ -452,6 +486,22 @@ def module_summary(section):
             minutes = sum(int((datetime.fromisoformat(r["end"]) - datetime.fromisoformat(r["start"])).total_seconds()/60)
                           for r in items if r["start"] and r["end"] and week_start <= r["start"][:10] <= today.isoformat())
         return [("Records", len(items)), ("Last 7 days · minutes", minutes)]
+    if section == "goals":
+        active = [r for r in rows("goals") if r["status"] == "Active"]
+        average = round(sum(r["progress"] or 0 for r in active) / len(active)) if active else 0
+        return [("Active goals", len(active)), ("Average progress", f"{average}%"),
+                ("Completed", sum(r["status"] == "Completed" for r in rows("goals")))]
+    if section == "nutrition":
+        meals = [r for r in rows("nutrition") if r["day"] == today.isoformat()]
+        return [("Meals today", len(meals)), ("Protein today", f"{sum(r['protein'] or 0 for r in meals)} g"),
+                ("Water with meals", f"{sum(r['water'] or 0 for r in meals)} ml")]
+    if section == "mood":
+        recent = [r for r in rows("mood") if week_start <= (r["day"] or "") <= today.isoformat()]
+        def average(name):
+            values = [r[name] for r in recent if r[name]]
+            return f"{sum(values) / len(values):.1f} / 5" if values else "No entries"
+        return [("Entries · 7 days", len(recent)), ("Average stress", average("stress")),
+                ("Average energy", average("energy"))]
     if section == "tasks":
         items = rows("tasks")
         return [("Pending", sum(not r["completed"] for r in items)),
@@ -507,6 +557,20 @@ def save(key, ident=None):
     except ValueError as e:
         return jsonify(error=str(e)), 400
     store_values(key, row, values)
+    return jsonify(ok=True)
+
+@app.post("/complete/<key>/<int:ident>")
+def toggle_complete(key, ident):
+    """Tick a record off, or undo it, without opening the form."""
+    if key not in COMPLETABLE:
+        abort(404)
+    begin_record_write()
+    row = TABLES[key].query.filter_by(id=ident).with_for_update().first()
+    if row is None:
+        abort(404)
+    if not matches_form_snapshot(key, row):
+        return jsonify(error="This record changed elsewhere. Reload the page and try again."), 409
+    store_values(key, row, {"completed": not row.completed})
     return jsonify(ok=True)
 
 def store_values(key, row, values, commit=True):
