@@ -273,6 +273,18 @@ class ApplicationTests(unittest.TestCase):
                 cwd=root, env=demo_env, capture_output=True, text=True, timeout=30)
             self.assertEqual(check.returncode, 0, check.stderr)
 
+    def test_dashboard_priorities_put_urgent_work_first(self):
+        with project.app.app_context():
+            project.TABLES["tasks"].query.delete()
+            project.db.session.commit()
+        for title, priority, due in (("later", "High", "2099-02-01"), ("undated", "High", ""),
+                                     ("soon", "High", "2099-01-01"), ("low", "Low", "2098-01-01"),
+                                     ("normal", "Normal", "2098-01-01")):
+            self.client.post("/record/tasks", data={"title":title, "priority":priority, "due":due})
+        with project.app.test_request_context():
+            titles = [task["title"] for task in project.overview()["priorities"]]
+        self.assertEqual(titles, ["soon", "later", "undated", "normal", "low"])
+
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta
         with project.app.app_context():

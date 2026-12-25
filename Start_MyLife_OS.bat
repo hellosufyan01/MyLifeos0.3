@@ -20,6 +20,8 @@ if errorlevel 1 (
   if errorlevel 1 goto setup_failed
 )
 
+if "%MYLIFE_DEMO%"=="1" goto demo
+
 rem Always use this checkout's local SQLite database for the one-click experience.
 if "%MYLIFE_TEST_SERVER%"=="1" goto launch
 set "DATABASE_URL="
@@ -31,6 +33,12 @@ set "MYLIFE_PORT=5052"
 :launch
 echo Starting MyLifeOS. Your local data stays in this project folder.
 ".venv\Scripts\python.exe" launcher.py
+if errorlevel 1 goto run_failed
+exit /b 0
+
+:demo
+echo Starting the MyLifeOS demo with made-up data.
+".venv\Scripts\python.exe" tools\run_demo.py
 if errorlevel 1 goto run_failed
 exit /b 0
 

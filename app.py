@@ -287,7 +287,10 @@ def overview():
                        ("Study sessions", "study"), ("Sleep logs", "sleep"), ("Mood logs", "mood")):
         highlights[label] = sum(r.get("day") == day for r in rows(key))
     highlights["Active goals"] = sum(r.get("status") == "Active" for r in rows("goals"))
-    return dict(habits=habits, tasks=tasks, expenses=expenses, checks=checks,
+    rank = {"High": 0, "Normal": 1, "Low": 2}
+    priorities = sorted((t for t in tasks if not t["completed"]),
+                        key=lambda t: (rank.get(t["priority"], 1), t["due"] or "9999-12-31"))[:8]
+    return dict(habits=habits, tasks=tasks, priorities=priorities, expenses=expenses, checks=checks,
                 done=done, checked=checked, weekly=weekly, upcoming=upcoming,
                 recent=recent[:6], highlights=highlights, daily_tasks=len(daily_tasks), streak=max((h["streak"] for h in habits), default=0),
                 progress=round((done + checked) * 100 / total) if total else 0)

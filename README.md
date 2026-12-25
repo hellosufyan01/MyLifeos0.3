@@ -7,7 +7,7 @@ An independent development version of the Flask life-management application. The
 ### Windows: one click
 
 1. Install Python 3.11 or later from [python.org](https://www.python.org/downloads/windows/). Keep the Python Launcher (`py`) option enabled.
-2. On GitHub, select the `codex/my-life-os-03` branch, choose **Code → Download ZIP**, and extract the complete folder. (A Git clone of that branch works too.)
+2. On GitHub, choose **Code → Download ZIP** on the `main` branch, and extract the complete folder. (A Git clone works too.)
 3. Open the folder and double-click `Start_MyLife_OS.bat`.
 
 On first launch, the script makes a private `.venv` in this project folder and installs the listed Python packages. Internet access is required for that first package download. It then starts MyLifeOS and opens the local dashboard in your browser at `http://127.0.0.1:5052`. Keep the launcher window open while using the app. Close it to stop the server.
@@ -41,17 +41,21 @@ Each computer has its own independent local database. A hosted database is **not
 
 The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
 
-## College demo data
+## College demo
 
-Create a separate SQLite database containing synthetic records for the dashboard and modules:
+**Windows:** double-click `Start_MyLife_OS_Demo.bat`. **macOS and Linux:** run `sh launch.sh --demo`.
+
+This creates a new database of made-up records dated up to today and opens it at `http://127.0.0.1:5053`. Your own data is not used, and the demo runs on its own port. Each start is a fresh copy, so changes made during a rehearsal do not carry over. Demo files are kept in `demo-data/`, which Git ignores, and can be deleted at any time.
+
+Do one start with internet access beforehand, because the first run installs the Python packages.
+
+To create a demo database without starting the app:
 
 ```powershell
-python tools\seed_demo_database.py --database demo-data\mylifeos-demo.db
-$env:MYLIFE_DATABASE = (Resolve-Path .\demo-data\mylifeos-demo.db).Path
-python launcher.py
+.\.venv\Scripts\python.exe tools\seed_demo_database.py --database demo-data\mylifeos-demo.db
 ```
 
-The seeder only creates a new `.db` file and refuses to overwrite an existing file or the application's default database. The generated database is ignored by Git. To switch back to the usual local data, close the app and clear the environment variable with `$env:MYLIFE_DATABASE = $null` before starting it. Demo content is fabricated and should not be treated as personal records.
+The seeder never replaces an existing file or the application's default database.
 
 ## Mobile preview
 
@@ -64,7 +68,7 @@ npm run typecheck
 npm start
 ```
 
-The Android emulator can reach the host at `http://10.0.2.2:5000` if the Flask development server runs on port 5000. For another device, enter the reachable development server address in the app. For a preview APK, Expo documents an internal distribution build using the included `preview` profile. No cloud builds or subscriptions were started.
+The Android emulator can reach the host at `http://10.0.2.2:5052`, the app's default port. For another device, enter the reachable development server address in the app. For a preview APK, Expo documents an internal distribution build using the included `preview` profile. No cloud builds or subscriptions were started.
 
 Expo lists up to 15 Android and 15 iOS builds per month on its free plan, with low-priority queues and a 45-minute build timeout. Free accounts do not incur overage charges. Paid plans can incur usage charges. The requirement for a payment card was not independently confirmed. See [Expo pricing](https://expo.dev/pricing), [billing FAQ](https://docs.expo.dev/billing/faq/) and [APK guidance](https://docs.expo.dev/build-reference/apk/).
 
