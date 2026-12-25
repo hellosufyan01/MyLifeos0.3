@@ -1,6 +1,6 @@
 # MyLifeOS 0.3 project audit (Phase 1)
 
-Audit date: 26 December 2026 (IST). Updated the same day after PR 1 was merged and the first Phase 2 and 4 fixes. Only disposable databases and accounts were used.
+Audit date: 26 December 2026 (IST). Updated the same day after PR 1 was merged and the first fixes. Only disposable databases and accounts were used.
 
 **Security detail is kept out of this file** because the repository is public. It gives the area, severity and status of each risk. Reproduction steps are held privately by the project owner.
 
@@ -154,7 +154,7 @@ The last two are on branch `claude/project-thread-bj6b6y`, waiting for review.
 
 | Check | `main` after the merge | Work branch |
 |---|---|---|
-| Backend tests, SQLite | 33 passed, 0 failed, 0 skipped | 38 passed, 0 failed, 0 skipped |
+| Backend tests, SQLite | 33 passed, 0 failed, 0 skipped | 40 passed, 0 failed, 0 skipped |
 | Browser workflow | Passed | Passed, with new budget checks |
 | Demo path: dashboard, habit, task, calendar, finance, CSV, planner, routine, analytics | 13 of 13 passed | 13 of 13 passed |
 | Startup check | Passed | Covered by the launcher check |
@@ -254,4 +254,4 @@ No code exists for: push notifications, snooze, calorie tracking, study timer, r
 
 **Demo choice.** Demonstrate from PR 1 if time is short. Use PR 2 only if steps 3 to 5 are finished and rehearsed.
 
-**Earlier restriction.** `docs/HANDOVER.md` says a previous agent's automated review blocked it from writing authentication code. That is a note from that tool, not a repository setting. Whether to continue with PR 2 is the owner's decision.
+**Earlier restriction.** `docs/HANDOVER.md` says a previous agent's automated review blocked it from writing authentication code. That is a note from that tool, not a repository setting. The owner has since asked for the authentication work to be integrated.
