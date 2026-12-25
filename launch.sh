@@ -24,4 +24,7 @@ if ! .venv/bin/python -c 'import flask, flask_sqlalchemy, psycopg, tzdata' >/dev
 fi
 
 unset DATABASE_URL MYLIFE_DATABASE
+if [ "${1:-}" = "--demo" ]; then
+    exec .venv/bin/python tools/run_demo.py
+fi
 exec .venv/bin/python launcher.py

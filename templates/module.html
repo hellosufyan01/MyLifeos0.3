@@ -7,22 +7,23 @@
 {% if page=='finances' %}<form class="filters" method="get" action="/export/finances.csv"><label>Export from<input type="date" name="start"></label><label>Export to<input type="date" name="end"></label><button>Download filtered CSV</button></form>{% endif %}
 {% for group in groups %}<section class="module"><div class="line"><h2>{{ group.title }}</h2><button onclick="openForm('{{ group.key }}')">+ Add record</button></div>
 {% if group.key=='habits' %}<p>Check in for a date or view each habit's history.</p>{% endif %}
-{% for row in group.records %}<article class="record"><div class="line"><b>{{ row.get('title') or row.get('name') or group.title }}</b><div class="actions">
+{% for row in group.records %}<article class="record"><div class="line"><b class="{{ 'done' if group.completable and row.completed }}">{{ row.get('title') or row.get('name') or group.title }}</b><div class="actions">
+{% if group.completable %}<form data-ajax data-record-key="{{ group.key }}" data-record-id="{{ row.id }}" action="/complete/{{ group.key }}/{{ row.id }}"><button class="chip">{{ '✓ Done' if row.completed else 'Mark done' }}</button></form>{% endif %}
 {% if group.key=='habits' %}<form data-ajax action="/check/{{ row.id }}"><button class="chip">{{ '✓ Today' if row.checked else 'Check in' }}</button></form><button class="chip" onclick="historyView({{ row.id }})">History</button>{% endif %}
 {% if group.key=='goals' %}<button class="chip" onclick="goalHistory({{ row.id }})">Progress history</button>{% endif %}
 <button class="chip" onclick="editRecord('{{ group.key }}',{{ row.id }})">Edit</button>
 <form data-ajax data-record-key="{{ group.key }}" data-record-id="{{ row.id }}" data-confirm="Delete this record permanently?" action="/delete/{{ group.key }}/{{ row.id }}"><button class="danger">Delete</button></form></div></div>
-<div class="details">{% for name,spec in group.fields.items() %}{% if row.get(name) is not none %}<span><small>{{ spec.label }}</small>{{ row.get(name) }}</span>{% endif %}{% endfor %}
+<div class="details">{% for name,spec in group.fields.items() %}{% if name not in ['title','name'] and row.get(name) not in [none,''] and not (group.completable and name=='completed') %}<span><small>{{ spec.label }}</small>{{ row.get(name)|shown(spec.kind) }}</span>{% endif %}{% endfor %}{% if row.duration %}<span><small>Duration</small>{{ row.duration }}</span>{% endif %}
 {% if group.key=='habits' %}<span><small>Streak</small>{{ row.streak }} days</span><span><small>Check-in rate</small>{{ row.rate }}%</span>{% endif %}</div>
 <script type="application/json" id="record-{{ group.key }}-{{ row.id }}">{{ row|tojson }}</script></article>
-{% else %}<p>No records found. Add one to get started.</p>{% endfor %}</section>
+{% else %}<p>{% if q or day_filter or status %}Nothing matches this filter. <a class="link" href="?">Show all</a>{% else %}Nothing here yet. Choose “+ Add record” to start.{% endif %}</p>{% endfor %}</section>
 <dialog id="dialog-{{ group.key }}"><form data-ajax id="form-{{ group.key }}" action="/record/{{ group.key }}"><h2>{{ group.title }} record</h2>
 <input type="hidden" name="_expected" value="">
 {% for name,spec in group.fields.items() %}<label>{{ spec.label }}
 {% if spec.kind=='select' %}<select name="{{ name }}"><option value="">Select</option>{% for option in spec.choices %}<option>{{ option }}</option>{% endfor %}</select>
 {% elif spec.kind=='textarea' %}<textarea name="{{ name }}"></textarea>
 {% elif spec.kind=='checkbox' %}<input type="checkbox" name="{{ name }}">
-{% else %}<input name="{{ name }}" type="{{ 'date' if spec.kind=='optional_date' else 'number' if spec.kind in ['number','money','percent','rating'] else spec.kind }}" {% if spec.kind=='money' %}step="0.01" min="0.01"{% elif spec.kind in ['number','percent','rating'] %}min="{{ 1 if spec.kind=='rating' else 0 }}" {% if spec.kind=='percent' %}max="100"{% elif spec.kind=='rating' %}max="5"{% endif %}{% endif %} {% if spec.kind=='date' %}value="{{ today }}"{% endif %} {% if name in ['title','name'] %}required{% endif %}>
+{% else %}<input name="{{ name }}" type="{{ 'date' if spec.kind=='optional_date' else 'month' if spec.kind=='month' else 'number' if spec.kind in ['number','money','percent','rating'] else spec.kind }}" {% if spec.kind=='month' %}pattern="[0-9]{4}-[0-9]{2}" placeholder="YYYY-MM" value="{{ today[:7] }}"{% elif spec.kind=='money' %}step="0.01" min="0.01"{% elif spec.kind in ['number','percent','rating'] %}min="{{ 1 if spec.kind=='rating' else 0 }}"{% if name=='minutes' %} max="1440"{% endif %} {% if spec.kind=='percent' %}max="100"{% elif spec.kind=='rating' %}max="5"{% endif %}{% endif %} {% if spec.kind=='date' %}value="{{ today }}"{% endif %} {% if name in ['title','name'] %}required{% endif %}>
 {% endif %}</label>{% endfor %}
 <div class="actions"><button type="button" class="chip" onclick="this.closest('dialog').close()">Cancel</button><button>Save</button></div></form></dialog>{% endfor %}
 <dialog id="history"><h2>Habit history</h2><div class="calendar-nav"><button class="chip" onclick="changeMonth(-1)">‹</button><b id="month-label"></b><button class="chip" onclick="changeMonth(1)">›</button></div><div class="calendar" id="habit-calendar"></div><div id="history-list"></div><form id="history-form" data-ajax><label>Check-in date<input type="date" name="day" value="{{ today }}" required></label><button>Toggle check-in</button></form><button class="chip" onclick="this.closest('dialog').close()">Close</button></dialog>

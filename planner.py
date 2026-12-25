@@ -117,6 +117,8 @@ def register_planner(app, db, tables):
         when = datetime.fromisoformat(data["when"])
         if when.tzinfo is not None:
             raise ValueError("Use a local date and time.")
+        if not 2000 <= when.year <= 2999:
+            raise ValueError("Enter a year from 2000 to 2999.")
         local = when.replace(tzinfo=tz)
         if local.astimezone(timezone.utc).astimezone(tz).replace(tzinfo=None) != when:
             raise ValueError("That local time does not exist because of a timezone change.")
@@ -150,7 +152,8 @@ def register_planner(app, db, tables):
             # Skip missed intervals instead of flooding the user after downtime.
             advance(reminder, now)
         for series in RepeatTask.query.filter_by(enabled=True).all():
-            today = now.date()
+            # The same local calendar day as the rest of the app, not the UTC day.
+            today = date.today()
             due = date.fromisoformat(series.next_day)
             steps = 0
             while due <= today and steps < 31:
@@ -302,6 +305,8 @@ def register_planner(app, db, tables):
     @app.post("/api/v1/tasks")
     def api_create_task():
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify(error="Enter valid task values."), 400
         operation = data.get("operation_id")
         if operation is not None and (not isinstance(operation, str) or not 1 <= len(operation) <= 80):
             return jsonify(error="Invalid operation identifier."), 400
@@ -314,7 +319,7 @@ def register_planner(app, db, tables):
         try:
             if due:
                 due = date.fromisoformat(due).isoformat()
-            if not title or len(title) > 120 or priority not in ("Low", "Normal", "High"):
+            if not title or len(title) > 250 or priority not in ("Low", "Normal", "High"):
                 raise ValueError("Enter a title and valid priority.")
         except (ValueError, TypeError) as exc:
             return jsonify(error=str(exc)), 400
@@ -329,6 +334,8 @@ def register_planner(app, db, tables):
     @app.post("/api/v1/tasks/<int:ident>/complete")
     def api_complete(ident):
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify(error="Enter valid task values."), 400
         operation = data.get("operation_id")
         if operation is not None and (not isinstance(operation, str) or not 1 <= len(operation) <= 80):
             return jsonify(error="Invalid operation identifier."), 400

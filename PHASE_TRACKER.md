@@ -1,130 +1,175 @@
 # Phase tracker
 
-**The brief asks for 10 phases but names only Phase 1.** Phases 2 to 10 below are a proposal built from the audit, for the owner to confirm or change. The older `docs/PHASE_TRACKER.md` on PR 1's branch lists 6 phases; this file replaces it.
+Follows the owner's master development instructions of 26 December 2026, which replace the earlier proposed phases. Finding IDs such as `H1` are explained in [PRIORITY_ROADMAP.md](PRIORITY_ROADMAP.md).
 
-Finding IDs are explained in [PRIORITY_ROADMAP.md](PRIORITY_ROADMAP.md).
+Completion is the share of listed tasks that are done and tested. It is not an estimate of remaining time.
 
-| Phase | Name | Status | Depends on |
-|---|---|---|---|
-| 1 | Project audit and stability | **Complete** | None |
-| 2 | Demo readiness and PR 1 | **In progress** | Owner approval to merge |
-| 3 | Accounts and data ownership (PR 2) | Code written, not merged | Phase 2, security review |
-| 4 | Data correctness and validation | Not started | Phase 2 |
-| 5 | Module depth | Not started | Phase 4 |
-| 6 | Interface and accessibility | Not started | Phase 2 |
-| 7 | Reminders and notifications | Not started | Phases 3, 4 |
-| 8 | Mobile, PWA and offline | Preview exists | Phases 3, 7 |
-| 9 | Hosting, backup and security | Not started | Phases 3, 4, 7 |
-| 10 | Beta, release and future features | Not started | All |
+| Phase | Name | Status | Completion | Pull request |
+|---|---|---|---|---|
+| 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
+| 2 | College demo readiness | **In review** | 73% (8 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) open |
+| 3 | Authentication and security | **In progress** | 0% (0 of 11) | [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) open |
+| 4 | Database and cloud backend | Not started | 0% (0 of 6) | None yet |
+| 5 | Automation and less manual work | Started | 33% (3 of 9) | None yet |
+| 6 | Smart UI, UX and dashboard | Not started | 0% (0 of 6) | None yet |
+| 7 | Mobile application and notifications | Preview exists | 14% (1 of 7) | None yet |
+| 8 | Offline use and synchronization | Preview exists | 33% (2 of 6) | None yet |
+| 9 | AI personal assistant | Not started | 0% (0 of 5) | None yet |
+| 10 | Public beta and product launch | Not started | 0% (0 of 5) | None yet |
 
 ## Phase 1: Project audit and stability
 
-**Objective:** know exactly what works before changing anything.
+**Objective:** know what works, and fix what is safe to fix.
 
-- [x] Inspect all branches, both PRs, code, dependencies and history
-- [x] Assess all 16 modules
-- [x] Run tests, builds and browser checks, and record results
+- [x] Audit branches, PRs, architecture and all 16 modules
+- [x] Check dependencies and run existing tests
 - [x] Record security and stability risks
-- [x] Document the PR integration order
-- [x] Save the four documents
+- [x] Create the four project documents
+- [x] Fix safe issues found (`C2`, `H1`, `H3`, `H4`, `M1`, `M7`, `M8`)
 
-**Complete when:** another agent can continue without repeating the audit. **Still unverified:** the items listed at the end of PROJECT_AUDIT.md section 4.
+**Branch and commit:** `main` at `25d4fee6149fffa6404f19967500d917750177f5`
 
-## Phase 2: Demo readiness and PR 1
+**Complete when:** findings are documented and another agent can continue.
 
-**Objective:** a reliable demo from `main`.
+## Phase 2: College demo readiness
 
-- [x] Fix Daily Routine demo records, with 2 regression tests (`C2`, commit `facca32a51d8e9a945480f23245d2e0dc2f2d386`)
-- [ ] Add a demo launcher that opens fresh demo data (`C2`)
-- [ ] Sort dashboard priorities (`M1`)
-- [ ] Bring the CI workflow from PR 2 to PR 1's branch
-- [ ] Review and merge PR 1 (`C1`)
-- [ ] Rehearse on the presenting laptop (`C3`, `C4`)
+**Objective:** a polished, repeatable demo from the real application.
 
-**Latest results:** 33 backend tests passed, browser workflow passed, startup check passed.
+- [x] Fix Daily Routine demo durations
+- [x] Verify the demo database generator
+- [x] Realistic sample data in rupees
+- [x] One-click demo with fresh data on its own port
+- [x] One-tap completion, readable dates and amounts, summary cards, clearer empty states
+- [x] Check all major modules in a browser with demo data
+- [x] Verify the Windows launcher in GitHub Actions
+- [x] Verify a fresh installation on Linux
+- [ ] Verify the launcher on macOS (check queued in GitHub Actions)
+- [ ] Merge PR 3 (owner)
+- [ ] Rehearse on the presenting laptop (owner)
 
-**Complete when:** a fresh download of `main` runs the demo path twice with no errors and all tests pass. **Blocker:** owner approval for the merge.
+**Issues found and fixed:** 0-minute routines, demo data out of date after a day, wrong mobile port, Unix line endings in Windows launchers, recurring tasks late in India, unclear errors, stale styles.
 
-## Phase 3: Accounts and data ownership
+**Tests and results:** 40 backend tests passed, 0 failed, 0 skipped. Browser workflow and 13-step demo path passed.
 
-**Objective:** each person sees only their own data.
+**Branch and commit:** `claude/project-thread-bj6b6y` at `584b3b6090c6b14c977ab2d05c5c4923f7d804c5`
 
-- [ ] Update PR 2 with `main` and resolve the 3 conflicts (`H0`)
-- [ ] Make the demo seeder work with accounts
-- [ ] Add a finance CSV isolation test
-- [ ] Human security review (`H7`)
-- [ ] Rehearse the upgrade and `claim-legacy-data` on a copy
-- [ ] Merge PR 2
+**Blockers:** PR 3 needs the owner's approval.
 
-**Complete when:** all CI jobs pass on the merged code and the review has no open high-risk items. **Blockers:** owner decision on continuing authentication work; a reviewer.
+**Complete when:** PR 3 is merged and the demo runs twice without errors on the presenting laptop.
 
-## Phase 4: Data correctness and validation
+## Phase 3: Authentication and security
 
-**Objective:** correct dates and totals, and no server errors from bad input.
+**Objective:** each person signs in and sees only their own data.
 
-- [ ] Per-user timezone (`H1`)
-- [ ] Validation and error handling (`H3`, `M7`, `M8`)
-- [ ] One water log (`M2`), no writes on read (`M3`), clean-up (`M6`)
+- [ ] Bring PR 2 up to date with `main` and PR 3
+- [ ] Registration, login, sessions and password reset
+- [ ] Ownership on every table and route
+- [ ] CSRF protection and rate limits
+- [ ] Demo generator and launcher work with accounts
+- [ ] Password change in Settings
+- [ ] Account deletion
+- [ ] Multi-user isolation tests on SQLite and PostgreSQL
+- [ ] Email verification
+- [ ] Independent human security review
+- [ ] Merge (owner)
 
-**Complete when:** tests cover midnight IST on a UTC server and every invalid input in the audit returns a clear 400.
+**Complete when:** isolation tests pass for every route and the review has no open high-risk item.
 
-## Phase 5: Module depth
+## Phase 4: Database and cloud backend
 
-**Objective:** less typing and more useful modules (`M10`).
+**Objective:** reliable cloud storage, with SQLite kept for local use.
 
-- [ ] Repeating routines, task quick-complete, goal milestones
-- [ ] Nutrition totals, study timer, sleep duration, workout repeat
-- [ ] Category budgets, recurring transactions, better analytics
+- [ ] Neon PostgreSQL connection tested
+- [ ] SQLite to PostgreSQL migration tool
+- [ ] Automated backups
+- [ ] Restore drill
+- [ ] Deployment configuration
+- [ ] Recovery guide
 
-**Complete when:** each module has one feature specific to it, with tests.
+**Blockers:** a Neon account (free tier) is needed for the cloud test.
 
-## Phase 6: Interface and accessibility
+**Complete when:** a disposable cloud database passes migration, backup and restore tests.
 
-**Objective:** easy to use on any screen.
+## Phase 5: Automation and less manual work
 
-- [ ] Empty states, error states, consistent navigation, favicon (`L1`)
-- [ ] Keyboard, contrast and screen reader checks
-- [ ] Pagination (`M5`)
+**Objective:** far less repeated typing.
 
-**Complete when:** automated accessibility checks pass and a new user can complete core tasks unaided.
+- [x] Recurring tasks
+- [x] One-tap habit check-in
+- [x] One-tap completion for tasks, study and routine
+- [ ] Reusable routine templates
+- [ ] Quick water and expense entry
+- [ ] Automatic goal progress
+- [ ] Daily and weekly reports
+- [ ] Smart reminders and suggestions
+- [ ] Bulk actions
 
-## Phase 7: Reminders and notifications
+**Complete when:** common daily entries take one or two taps.
 
-**Objective:** reminders reach the user (`H2`).
+## Phase 6: Smart UI, UX and dashboard
 
-- [ ] Browser notifications while open
-- [ ] Phone notifications from real reminders
-- [ ] Snooze and quiet hours; scheduler for hosting
+**Objective:** a consistent, accessible interface.
 
-**Complete when:** delivery is confirmed on a real Android phone and in a browser. **Blocker:** a test device.
+- [ ] Dark and light themes
+- [ ] Simpler navigation
+- [ ] Quick actions on the dashboard
+- [ ] Dashboard ordering
+- [ ] Loading, error and empty states everywhere
+- [ ] Accessibility checks
 
-## Phase 8: Mobile, PWA and offline
+**Complete when:** automated accessibility checks pass and main tasks work at phone and desktop widths.
 
-**Objective:** a dependable phone experience.
+## Phase 7: Mobile application and notifications
 
-- [ ] Correct server address and HTTPS (`H5`)
-- [ ] Service worker updates (`H4`)
-- [ ] Expo upgrade (`H6`)
-- [ ] Conflict review and wider offline support (`M4`)
+**Objective:** a working Android and iOS experience.
 
-**Complete when:** an APK passes offline and conflict tests on a device, and the PWA installs on Android and iPhone. **Blockers:** devices; an Expo account for cloud builds, or a local Android toolchain.
+- [x] Preview screens for tasks, records, planner, calendar and settings
+- [ ] Mobile sign-in and secure tokens (written in PR 2)
+- [ ] Navigation
+- [ ] Local notifications from real reminders
+- [ ] Push notifications and preferences
+- [ ] Android build on a device
+- [ ] iPhone web app test
 
-## Phase 9: Hosting, backup and security
+**Blockers:** physical devices, and an Expo account for cloud builds.
 
-**Objective:** safe to put online.
+**Complete when:** an Android build and the iPhone web app are checked on real devices.
 
-- [ ] Staging with PostgreSQL, HTTPS, scheduler and monitoring (`H9`)
-- [ ] Automatic backups and a tested restore (`H8`)
-- [ ] Independent security review and load test
+## Phase 8: Offline use and synchronization
 
-**Complete when:** staging runs for a week and a restore drill succeeds. **Blocker:** a host within the no-paid-services rule.
+**Objective:** work offline without losing or duplicating changes.
 
-## Phase 10: Beta, release and future features
+- [x] Mobile cache and change queue
+- [x] Repeated submissions are not duplicated
+- [ ] Conflict resolution beyond discard
+- [ ] Offline editing on the web
+- [ ] Encrypted local cache
+- [ ] Realistic reconnection tests
 
-**Objective:** a complete product.
+**Complete when:** reconnection tests pass with two devices changing the same data.
 
-- [ ] Small beta group and feedback
-- [ ] Privacy policy, terms, licence and support process
-- [ ] Low-priority features, one at a time
+## Phase 9: AI personal assistant
 
-**Complete when:** beta issues are resolved and the owner approves release.
+**Objective:** optional help that the core app never depends on.
+
+- [ ] Consent and privacy controls
+- [ ] Ask MyLifeOS chat
+- [ ] Natural-language tasks with confirmation
+- [ ] Daily plan and weekly report
+- [ ] Finance, habit and goal suggestions
+
+**Blockers:** the owner chooses a provider and key.
+
+**Complete when:** everything still works with AI off, and nothing private is sent without consent.
+
+## Phase 10: Public beta and product launch
+
+**Objective:** safe for real users.
+
+- [ ] Security review and account isolation check
+- [ ] Privacy policy and terms
+- [ ] Monitoring and performance tests
+- [ ] Beta test and fixes
+- [ ] Release documentation
+
+**Complete when:** critical security and reliability requirements are met and the owner approves launch.

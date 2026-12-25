@@ -1,28 +1,28 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST) after the first Phase 2 fix.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 3, authentication and security. **Current task:** bring PR 2's work up to date on a new branch. Phase 2 is in PR 3, waiting for the owner.
 
 ## Repository state
 
 | Item | Value |
 |---|---|
 | Repository | https://github.com/hellosufyan01/MyLifeos0.3 (public). Do not switch to another MyLifeOS repository |
-| Active branch | `codex/my-life-os-03` (PR 1). These documents now live here |
-| Latest code commit | `facca32a51d8e9a945480f23245d2e0dc2f2d386`, "Fix demo routine records that showed 0 minutes". Documentation commits follow it; run `git log -3` for the exact head |
-| Previous head | `43e7b654249f248029dfb35c4d70d53317ae2701` |
+| Baseline | `main` at `25d4fee6149fffa6404f19967500d917750177f5`, the merge of PR 1. This is the college demo version |
+| Active work branch | `claude/project-thread-bj6b6y`, from that merge |
+| Latest code commit | `584b3b6090c6b14c977ab2d05c5c4923f7d804c5`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
-| Files changed since the previous head | `tools/seed_demo_database.py`, `tests/test_app.py`; added `PROJECT_AUDIT.md`, `PRIORITY_ROADMAP.md`, `PHASE_TRACKER.md`, `HANDOVER.md`; a pointer added to `docs/HANDOVER.md` and `docs/PHASE_TRACKER.md` |
 
-**The application is not on `main` yet.** It is on this branch. Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
+Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
 
-## Open PRs (26 December 2026)
+## Pull requests (26 December 2026)
 
-| PR | Branch to base | Head | State |
-|---|---|---|---|
-| [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) | `codex/my-life-os-03` to `main` | `facca32a51d8e9a945480f23245d2e0dc2f2d386` plus documentation | Open, awaiting owner approval, no CI |
-| [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) | `feature/auth-ownership` to `codex/my-life-os-03` | `a6ad4ec80db2736dd423680c7ec1947cdeef05c7` | Open, **conflicts**, 7 of 7 CI jobs pass |
+| PR | Branch | State |
+|---|---|---|
+| [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) | `codex/my-life-os-03` to `main` | **Merged** with a merge commit |
+| [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) | `feature/auth-ownership` at `a6ad4ec80db2736dd423680c7ec1947cdeef05c7` | Open, unchanged, conflicts. Still targets `codex/my-life-os-03`, so do not delete that branch before retargeting PR 2 to `main` |
+| Work branch | `claude/project-thread-bj6b6y` to `main` | Open for review; see the repository's pull request list |
 
-Neither was merged. PR 2 was not modified. The merge order is in PROJECT_AUDIT.md section 7.
+The merge order is in PROJECT_AUDIT.md section 7.
 
 ## Files inspected
 
@@ -32,8 +32,11 @@ Neither was merged. PR 2 was not modified. The merge order is in PROJECT_AUDIT.m
 
 | Check | Result |
 |---|---|
-| PR 1 backend, after the fix | **33 passed**, 0 failed, 0 skipped |
-| Demo generator | 28 routines, 1,095 minutes over 7 days; edit and save works in the browser; other modules' demo data unchanged |
+| `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
+| Work branch, backend | **40 passed**, 0 failed, 0 skipped |
+| `main` and work branch, 13-step demo path in a browser | Passed |
+| Work branch, one-click demo launcher on Linux | Passed |
+| Demo generator | 28 routines, 1,095 minutes over 7 days; rupee amounts; every record passes the app's own checks |
 | PR 2 backend, SQLite | 94 passed |
 | PR 2 backend, PostgreSQL 16 | 91 passed, 3 skipped |
 | Browser workflows, both | Passed |
@@ -46,13 +49,10 @@ Neither was merged. PR 2 was not modified. The merge order is in PROJECT_AUDIT.m
 ## Run it safely
 
 ```sh
-git fetch origin codex/my-life-os-03 feature/auth-ownership
-git worktree add ../pr1 origin/codex/my-life-os-03
-cd ../pr1
+git switch main && git pull
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -B -m unittest discover -s tests -v
-.venv/bin/python -B tools/seed_demo_database.py --database demo-data/demo.db
-MYLIFE_DATABASE="$PWD/demo-data/demo.db" .venv/bin/python launcher.py
+sh launch.sh --demo
 ```
 
 - Always set `MYLIFE_DATABASE` to a disposable file and leave `DATABASE_URL` unset. The app changes the schema of any database it starts with.
@@ -61,19 +61,16 @@ MYLIFE_DATABASE="$PWD/demo-data/demo.db" .venv/bin/python launcher.py
 
 ## Blockers
 
-1. Owner approval to merge PR 1, then PR 2.
-2. Owner confirmation of the proposed Phases 2 to 10.
-3. Owner decision on continuing authentication work (see "Earlier restriction" in the audit).
-4. No physical Android or iPhone, SMTP account, Neon database or host has been available for testing.
+1. Owner review of the open work branch.
+2. No physical Android or iPhone, SMTP account, Neon database or host has been available for testing.
 
 ## Next steps
 
-1. Ask the owner to review the demo and approve PR 1. **Do not start PR 2 until told to.**
-2. Add a demo launcher that seeds a dated file and opens it without clearing `MYLIFE_DATABASE`.
-3. Sort dashboard priorities by priority, then due date, with a test.
-4. Copy `.github/workflows/tests.yml` from PR 2 without the jobs that need PR 2 files (`upgrade`, mobile `npm test`, the `allowBackup` check).
-5. When approved, merge PR 1 with a merge commit, not a squash.
-6. Continue with Phase 3 in PHASE_TRACKER.md.
+1. Merge the work branch after the owner's review, then rerun the tests on `main`.
+2. Phase 3: on a new branch from `feature/auth-ownership`, merge `main`, keep the later fixes, restore the `tempfile` import, and make the demo seeder and launcher work with an account. Leave PR 2's own branch unchanged until the result passes every check.
+3. Get a human security review before merging any authentication change.
+4. Phase 4: cloud database, migration tool, backups and a restore drill.
+5. Phase 5: routine templates, quick entry, reports, one water log (`M2`).
 
 ## Rules
 

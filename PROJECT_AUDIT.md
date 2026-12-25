@@ -1,6 +1,6 @@
 # MyLifeOS 0.3 project audit (Phase 1)
 
-Audit date: 26 December 2026 (IST). Updated the same day after the demo data fix (`C2`). No PR was merged, and only disposable databases and accounts were used.
+Audit date: 26 December 2026 (IST). Updated the same day after PR 1 was merged and the first fixes. Only disposable databases and accounts were used.
 
 **Security detail is kept out of this file** because the repository is public. It gives the area, severity and status of each risk. Reproduction steps are held privately by the project owner.
 
@@ -9,8 +9,8 @@ Audit date: 26 December 2026 (IST). Updated the same day after the demo data fix
 ## 1. Summary
 
 - The application is real and works as a local, single-user web app. All 13 record types passed create, edit and delete, and every page loaded.
-- **None of it is on `main`.** `main` holds one 13-byte `README.md`. The app is on two open, unmerged PR branches.
-- PR 1 (`codex/my-life-os-03`) has the app and demo tools but no login. PR 2 (`feature/auth-ownership`) adds login and per-user data, but conflicts with PR 1.
+- **PR 1 is merged.** `main` at merge commit `25d4fee6149fffa6404f19967500d917750177f5` holds the app and is the college demo baseline.
+- PR 1 has no login. PR 2 (`feature/auth-ownership`) adds login and per-user data, is still open, and conflicts with `main`.
 - It is suitable for a demo on one laptop after the Critical items in the roadmap. It is not ready for public or shared use.
 - The largest product gap is depth: most modules are the same generic form with a different set of fields.
 
@@ -19,6 +19,8 @@ Audit date: 26 December 2026 (IST). Updated the same day after the demo data fix
 | `main` | `cb7a2a551b6c325766feb5a8d35be6cd864c98aa` | README only |
 | PR 1, `codex/my-life-os-03` | `43e7b654249f248029dfb35c4d70d53317ae2701` (before the `C2` fix) | App, demo seeder, finance CSV, launchers |
 | PR 2, `feature/auth-ownership` | `a6ad4ec80db2736dd423680c7ec1947cdeef05c7` | App plus accounts, ownership and CI |
+
+The table shows the commits audited in Phase 1, before the merge. Sections 2 and 3 describe that code; later changes are listed in section 4a.
 
 Line numbers below refer to PR 1 unless marked "PR 2".
 
@@ -139,7 +141,31 @@ Weekdays total 165 minutes and weekend days 135, so any 7-day set totals 1,095. 
 
 **Not verified:** installing an APK, any physical phone, iPhone, notification delivery, real SMTP, Neon, any live host or proxy, load, the Windows and macOS launchers, accessibility with a screen reader.
 
+## 4a. Changes since the audit
+
+| Change | Findings | Commit |
+|---|---|---|
+| Routine demo data | `C2` | `facca32a51d8e9a945480f23245d2e0dc2f2d386` (merged) |
+| PR 1 merged into `main` | `C1` | `25d4fee6149fffa6404f19967500d917750177f5` |
+| One-click demo with fresh data, CRLF batch files, urgent-first priorities, mobile port, favicon, automatic checks | `C2`, `M1`, `H5` (port), `L1` (favicon) | `d5d812af9f3dac5d63d627cdf85d738e53326eb1` |
+| Local dates for recurring tasks, input checks, JSON errors, title limits, service worker updates | `H1` (local use), `H3`, `H4`, `M7`, `M8` | `6e8a3afa046db1db4b33ad091eba506dace59102` |
+
+The last two are on branch `claude/project-thread-bj6b6y`, waiting for review.
+
+| Check | `main` after the merge | Work branch |
+|---|---|---|
+| Backend tests, SQLite | 33 passed, 0 failed, 0 skipped | 40 passed, 0 failed, 0 skipped |
+| Browser workflow | Passed | Passed, with new budget checks |
+| Demo path: dashboard, habit, task, calendar, finance, CSV, planner, routine, analytics | 13 of 13 passed | 13 of 13 passed |
+| Startup check | Passed | Covered by the launcher check |
+| `launch.sh` with a new environment | Passed before the merge | Passed with `--demo` |
+| Mobile type check | Passed before the merge | See the pull request checks |
+
+**Remaining parts of fixed findings.** `H1`: the app uses the computer's own timezone. A hosted server shared by people in different places still needs a timezone per user. `H3`: very large numbers on PostgreSQL were not tested. `H5`: plain HTTP in installed builds still needs a device test.
+
 ## 5. Findings
+
+These are the original descriptions. See section 4a for what has been fixed.
 
 ### Critical (demo)
 
@@ -220,12 +246,12 @@ No code exists for: push notifications, snooze, calorie tracking, study timer, r
 **Recommended order. Each merge needs the owner's approval.**
 
 1. Fix `C2` on PR 1's branch, with a test. **Done.**
-2. Review and merge PR 1 into `main` with a **merge commit**. Squashing would discard the shared history and make PR 2 harder to merge.
-3. Point PR 2 at `main` and merge `main` into it. Keep both sides in `app.py`, restore the import, and make the seeder create a demo account and write as that user.
+2. **Done.** Review and merge PR 1 into `main` with a **merge commit**. Squashing would discard the shared history and make PR 2 harder to merge.
+3. Point PR 2 at `main` and merge `main` into it. The trial merge above predates later fixes, so expect more overlap in `app.py`, `planner.py`, `tests/` and the CI workflow. Keep both sides in `app.py`, carry the later fixes forward, restore the import, and make the seeder create a demo account and write as that user.
 4. Add a finance CSV isolation test, and check demo pages after sign-in.
 5. Require all CI jobs to pass, get a human security review, then merge PR 2.
 6. For any existing data: copy the database, start the new version, register, then run `claim-legacy-data`. Old records stay hidden until claimed.
 
 **Demo choice.** Demonstrate from PR 1 if time is short. Use PR 2 only if steps 3 to 5 are finished and rehearsed.
 
-**Earlier restriction.** `docs/HANDOVER.md` says a previous agent's automated review blocked it from writing authentication code. That is a note from that tool, not a repository setting. Whether to continue with PR 2 is the owner's decision.
+**Earlier restriction.** `docs/HANDOVER.md` says a previous agent's automated review blocked it from writing authentication code. That is a note from that tool, not a repository setting. The owner has since asked for the authentication work to be integrated.

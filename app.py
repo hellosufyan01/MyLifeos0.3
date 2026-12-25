@@ -14,6 +14,7 @@ import calendar
 
 from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file, send_from_directory, abort, g, has_request_context
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.exceptions import BadRequest, HTTPException
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
@@ -25,6 +26,22 @@ elif database_url.startswith("postgresql://"):
 app.config.update(SQLALCHEMY_DATABASE_URI=database_url,
                   SQLALCHEMY_TRACK_MODIFICATIONS=False, MAX_CONTENT_LENGTH=16 * 1024 * 1024)
 db = SQLAlchemy(app)
+
+def wants_json():
+    # The pages submit forms with fetch and read a JSON reply.
+    return request.path.startswith("/api/") or request.method not in ("GET", "HEAD")
+
+@app.errorhandler(HTTPException)
+def http_error(error):
+    if not wants_json():
+        return error
+    message = "Something went wrong. Your change was not saved." if error.code == 500 else error.description
+    return jsonify(error=message), error.code
+
+@app.errorhandler(OverflowError)
+def number_too_large(error):
+    db.session.rollback()
+    return http_error(BadRequest("A number or date is out of range."))
 
 @app.get("/sw.js")
 def service_worker():
@@ -46,7 +63,7 @@ SPECS = {
     "tasks": ("Tasks", "✓", {"title": T, "category": C, "priority": P, "due": field("Due date", "optional_date"), "completed": B}),
     "expenses": ("Expenses", "₹", {"title": field("Description"), "amount": M, "category": C, "payment": field("Payment method"), "day": D, "notes": N}),
     "income": ("Income", "₹", {"title": field("Source"), "amount": M, "category": C, "day": D, "notes": N}),
-    "budgets": ("Budgets", "₹", {"title": field("Month (YYYY-MM)"), "amount": M}),
+    "budgets": ("Budgets", "₹", {"title": field("Month (YYYY-MM)", "month"), "amount": M}),
     "goals": ("Goals", "◎", {"title": T, "description": field("Description", "textarea"), "period": field("Period", "select", ["Daily", "Weekly", "Monthly", "Long-term"]), "start": field("Start date", "date"), "target": field("Target date", "date"), "priority": P, "progress": field("Progress (%)", "percent"), "status": field("Status", "select", ["Active", "Completed", "Archived"]), "milestones": field("Milestones", "textarea")}),
     "fitness": ("Fitness", "↗", {"title": field("Exercise"), "category": C, "sets": field("Sets", "number"), "reps": field("Repetitions", "number"), "minutes": field("Minutes", "number"), "day": D, "notes": N}),
     "nutrition": ("Nutrition", "♧", {"title": field("Meal"), "quantity": field("Food quantity"), "protein": field("Protein (g)", "number"), "water": field("Water (ml)", "number"), "day": D, "notes": N}),
@@ -61,6 +78,9 @@ NAV = [("dashboard", "Dashboard", "⌂"), ("habits", "Habits", "◉"), ("tasks",
        ("fitness", "Fitness", "↗"), ("nutrition", "Nutrition", "♧"), ("study", "Study", "▤"),
        ("sleep", "Sleep", "☾"), ("mood", "Mood & Journal", "♡"), ("routine", "Daily Routine", "◷"),
        ("settings", "Settings", "⚙")]
+# Records that can be ticked off, and records that cover a span of time.
+COMPLETABLE = ("tasks", "study", "routine")
+DURATIONS = {"sleep": ("bed", "wake"), "routine": ("start", "end")}
 WIDGETS = {"progress":"Daily progress", "habits":"Habit check-in", "priorities":"Priorities",
            "spending":"Recent spending", "actions":"Quick actions", "deadlines":"Upcoming deadlines",
            "activity":"Recent activity", "highlights":"Daily highlights"}
@@ -210,7 +230,7 @@ def validate(key, data):
         try:
             if kind in ("number", "percent", "rating"):
                 value = int(value)
-                if value < 0 or (kind == "percent" and value > 100) or (kind == "rating" and not 1 <= value <= 5):
+                if not 0 <= value <= (1440 if name == "minutes" else 100000) or (kind == "percent" and value > 100) or (kind == "rating" and not 1 <= value <= 5):
                     raise ValueError()
             elif kind == "money":
                 value = Decimal(value)
@@ -218,21 +238,60 @@ def validate(key, data):
                     raise ValueError()
                 value = value.quantize(Decimal(".01"))
             elif kind in ("date", "optional_date"):
-                date.fromisoformat(value)
+                value = date.fromisoformat(value).isoformat()
+            elif kind == "month":
+                value = date.fromisoformat(value + "-01").strftime("%Y-%m")
             elif kind == "datetime-local":
-                datetime.fromisoformat(value)
+                # Local clock times only: mixing in timezones breaks durations.
+                if "T" not in value or value[4:5] != "-" or datetime.fromisoformat(value).tzinfo:
+                    raise ValueError()
             elif kind == "select" and value not in spec["choices"]:
                 raise ValueError()
         except (ValueError, InvalidOperation):
+            if kind == "month":
+                raise ValueError("Enter the month as YYYY-MM, such as 2026-12.")
             raise ValueError("Enter a valid " + spec["label"].lower() + ".")
         out[name] = value
     if key == "sleep" and out.get("bed") and out.get("wake"):
         if datetime.fromisoformat(out["wake"]) <= datetime.fromisoformat(out["bed"]):
             raise ValueError("Wake time must follow bedtime.")
+        if datetime.fromisoformat(out["wake"]) - datetime.fromisoformat(out["bed"]) > timedelta(hours=24):
+            raise ValueError("Sleep cannot be longer than 24 hours.")
+    if key == "goals" and out.get("start") and out.get("target") and out["target"] < out["start"]:
+        raise ValueError("Target date must not be before the start date.")
     if key == "routine" and out.get("start") and out.get("end"):
         if datetime.fromisoformat(out["end"]) <= datetime.fromisoformat(out["start"]):
             raise ValueError("End time must follow start time.")
     return out
+
+@app.template_filter("shown")
+def shown(value, kind):
+    """Write a stored value the way a person would."""
+    if kind == "checkbox":
+        return "Yes" if value else "No"
+    if kind == "money":
+        return f"₹{value:,.2f}"
+    try:
+        if kind in ("date", "optional_date"):
+            return date.fromisoformat(value).strftime("%d %b %Y")
+        if kind == "datetime-local":
+            return datetime.fromisoformat(value).strftime("%d %b %Y, %H:%M")
+    except ValueError:
+        pass
+    return value
+
+def span_minutes(row, first, last):
+    try:
+        return int((datetime.fromisoformat(row[last]) - datetime.fromisoformat(row[first])).total_seconds() / 60)
+    except (KeyError, TypeError, ValueError):
+        return 0
+
+def duration_text(key, row):
+    minutes = span_minutes(row, *DURATIONS[key]) if key in DURATIONS else 0
+    if minutes <= 0:
+        return ""
+    hours, rest = divmod(minutes, 60)
+    return " ".join(part for part in (f"{hours} h" if hours else "", f"{rest} min" if rest else "") if part)
 
 @app.context_processor
 def common():
@@ -287,7 +346,10 @@ def overview():
                        ("Study sessions", "study"), ("Sleep logs", "sleep"), ("Mood logs", "mood")):
         highlights[label] = sum(r.get("day") == day for r in rows(key))
     highlights["Active goals"] = sum(r.get("status") == "Active" for r in rows("goals"))
-    return dict(habits=habits, tasks=tasks, expenses=expenses, checks=checks,
+    rank = {"High": 0, "Normal": 1, "Low": 2}
+    priorities = sorted((t for t in tasks if not t["completed"]),
+                        key=lambda t: (rank.get(t["priority"], 1), t["due"] or "9999-12-31"))[:8]
+    return dict(habits=habits, tasks=tasks, priorities=priorities, expenses=expenses, checks=checks,
                 done=done, checked=checked, weekly=weekly, upcoming=upcoming,
                 recent=recent[:6], highlights=highlights, daily_tasks=len(daily_tasks), streak=max((h["streak"] for h in habits), default=0),
                 progress=round((done + checked) * 100 / total) if total else 0)
@@ -374,7 +436,9 @@ def page(section):
                        (status == "completed" and r["completed"]) or
                        (status == "pending" and not r["completed"]) or
                        (status == "overdue" and not r["completed"] and r["due"] and r["due"] < date.today().isoformat())]
-        groups.append(dict(key=key, title=SPECS[key][0], fields=SPECS[key][2], records=records))
+        for r in records:
+            r["duration"] = duration_text(key, r)
+        groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records))
     mood_calendar = None
     if section == "mood":
         try:
@@ -422,6 +486,22 @@ def module_summary(section):
             minutes = sum(int((datetime.fromisoformat(r["end"]) - datetime.fromisoformat(r["start"])).total_seconds()/60)
                           for r in items if r["start"] and r["end"] and week_start <= r["start"][:10] <= today.isoformat())
         return [("Records", len(items)), ("Last 7 days · minutes", minutes)]
+    if section == "goals":
+        active = [r for r in rows("goals") if r["status"] == "Active"]
+        average = round(sum(r["progress"] or 0 for r in active) / len(active)) if active else 0
+        return [("Active goals", len(active)), ("Average progress", f"{average}%"),
+                ("Completed", sum(r["status"] == "Completed" for r in rows("goals")))]
+    if section == "nutrition":
+        meals = [r for r in rows("nutrition") if r["day"] == today.isoformat()]
+        return [("Meals today", len(meals)), ("Protein today", f"{sum(r['protein'] or 0 for r in meals)} g"),
+                ("Water with meals", f"{sum(r['water'] or 0 for r in meals)} ml")]
+    if section == "mood":
+        recent = [r for r in rows("mood") if week_start <= (r["day"] or "") <= today.isoformat()]
+        def average(name):
+            values = [r[name] for r in recent if r[name]]
+            return f"{sum(values) / len(values):.1f} / 5" if values else "No entries"
+        return [("Entries · 7 days", len(recent)), ("Average stress", average("stress")),
+                ("Average energy", average("energy"))]
     if section == "tasks":
         items = rows("tasks")
         return [("Pending", sum(not r["completed"] for r in items)),
@@ -443,6 +523,16 @@ def matches_form_snapshot(key, row):
         return False
     return isinstance(expected, dict) and all(expected.get(k) == v for k, v in serialize(key, row).items())
 
+def check_single_budget(key, values, ident):
+    """Two budgets for one month would be added together without notice."""
+    if key == "budgets":
+        model = TABLES[key]
+        same = model.query.filter_by(title=values["title"])
+        if ident:
+            same = same.filter(model.id != ident)
+        if same.first():
+            raise ValueError("A budget for that month already exists. Edit it instead.")
+
 def sleep_minutes(row):
     if row.get("bed") and row.get("wake"):
         return int((datetime.fromisoformat(row["wake"]) - datetime.fromisoformat(row["bed"])).total_seconds() / 60)
@@ -463,9 +553,24 @@ def save(key, ident=None):
         return jsonify(error="This record changed elsewhere. Reopen it before saving."), 409
     try:
         values = validate(key, request.form)
+        check_single_budget(key, values, ident)
     except ValueError as e:
         return jsonify(error=str(e)), 400
     store_values(key, row, values)
+    return jsonify(ok=True)
+
+@app.post("/complete/<key>/<int:ident>")
+def toggle_complete(key, ident):
+    """Tick a record off, or undo it, without opening the form."""
+    if key not in COMPLETABLE:
+        abort(404)
+    begin_record_write()
+    row = TABLES[key].query.filter_by(id=ident).with_for_update().first()
+    if row is None:
+        abort(404)
+    if not matches_form_snapshot(key, row):
+        return jsonify(error="This record changed elsewhere. Reload the page and try again."), 409
+    store_values(key, row, {"completed": not row.completed})
     return jsonify(ok=True)
 
 def store_values(key, row, values, commit=True):
@@ -549,6 +654,8 @@ def api_write_record(key, ident=None):
                        current=serialize(key, row)), 409
     try:
         values = validate(key, data.get("values", {})) if action != "delete" else None
+        if values:
+            check_single_budget(key, values, ident)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     if action == "delete":
