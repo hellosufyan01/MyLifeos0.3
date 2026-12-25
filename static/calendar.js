@@ -25,7 +25,7 @@ function draw(){
     visible.filter(t=>t.completed===done).forEach(t=>{
       const row=node('div','');row.className='line';row.append(node('span',t.title+(t.due?' · '+t.due:'')));
       if(!done){const b=node('button','Complete');b.onclick=async()=>{try{
-        const r=await fetch('/api/v1/tasks/'+t.id+'/complete',{method:'POST'});
+        const r=await fetch('/api/v1/tasks/'+t.id+'/complete',{method:'POST',headers:csrfHeaders()});
         if(!r.ok)throw Error('Could not complete task');await load();
       }catch(e){status.textContent=e.message;}};row.append(b);}
       column.append(row);

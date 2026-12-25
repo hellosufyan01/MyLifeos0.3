@@ -13,6 +13,7 @@ function db() {
       CREATE TABLE IF NOT EXISTS record_cache (server TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(server,kind));
       CREATE TABLE IF NOT EXISTS client_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS pending_errors (id INTEGER PRIMARY KEY, error TEXT NOT NULL);
+      DELETE FROM client_settings WHERE key LIKE 'token:%';
     `);
     return connection;
   })();
@@ -29,6 +30,8 @@ export async function changes(server:string):Promise<Change[]> {
   return (await db()).getAllAsync<Change>('SELECT p.id,p.action,p.payload,e.error FROM pending p LEFT JOIN pending_errors e ON e.id=p.id WHERE p.server=? ORDER BY p.id',server);
 }
 export async function enqueue(server:string,action:Change['action'],data:object) {
+  // Without an owner, a queued change could be sent as whoever signs in next.
+  if(!await setting('account:'+server)) throw Error('Sign in on the Account screen first.');
   const operation_id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   await (await db()).runAsync('INSERT INTO pending(server,action,payload) VALUES (?,?,?)',
     server,action,JSON.stringify({...data,operation_id}));
@@ -38,7 +41,18 @@ export async function discard(id:number) {
   await connection.runAsync('DELETE FROM pending_errors WHERE id=?',id);
   await connection.runAsync('DELETE FROM pending WHERE id=?',id);
 }
+// Removes everything cached or queued for one server. Used when the account
+// changes, so one person's data is never shown to or sent as another.
+export async function clearServerData(server:string) {
+  const connection=await db();
+  await connection.runAsync('DELETE FROM pending_errors WHERE id IN (SELECT id FROM pending WHERE server=?)',server);
+  for(const table of ['pending','task_cache','record_cache'])
+    await connection.runAsync('DELETE FROM '+table+' WHERE server=?',server);
+}
 const syncing=new Map<string,Promise<void>>();
+export async function syncFinished(server:string) {
+  await syncing.get(server)?.catch(()=>{});
+}
 export function sync(server:string, send:(path:string,body:object)=>Promise<unknown>) {
   const existing=syncing.get(server);
   if(existing) return existing;
@@ -50,6 +64,8 @@ async function syncChanges(server:string, send:(path:string,body:object)=>Promis
   let blocked=0;
   for(const change of await changes(server)) {
     if(change.error) {blocked++;continue;}
+    // Skip changes removed by a sign-out or account switch after the list was read.
+    if(!(await changes(server)).some(c=>c.id===change.id)) continue;
     const payload=JSON.parse(change.payload);
     const path=change.action==='create'?'tasks':change.action==='record'?payload.path:'tasks/'+payload.id+'/complete';
     let result:{id?:number;record?:RecordRow|null};

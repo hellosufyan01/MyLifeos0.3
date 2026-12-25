@@ -3,39 +3,51 @@ import io
 import json
 import os
 from pathlib import Path
-import tempfile
 import unittest
 import sqlite3
 from contextlib import closing
 import subprocess
 import sys
+import tempfile
 from datetime import date, datetime, timedelta
 
-# Tests always use a disposable database inside this project.
-TEMP = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1])
-os.environ.pop("DATABASE_URL", None)
-os.environ["MYLIFE_DATABASE"] = str(Path(TEMP.name) / "test.db")
-import app as project
+import support
+from support import TEMP, project
 
-def tearDownModule():
-    with project.app.app_context():
-        project.db.session.remove()
-        project.db.engine.dispose()
-    TEMP.cleanup()
+def setUpModule():
+    global USER_ID, EMAIL
+    USER_ID, EMAIL = support.create_user()
+
+sqlite_only = unittest.skipUnless(support.USES_SQLITE, "exercises SQLite files directly")
+
+# Signs a child process in to the made-up demo account.
+DEMO_CLIENT = """import app, sys
+sys.path.insert(0, 'tools')
+from seed_demo_database import DEMO_EMAIL, DEMO_PASSWORD
+c = app.app.test_client()
+import re
+page = c.get('/login').get_data(as_text=True)
+c.post('/login', data=dict(email=DEMO_EMAIL, password=DEMO_PASSWORD,
+                           _csrf=re.search('name="_csrf" value="([0-9a-f]+)"', page).group(1)))
+c.environ_base['HTTP_X_CSRF_TOKEN'] = re.search('csrf-token" content="([0-9a-f]+)', c.get('/').get_data(as_text=True)).group(1)
+"""
 
 class ApplicationTests(unittest.TestCase):
     def setUp(self):
-        self.client = project.app.test_client()
+        self.client = support.login(EMAIL)
         # Only one budget is allowed per month, so tests must not share them.
-        with project.app.app_context():
+        with self.as_user():
             project.TABLES["budgets"].query.delete()
             project.db.session.commit()
+
+    def as_user(self):
+        return support.as_user(USER_ID)
 
     def test_wsgi_entry_point(self):
         from wsgi import application
         self.assertIs(application, project.app)
         self.assertEqual(application.test_client().get("/health").status_code, 200)
-        self.assertEqual(application.test_client().get("/").status_code, 200)
+        self.assertEqual(application.test_client().get("/").status_code, 302)
 
     def test_pages(self):
         self.assertEqual(self.client.get("/").status_code, 200)
@@ -55,18 +67,18 @@ class ApplicationTests(unittest.TestCase):
                     payload[name] = "12.50"
             response = self.client.post("/record/" + key, data=payload)
             self.assertEqual(response.status_code, 200, (key, response.data))
-            with project.app.app_context():
+            with self.as_user():
                 ident = project.TABLES[key].query.order_by(project.TABLES[key].id.desc()).first().id
             self.assertEqual(self.client.post(f"/record/{key}/{ident}", data=payload).status_code, 200)
             self.assertEqual(self.client.post(f"/delete/{key}/{ident}").status_code, 200)
 
     def test_checkin_and_persistence(self):
         self.client.post("/record/habits", data={"name":"Read","kind":"Positive"})
-        with project.app.app_context():
+        with self.as_user():
             ident = project.TABLES["habits"].query.order_by(project.TABLES["habits"].id.desc()).first().id
         self.assertEqual(self.client.post(f"/check/{ident}").status_code, 200)
         self.assertTrue(self.client.get(f"/history/{ident}").json[0]["completed"])
-        with project.app.app_context():
+        with self.as_user():
             project.db.session.remove()
             project.db.engine.dispose()
             self.assertTrue(project.Checkin.query.filter_by(habit_id=ident).first().completed)
@@ -129,7 +141,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.post("/dashboard-widgets", data={"widgets": list(project.WIDGETS)}).status_code, 200)
 
     def test_legacy_expense_without_amount(self):
-        with project.app.app_context():
+        with self.as_user():
             project.db.session.add(project.TABLES["expenses"](title="Legacy expense", amount=None))
             project.db.session.commit()
         response = self.client.get("/")
@@ -139,7 +151,7 @@ class ApplicationTests(unittest.TestCase):
 
     def test_export_history_and_preferences(self):
         self.client.post("/record/habits", data={"name":"Export habit"})
-        with project.app.app_context():
+        with self.as_user():
             ident = project.TABLES["habits"].query.order_by(project.TABLES["habits"].id.desc()).first().id
         self.client.post(f"/check/{ident}")
         self.client.post("/record/goals", data={"title":"Export goal", "progress":"25"})
@@ -212,7 +224,7 @@ class ApplicationTests(unittest.TestCase):
             demo_env = dict(os.environ, MYLIFE_DATABASE=str(database))
             demo_env.pop("DATABASE_URL", None)
             route_check = subprocess.run([sys.executable, "-c",
-                "import app; c=app.app.test_client(); paths=['/','/page/finances','/page/analytics',"
+                DEMO_CLIENT + "paths=['/','/page/finances','/page/analytics',"
                 "'/page/sleep','/page/tasks','/planner','/calendar']; "
                 "codes=[c.get(p).status_code for p in paths]; print(codes); assert all(x==200 for x in codes)"],
                 cwd=root, env=demo_env, capture_output=True, text=True, timeout=30)
@@ -268,9 +280,10 @@ class ApplicationTests(unittest.TestCase):
             demo_env = dict(os.environ, MYLIFE_DATABASE=str(database))
             demo_env.pop("DATABASE_URL", None)
             check = subprocess.run([sys.executable, "-c",
-                "import app; c=app.app.test_client()\n"
+                DEMO_CLIENT +
                 "assert c.get('/page/routine').status_code == 200\n"
-                "with app.app.test_request_context(): summary = app.module_summary('routine')\n"
+                "from ownership import acting_as\n"
+                "with app.app.test_request_context(), acting_as(1): summary = app.module_summary('routine')\n"
                 "assert summary[1][1] > 0, summary\n"
                 "r = c.get('/api/v1/records/routine').json[0]\n"
                 "saved = c.post(f\"/record/routine/{r['id']}\", data={k: r[k] or '' for k in app.SPECS['routine'][2]})\n"
@@ -279,14 +292,14 @@ class ApplicationTests(unittest.TestCase):
             self.assertEqual(check.returncode, 0, check.stderr)
 
     def test_dashboard_priorities_put_urgent_work_first(self):
-        with project.app.app_context():
+        with self.as_user():
             project.TABLES["tasks"].query.delete()
             project.db.session.commit()
         for title, priority, due in (("later", "High", "2099-02-01"), ("undated", "High", ""),
                                      ("soon", "High", "2099-01-01"), ("low", "Low", "2098-01-01"),
                                      ("normal", "Normal", "2098-01-01")):
             self.client.post("/record/tasks", data={"title":title, "priority":priority, "due":due})
-        with project.app.test_request_context():
+        with project.app.test_request_context(), support.acting_as(USER_ID):
             titles = [task["title"] for task in project.overview()["priorities"]]
         self.assertEqual(titles, ["soon", "later", "undated", "normal", "low"])
 
@@ -384,11 +397,11 @@ class ApplicationTests(unittest.TestCase):
 
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta
-        with project.app.app_context():
+        with self.as_user():
             before = project.overview()["daily_tasks"]
         self.client.post("/api/v1/tasks", json={"title":"Future only",
             "due":(date.today()+timedelta(days=7)).isoformat()})
-        with project.app.app_context():
+        with self.as_user():
             self.assertEqual(project.overview()["daily_tasks"], before)
 
     def test_reminder_keeps_local_time_and_can_be_edited(self):
@@ -457,7 +470,7 @@ class ApplicationTests(unittest.TestCase):
 
     def test_mobile_checkin_settings_and_planner_retries(self):
         self.client.post("/record/habits", data={"name":"Mobile habit"})
-        with project.app.app_context():
+        with self.as_user():
             habit = project.TABLES["habits"].query.order_by(project.TABLES["habits"].id.desc()).first().id
         check = {"habit_id":habit,"day":"2026-01-01","expected":None,
                  "completed":True,"operation_id":"mobile-checkin"}
@@ -479,7 +492,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/v1/planner/water", json=water).json["id"], first.json["id"])
 
     def test_revision_tracks_changes_from_another_client(self):
-        other = project.app.test_client()
+        other = support.login(EMAIL)
         before = self.client.get("/api/v1/revision").json["version"]
         other.post("/api/v1/tasks", json={"title":"Other device"})
         after = self.client.get("/api/v1/revision").json["version"]
@@ -499,9 +512,10 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(result.status_code, 400)
         self.assertTrue(any(t["title"] == "Keep this task" for t in self.client.get("/api/v1/tasks").json))
 
+    @sqlite_only
     def test_version_three_upgrade_preserves_records(self):
         path = Path(TEMP.name) / "version-three.db"
-        with project.app.app_context():
+        with self.as_user():
             with closing(sqlite3.connect(project.db.engine.url.database)) as source, closing(sqlite3.connect(path)) as copy:
                 source.backup(copy)
                 copy.execute("DROP TABLE change_version")
@@ -512,20 +526,20 @@ class ApplicationTests(unittest.TestCase):
         env.pop("DATABASE_URL", None)
         subprocess.run([sys.executable, "-B", "-c", "import app"], cwd=Path(project.__file__).parent, env=env, check=True)
         with closing(sqlite3.connect(path)) as connection:
-            self.assertEqual(connection.execute("SELECT version FROM schema_version WHERE id=1").fetchone()[0], 5)
+            self.assertEqual(connection.execute("SELECT version FROM schema_version WHERE id=1").fetchone()[0], 6)
             self.assertEqual(connection.execute("SELECT title FROM tasks WHERE title='Migration task'").fetchone()[0], "Migration task")
             self.assertIsNotNone(connection.execute("SELECT version FROM change_version WHERE id=1").fetchone())
 
     def test_goal_chart_uses_progress_history(self):
         import json, re
         self.client.post("/record/goals", data={"title":"Chart goal","progress":"20"})
-        with project.app.app_context():
+        with self.as_user():
             goal = project.TABLES["goals"].query.order_by(project.TABLES["goals"].id.desc()).first()
             ident = goal.id
         self.client.post(f"/record/goals/{ident}", data={"title":"Chart goal","progress":"45"})
         page = self.client.get("/page/analytics?period=daily").get_data(as_text=True)
         buckets = json.loads(re.search(r'<script type="application/json" id="buckets">(.*?)</script>', page).group(1))
-        with project.app.app_context():
+        with self.as_user():
             latest = {}
             for row in project.GoalProgress.query.order_by(project.GoalProgress.recorded, project.GoalProgress.id):
                 latest[row.goal_id] = row.progress
@@ -541,13 +555,14 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.post(path, json=update).status_code, 200)
         self.assertEqual(self.client.post(path, json={**update,"operation_id":"stale-reminder-update"}).status_code, 409)
 
+    @sqlite_only
     def test_reminder_clock_migration_and_dst_validation(self):
         self.assertEqual(self.client.post("/api/v1/planner/reminders", json={"title":"Clock migration",
             "zone":"America/New_York","repeat":"daily","when":"2027-02-01T02:30"}).status_code, 200)
         self.assertEqual(self.client.post("/api/v1/planner/reminders", json={"title":"Missing time",
             "zone":"America/New_York","repeat":"daily","when":"2027-03-14T02:30"}).status_code, 400)
         path = Path(TEMP.name) / "version-four.db"
-        with project.app.app_context():
+        with self.as_user():
             with closing(sqlite3.connect(project.db.engine.url.database)) as source, closing(sqlite3.connect(path)) as copy:
                 source.backup(copy)
                 copy.execute("ALTER TABLE planner_reminders DROP COLUMN clock_time")
@@ -574,14 +589,15 @@ class ApplicationTests(unittest.TestCase):
 
     def test_unchanged_goal_does_not_add_history(self):
         self.client.post("/record/goals", data={"title":"History test","progress":"30"})
-        with project.app.app_context():
+        with self.as_user():
             goal = project.TABLES["goals"].query.order_by(project.TABLES["goals"].id.desc()).first()
             ident = goal.id
             before = project.GoalProgress.query.filter_by(goal_id=ident).count()
         self.client.post(f"/record/goals/{ident}", data={"title":"Renamed","progress":"30"})
-        with project.app.app_context():
+        with self.as_user():
             self.assertEqual(project.GoalProgress.query.filter_by(goal_id=ident).count(), before)
 
+    @sqlite_only
     def test_migration_preserves_tasks(self):
         path = Path(TEMP.name) / "old-schema.db"
         with closing(sqlite3.connect(path)) as connection:
@@ -594,7 +610,7 @@ class ApplicationTests(unittest.TestCase):
         subprocess.run([sys.executable, "-c", "import app"], cwd=Path(project.__file__).parent, env=env, check=True)
         with closing(sqlite3.connect(path)) as connection:
             self.assertEqual(connection.execute("SELECT title FROM tasks").fetchone()[0], "Existing task")
-            self.assertEqual(connection.execute("SELECT version FROM schema_version").fetchone()[0], 5)
+            self.assertEqual(connection.execute("SELECT version FROM schema_version").fetchone()[0], 6)
 
 if __name__ == "__main__":
     unittest.main()

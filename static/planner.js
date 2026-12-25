@@ -14,10 +14,11 @@ function editReminder(reminder) {
   form.dispatchEvent(new Event('input',{bubbles:true}));
   form.scrollIntoView({behavior:'smooth',block:'center'});
 }
-async function api(path, data) {
-  const response=await fetch('/api/v1/'+path, data===undefined ? {} : {
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
+async function api(path, data, background) {
+  const response=await fetch('/api/v1/'+path, data===undefined ? {headers:background?{'X-Background':'1'}:{}} : {
+    method:'POST',headers:csrfHeaders({'Content-Type':'application/json'}),body:JSON.stringify(data)
   });
+  if (response.status===401) location.href='/login';
   const result=await response.json();
   if (!response.ok) throw Error(result.error || 'Request failed');
   return result;
@@ -28,9 +29,9 @@ function line(parent,label,actions=[]) {
   for (const [name,fn] of actions) {const b=element('button',name);b.type='button';b.className='chip';b.onclick=async()=>{try{await fn();await refresh();}catch(e){statusLine.textContent=e.message;}};row.append(b);}
   parent.append(row);
 }
-async function refresh(){
+async function refresh(background){
   const day=localDay();
-  const [data,tasks]=await Promise.all([api('planner?day='+day),api('tasks')]);
+  const [data,tasks]=await Promise.all([api('planner?day='+day,undefined,background),api('tasks',undefined,background)]);
   document.querySelector('#water-total').textContent=data.water_ml+' ml logged today';
   for(const id of ['water-history','series-list','reminder-list','notice-list','subtask-list','task-select']) document.getElementById(id).replaceChildren();
   const add=(id,label,actions)=>line(document.getElementById(id),label,actions);
@@ -60,5 +61,5 @@ for(const [id,kind] of [['water-form','water'],['series-form','series'],['remind
 }
 document.querySelector('#reminders-form [name=zone]').value=Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 refresh().catch(e=>statusLine.textContent=e.message);
-setInterval(()=>refresh().catch(e=>statusLine.textContent=e.message),60000);
+setInterval(()=>refresh(true).catch(e=>statusLine.textContent=e.message),60000);
 

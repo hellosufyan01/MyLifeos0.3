@@ -31,8 +31,12 @@ def main() -> int:
                              "--database", str(database)], cwd=ROOT)
     if seeded.returncode:
         return seeded.returncode
+    from seed_demo_database import DEMO_EMAIL, DEMO_PASSWORD
+
     os.environ.pop("DATABASE_URL", None)
-    os.environ.update(MYLIFE_DATABASE=str(database), MYLIFE_PORT=port, MYLIFE_HOST="127.0.0.1")
+    os.environ.pop("MYLIFE_ENV", None)
+    os.environ.update(MYLIFE_DATABASE=str(database), MYLIFE_PORT=port, MYLIFE_HOST="127.0.0.1",
+                      MYLIFE_DEMO_LOGIN=f"{DEMO_EMAIL} {DEMO_PASSWORD}")
     sys.path.insert(0, str(ROOT))
     print("Demo running at " + url + ". Keep this window open. Your own data is not used.", flush=True)
     runpy.run_path(str(ROOT / "launcher.py"), run_name="__main__")

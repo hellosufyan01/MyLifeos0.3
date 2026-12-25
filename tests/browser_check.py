@@ -30,6 +30,19 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto("http://127.0.0.1:15052/")
+            assert page.url.startswith("http://127.0.0.1:15052/login")
+            for width in (320, 1280):
+                page.set_viewport_size({"width":width,"height":844})
+                for path in ("/login", "/register", "/forgot-password", "/reset-password"):
+                    assert page.goto("http://127.0.0.1:15052"+path).status == 200, path
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (width,path)
+            page.set_viewport_size({"width":390,"height":844})
+            page.goto("http://127.0.0.1:15052/register")
+            page.get_by_label("Email").fill("browser@example.test")
+            page.get_by_label("Password (at least 10 characters)").fill("correct horse battery")
+            page.get_by_label("Repeat password").fill("correct horse battery")
+            page.get_by_role("button", name="Create account").click()
+            page.wait_for_url("http://127.0.0.1:15052/")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             page.get_by_label("Toggle navigation").click()
             page.get_by_role("link", name="Tasks", exact=True).click()
@@ -60,7 +73,9 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.goto("http://127.0.0.1:15052/page/tasks")
             page.get_by_role("button", name="+ Add record").click()
             page.locator("dialog[open] input[name=title]").fill("Unsaved draft")
-            page.request.post("http://127.0.0.1:15052/api/v1/tasks",data={"title":"Other device"})
+            csrf = page.locator("meta[name=csrf-token]").get_attribute("content")
+            assert page.request.post("http://127.0.0.1:15052/api/v1/tasks",data={"title":"Other device"},
+                                     headers={"X-CSRF-Token": csrf}).status == 201
             page.evaluate("checkForUpdates()")
             assert page.locator("#updates-available").is_visible()
             assert page.locator("dialog[open] input[name=title]").input_value()=="Unsaved draft"
@@ -77,9 +92,33 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.locator("dialog[open] input[name=amount]").fill("900")
             page.locator("dialog[open]").get_by_role("button", name="Save").click()
             page.get_by_text("already exists").wait_for()
+            page.goto("http://127.0.0.1:15052/page/settings")
+            password = page.locator("form[action$='/auth/password']")
+            password.get_by_label("Current password").fill("not the password")
+            password.get_by_label("New password (at least 10 characters)", exact=True).fill("a newer long password")
+            password.get_by_label("Repeat new password").fill("a newer long password")
+            password.get_by_role("button").click()
+            page.get_by_text("Your current password is incorrect.").wait_for()
+            password.get_by_label("Current password").fill("correct horse battery")
+            password.get_by_role("button").click()
+            page.get_by_text("Password changed.").wait_for()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            page.get_by_role("button", name="Sign out on all devices").click()
+            page.wait_for_url("http://127.0.0.1:15052/login")
+            assert page.goto("http://127.0.0.1:15052/page/tasks") and "/login" in page.url
+            page.get_by_label("Email").fill("browser@example.test")
+            page.get_by_label("Password").fill("a newer long password")
+            page.get_by_role("button", name="Sign in").click()
+            page.wait_for_url("http://127.0.0.1:15052/page/tasks")
+            page.goto("http://127.0.0.1:15052/page/settings")
+            page.get_by_label("Your email").fill("browser@example.test")
+            page.get_by_label("Your password").fill("a newer long password")
+            page.on("dialog", lambda dialog: dialog.accept())
+            page.get_by_role("button", name="Delete my account").click()
+            page.wait_for_url("http://127.0.0.1:15052/login**")
             assert not errors, errors
             browser.close()
-        print("Mobile browser, task form, chart, planner and calendar checks passed")
+        print("Sign-up, sign-out, mobile browser, task form, chart, planner and calendar checks passed")
     finally:
         server.terminate()
         server.wait(timeout=10)

@@ -35,7 +35,7 @@ export default function Home() {
       const fresh=await request(address,'tasks') as Task[];
       await saveCache(address,fresh);
     } catch(error) {
-      setMessage('Offline. Showing cached tasks.');
+      setMessage((error as {status?:number}).status===401?'Sign in on the Account screen to synchronize.':'Offline. Showing cached tasks.');
     }
     try {
       setTasks(await visible(address));
@@ -99,6 +99,7 @@ export default function Home() {
     <Button title="Cancel all local reminders" onPress={()=>Alert.alert('Cancel reminders?','This removes all scheduled local reminders.',[
       {text:'Keep',style:'cancel'},{text:'Cancel reminders',onPress:()=>run(async()=>{await Notifications.cancelAllScheduledNotificationsAsync();setMessage('Local reminders canceled.');})}
     ])}/>
+    <Link href="/account" style={{color:'#a9afff',paddingVertical:16}}>Account and sign in</Link>
     <Link href="/about" style={{color:'#a9afff',paddingVertical:16}}>About this preview</Link>
     <Link href="/records" style={{color:'#a9afff',paddingVertical:16}}>Life records</Link>
     <Link href="/planner" style={{color:'#a9afff',paddingVertical:16}}>Planner</Link>

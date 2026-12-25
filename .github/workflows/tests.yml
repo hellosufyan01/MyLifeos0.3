@@ -23,6 +23,53 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -B -m unittest discover -s tests -v
 
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: mylife_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MYLIFE_TEST_DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/mylife_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -B -m unittest discover -s tests -v
+
+  upgrade:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+          POSTGRES_DB: mylife_upgrade
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      # The last release on main without accounts.
+      - run: git worktree add "$RUNNER_TEMP/previous" 25d4fee6149fffa6404f19967500d917750177f5
+      - run: python -B tests/upgrade_from_previous.py "$RUNNER_TEMP/previous"
+      - run: python -B tests/upgrade_from_previous.py "$RUNNER_TEMP/previous"
+        env:
+          MYLIFE_TEST_DATABASE_URL: postgresql://postgres:throwaway@localhost:5432/mylife_upgrade
+
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +92,11 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npx expo export --platform android --output-dir "$RUNNER_TEMP/bundle"
+      # Generates the native project so config plugins and app.json are exercised.
+      - run: npx expo prebuild --platform android --no-install
+      - run: grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
 
   launch-windows:
     runs-on: windows-latest
@@ -55,6 +106,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -B tests/launcher_check.py cmd /c Start_MyLife_OS_Demo.bat
+      - run: .\.venv\Scripts\python.exe -B tests/startup_check.py
 
   launch-unix:
     strategy:

@@ -14,14 +14,14 @@ The server remains the source of truth. Record updates compare the cached snapsh
 
 ## Data recovery
 
-SQLite upgrades save and check a pre-migration backup. Restore checks the backup structure and integrity, saves the current database before replacement, and restores the saved copy if migration fails. Backups contain personal records. Test recovery with a disposable copy before relying on it. PostgreSQL backup and migration workflows have not been verified.
+SQLite upgrades save and check a pre-migration backup. Restore checks the uploaded file, saves a copy of the signed-in account's records, and replaces only that account's records in one transaction. Backups contain personal records. Test recovery with a disposable copy before relying on it. PostgreSQL backup and migration workflows have not been verified.
 
 For a rollback, stop the application first. Keep a copy of the current database and use the pre-migration backup with the matching earlier application version. Avoid replacing a database that is open in another process.
 
 ## Remaining limitations
 
-- The application is single-user. Account workflows and a cybersecurity review were not implemented in this update.
+- Account limitations are listed in [AUTHENTICATION.md](AUTHENTICATION.md). No independent cybersecurity audit has been done.
 - Android bundling and TypeScript checking do not establish APK installation, notification delivery or device synchronization.
 - The iPhone PWA has an offline fallback, without offline editing. Native device testing remains outstanding.
 - Hosted scheduling, server push, AI and gamification remain unfinished.
-- The schema upgrade is additive. PostgreSQL behavior and simultaneous writes under load remain unverified.
+- The schema upgrade is additive and tested on SQLite and PostgreSQL 17. Neon and simultaneous writes under load remain unverified.
