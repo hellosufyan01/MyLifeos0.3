@@ -34,8 +34,12 @@ def seed(database: Path) -> None:
         import app as project  # Imported after setting a new, isolated database path.
 
         today = date.today()
-        def add(key: str, **values):
-            row = project.TABLES[key](**values)
+        def add(key: str, completed_on: str | None = None, **values):
+            # Apply the same checks as the app's forms, so that demo records behave
+            # like real ones and can be edited during a demonstration.
+            row = project.TABLES[key](**project.validate(key, values))
+            if completed_on:
+                row.completed_on = completed_on
             project.db.session.add(row)
             project.db.session.flush()
             return row
@@ -83,9 +87,18 @@ def seed(database: Path) -> None:
                 if offset in (0, 2, 4):
                     add("journal", title="Daily reflection", day=day.isoformat(),
                         notes="A short synthetic reflection for the project demonstration.")
-                if offset in (0, 3, 5):
-                    add("routine", title="Evening review", category="Evening", start="20:30",
-                        end="20:45", completed=True, notes="Sample routine")
+                weekend = day.weekday() >= 5
+                for title, category, start, end in (
+                    ("Morning walk", "Health", "06:30", "07:00"),
+                    ("Breakfast and planning", "Morning", "08:00", "08:30"),
+                    ("Household chores", "Home", "10:00", "11:00") if weekend else
+                    ("Focused study", "Study", "17:00", "18:30"),
+                    ("Evening review", "Evening", "20:30", "20:45"),
+                ):
+                    # Today's activities are still to do, so they can be completed live.
+                    done = offset > 0 and not (title == "Evening review" and offset == 4)
+                    add("routine", title=title, category=category, start=f"{day.isoformat()}T{start}",
+                        end=f"{day.isoformat()}T{end}", completed=done, notes="Sample routine")
 
             goal = add("goals", title="Complete the semester project", description="Build and present MyLifeOS.",
                        period="Long-term", start=(today - timedelta(days=14)).isoformat(),

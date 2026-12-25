@@ -8,7 +8,7 @@ import sqlite3
 from contextlib import closing
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 # Tests always use a disposable database inside this project.
 TEMP = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1])
@@ -222,6 +222,56 @@ class ApplicationTests(unittest.TestCase):
                                       cwd=root, capture_output=True, text=True, timeout=30)
             self.assertEqual(rejected.returncode, 2)
             self.assertFalse(outside_database.exists())
+
+    def test_demo_seed_records_are_valid_and_routines_have_durations(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(dir=root) as temp:
+            database = Path(temp) / "demo.db"
+            created = subprocess.run([sys.executable, str(root / "tools" / "seed_demo_database.py"),
+                                      "--database", str(database)],
+                                     cwd=root, capture_output=True, text=True, timeout=30)
+            self.assertEqual(created.returncode, 0, created.stderr)
+            with closing(sqlite3.connect(database)) as connection:
+                connection.row_factory = sqlite3.Row
+                records = {key: [dict(row) for row in connection.execute(f'SELECT * FROM "{key}"')]
+                           for key in project.SPECS}
+        # Every seeded record must be one the application itself would accept.
+        for key, items in records.items():
+            for item in items:
+                with self.subTest(module=key, record=item["id"]):
+                    project.validate(key, item)
+        by_day = {}
+        for item in records["routine"]:
+            start, end = datetime.fromisoformat(item["start"]), datetime.fromisoformat(item["end"])
+            self.assertEqual(start.date(), end.date())
+            minutes = (end - start).total_seconds() / 60
+            self.assertTrue(10 <= minutes <= 120, item)
+            by_day.setdefault(start.date(), []).append((start, end))
+        self.assertEqual(len(by_day), 7)
+        for slots in by_day.values():
+            slots.sort()
+            for (_, previous_end), (following_start, _) in zip(slots, slots[1:]):
+                self.assertLessEqual(previous_end, following_start)
+
+    def test_demo_routine_summary_shows_minutes_and_record_can_be_saved_again(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(dir=root) as temp:
+            database = Path(temp) / "demo.db"
+            subprocess.run([sys.executable, str(root / "tools" / "seed_demo_database.py"),
+                            "--database", str(database)],
+                           cwd=root, capture_output=True, text=True, timeout=30, check=True)
+            demo_env = dict(os.environ, MYLIFE_DATABASE=str(database))
+            demo_env.pop("DATABASE_URL", None)
+            check = subprocess.run([sys.executable, "-c",
+                "import app; c=app.app.test_client()\n"
+                "assert c.get('/page/routine').status_code == 200\n"
+                "with app.app.test_request_context(): summary = app.module_summary('routine')\n"
+                "assert summary[1][1] > 0, summary\n"
+                "r = c.get('/api/v1/records/routine').json[0]\n"
+                "saved = c.post(f\"/record/routine/{r['id']}\", data={k: r[k] or '' for k in app.SPECS['routine'][2]})\n"
+                "assert saved.status_code == 200, saved.get_data(as_text=True)"],
+                cwd=root, env=demo_env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(check.returncode, 0, check.stderr)
 
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta
