@@ -67,6 +67,16 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.locator("dialog[open] button[type=button]").click()
             page.locator("#updates-available").click()
             page.get_by_text("Other device",exact=True).first.wait_for()
+            page.goto("http://127.0.0.1:15052/page/finances")
+            page.locator("button[onclick=\"openForm('budgets')\"]").click()
+            assert page.locator("dialog[open] input[name=title]").get_attribute("type")=="month"
+            page.locator("dialog[open] input[name=amount]").fill("500")
+            page.locator("dialog[open]").get_by_role("button", name="Save").click()
+            page.get_by_text("₹500.00").first.wait_for()
+            page.locator("button[onclick=\"openForm('budgets')\"]").click()
+            page.locator("dialog[open] input[name=amount]").fill("900")
+            page.locator("dialog[open]").get_by_role("button", name="Save").click()
+            page.get_by_text("already exists").wait_for()
             assert not errors, errors
             browser.close()
         print("Mobile browser, task form, chart, planner and calendar checks passed")

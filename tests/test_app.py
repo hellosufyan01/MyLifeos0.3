@@ -25,6 +25,10 @@ def tearDownModule():
 class ApplicationTests(unittest.TestCase):
     def setUp(self):
         self.client = project.app.test_client()
+        # Only one budget is allowed per month, so tests must not share them.
+        with project.app.app_context():
+            project.TABLES["budgets"].query.delete()
+            project.db.session.commit()
 
     def test_wsgi_entry_point(self):
         from wsgi import application
@@ -45,7 +49,7 @@ class ApplicationTests(unittest.TestCase):
             payload = {}
             for name, spec in fields.items():
                 if name in ("title", "name"):
-                    payload[name] = spec["choices"][0] if spec["choices"] else "Test record"
+                    payload[name] = spec["choices"][0] if spec["choices"] else "2031-07" if spec["kind"] == "month" else "Test record"
                 elif spec["kind"] == "money":
                     payload[name] = "12.50"
             response = self.client.post("/record/" + key, data=payload)
@@ -285,6 +289,73 @@ class ApplicationTests(unittest.TestCase):
             titles = [task["title"] for task in project.overview()["priorities"]]
         self.assertEqual(titles, ["soon", "later", "undated", "normal", "low"])
 
+    def test_recurring_task_uses_the_local_day(self):
+        planner = sys.modules["planner"]
+        class LocalDate(date):
+            @classmethod
+            def today(cls):
+                return cls(2031, 5, 2)
+        class LateEveningUtc(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                # 00:30 on 2 May in India is still 1 May in UTC.
+                return cls(2031, 5, 1, 19, 0, tzinfo=tz)
+        real_date, real_datetime = planner.date, planner.datetime
+        planner.date, planner.datetime = LocalDate, LateEveningUtc
+        try:
+            self.client.post("/api/v1/planner/series",
+                             json={"title":"Local midnight", "frequency":"daily", "day":"2031-05-02"})
+            self.client.get("/api/v1/planner")
+        finally:
+            planner.date, planner.datetime = real_date, real_datetime
+        due = [task["due"] for task in self.client.get("/api/v1/tasks").json if task["title"] == "Local midnight"]
+        self.assertEqual(due, ["2031-05-02"])
+        for series in self.client.get("/api/v1/planner").json["series"]:
+            if series["title"] == "Local midnight":
+                self.client.post(f"/api/v1/planner/series/{series['id']}", json={"enabled":False})
+
+    def test_impossible_values_are_refused_with_a_reason(self):
+        self.assertEqual(self.client.post("/record/budgets", data={"title":"2031-01", "amount":"5"}).status_code, 200)
+        cases = [("budgets", {"title":"banana", "amount":"5"}), ("budgets", {"title":"2031-13", "amount":"5"}),
+                 ("budgets", {"title":"2031-01", "amount":"9"}),
+                 ("goals", {"title":"x", "start":"2031-02-01", "target":"2031-01-01"}),
+                 ("study", {"title":"x", "minutes":"1441"}), ("fitness", {"title":"x", "sets":"9" * 20}),
+                 ("sleep", {"title":"x", "bed":"2031-01-01T00:00", "wake":"2031-01-03T00:00"}),
+                 ("sleep", {"title":"x", "bed":"2031-01-01T00:00+05:30", "wake":"2031-01-01T08:00"}),
+                 ("routine", {"title":"x", "start":"20310101", "end":"2031-01-01T08:00"})]
+        for number, (key, values) in enumerate(cases):
+            with self.subTest(module=key, values=values):
+                form = self.client.post("/record/" + key, data=values)
+                self.assertEqual(form.status_code, 400)
+                self.assertTrue(form.json["error"])
+                api = self.client.post("/api/v1/records/" + key,
+                                       json={"operation_id":f"refused-{number}", "values":values})
+                self.assertEqual(api.status_code, 400)
+        budget = self.client.get("/api/v1/records/budgets").json[0]
+        edited = self.client.post(f"/record/budgets/{budget['id']}", data={"title":"2031-01", "amount":"7"})
+        self.assertEqual(edited.status_code, 200)
+
+    def test_bad_requests_get_a_json_error(self):
+        huge = "9" * 30
+        reminder = {"title":"x", "when":"0001-01-01T00:00", "repeat":"once", "zone":"Asia/Kolkata"}
+        for path, body in (("/api/v1/tasks", [1]), ("/api/v1/tasks/1/complete", [1]),
+                           ("/api/v1/planner/reminders", reminder), (f"/api/v1/tasks/{huge}/complete", {}),
+                           ("/api/v1/checkins", {"operation_id":"huge", "habit_id":int(huge),
+                                                 "day":"2031-01-01", "completed":True})):
+            with self.subTest(path=path):
+                response = self.client.post(path, json=body)
+                self.assertEqual(response.status_code, 400)
+                self.assertTrue(response.json["error"])
+        self.assertTrue(self.client.get("/api/v1/missing").json["error"])
+        self.assertTrue(self.client.post("/delete/tasks/999999").json["error"])
+        self.assertIn(b"<html", self.client.get("/page/missing").data)
+
+    def test_task_title_limit_is_the_same_in_form_and_api(self):
+        for length, status in ((250, True), (251, False)):
+            title = "t" * length
+            self.assertEqual(self.client.post("/record/tasks", data={"title":title}).status_code == 200, status)
+            self.assertEqual(self.client.post("/api/v1/tasks", json={"title":title}).status_code == 201, status)
+
     def test_daily_progress_excludes_future_tasks(self):
         from datetime import date, timedelta
         with project.app.app_context():
@@ -346,7 +417,7 @@ class ApplicationTests(unittest.TestCase):
             values = {}
             for name, spec in fields.items():
                 if name in ("title", "name"):
-                    values[name] = spec["choices"][0] if spec["choices"] else "Mobile sample"
+                    values[name] = spec["choices"][0] if spec["choices"] else "2031-07" if spec["kind"] == "month" else "Mobile sample"
                 elif spec["kind"] == "money":
                     values[name] = "10.50"
             created = self.client.post("/api/v1/records/"+key,

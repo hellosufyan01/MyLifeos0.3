@@ -14,6 +14,7 @@ import calendar
 
 from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file, send_from_directory, abort, g, has_request_context
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.exceptions import BadRequest, HTTPException
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
@@ -25,6 +26,22 @@ elif database_url.startswith("postgresql://"):
 app.config.update(SQLALCHEMY_DATABASE_URI=database_url,
                   SQLALCHEMY_TRACK_MODIFICATIONS=False, MAX_CONTENT_LENGTH=16 * 1024 * 1024)
 db = SQLAlchemy(app)
+
+def wants_json():
+    # The pages submit forms with fetch and read a JSON reply.
+    return request.path.startswith("/api/") or request.method not in ("GET", "HEAD")
+
+@app.errorhandler(HTTPException)
+def http_error(error):
+    if not wants_json():
+        return error
+    message = "Something went wrong. Your change was not saved." if error.code == 500 else error.description
+    return jsonify(error=message), error.code
+
+@app.errorhandler(OverflowError)
+def number_too_large(error):
+    db.session.rollback()
+    return http_error(BadRequest("A number or date is out of range."))
 
 @app.get("/sw.js")
 def service_worker():
@@ -46,7 +63,7 @@ SPECS = {
     "tasks": ("Tasks", "✓", {"title": T, "category": C, "priority": P, "due": field("Due date", "optional_date"), "completed": B}),
     "expenses": ("Expenses", "₹", {"title": field("Description"), "amount": M, "category": C, "payment": field("Payment method"), "day": D, "notes": N}),
     "income": ("Income", "₹", {"title": field("Source"), "amount": M, "category": C, "day": D, "notes": N}),
-    "budgets": ("Budgets", "₹", {"title": field("Month (YYYY-MM)"), "amount": M}),
+    "budgets": ("Budgets", "₹", {"title": field("Month (YYYY-MM)", "month"), "amount": M}),
     "goals": ("Goals", "◎", {"title": T, "description": field("Description", "textarea"), "period": field("Period", "select", ["Daily", "Weekly", "Monthly", "Long-term"]), "start": field("Start date", "date"), "target": field("Target date", "date"), "priority": P, "progress": field("Progress (%)", "percent"), "status": field("Status", "select", ["Active", "Completed", "Archived"]), "milestones": field("Milestones", "textarea")}),
     "fitness": ("Fitness", "↗", {"title": field("Exercise"), "category": C, "sets": field("Sets", "number"), "reps": field("Repetitions", "number"), "minutes": field("Minutes", "number"), "day": D, "notes": N}),
     "nutrition": ("Nutrition", "♧", {"title": field("Meal"), "quantity": field("Food quantity"), "protein": field("Protein (g)", "number"), "water": field("Water (ml)", "number"), "day": D, "notes": N}),
@@ -210,7 +227,7 @@ def validate(key, data):
         try:
             if kind in ("number", "percent", "rating"):
                 value = int(value)
-                if value < 0 or (kind == "percent" and value > 100) or (kind == "rating" and not 1 <= value <= 5):
+                if not 0 <= value <= (1440 if name == "minutes" else 100000) or (kind == "percent" and value > 100) or (kind == "rating" and not 1 <= value <= 5):
                     raise ValueError()
             elif kind == "money":
                 value = Decimal(value)
@@ -218,17 +235,27 @@ def validate(key, data):
                     raise ValueError()
                 value = value.quantize(Decimal(".01"))
             elif kind in ("date", "optional_date"):
-                date.fromisoformat(value)
+                value = date.fromisoformat(value).isoformat()
+            elif kind == "month":
+                value = date.fromisoformat(value + "-01").strftime("%Y-%m")
             elif kind == "datetime-local":
-                datetime.fromisoformat(value)
+                # Local clock times only: mixing in timezones breaks durations.
+                if "T" not in value or value[4:5] != "-" or datetime.fromisoformat(value).tzinfo:
+                    raise ValueError()
             elif kind == "select" and value not in spec["choices"]:
                 raise ValueError()
         except (ValueError, InvalidOperation):
+            if kind == "month":
+                raise ValueError("Enter the month as YYYY-MM, such as 2026-12.")
             raise ValueError("Enter a valid " + spec["label"].lower() + ".")
         out[name] = value
     if key == "sleep" and out.get("bed") and out.get("wake"):
         if datetime.fromisoformat(out["wake"]) <= datetime.fromisoformat(out["bed"]):
             raise ValueError("Wake time must follow bedtime.")
+        if datetime.fromisoformat(out["wake"]) - datetime.fromisoformat(out["bed"]) > timedelta(hours=24):
+            raise ValueError("Sleep cannot be longer than 24 hours.")
+    if key == "goals" and out.get("start") and out.get("target") and out["target"] < out["start"]:
+        raise ValueError("Target date must not be before the start date.")
     if key == "routine" and out.get("start") and out.get("end"):
         if datetime.fromisoformat(out["end"]) <= datetime.fromisoformat(out["start"]):
             raise ValueError("End time must follow start time.")
@@ -446,6 +473,16 @@ def matches_form_snapshot(key, row):
         return False
     return isinstance(expected, dict) and all(expected.get(k) == v for k, v in serialize(key, row).items())
 
+def check_single_budget(key, values, ident):
+    """Two budgets for one month would be added together without notice."""
+    if key == "budgets":
+        model = TABLES[key]
+        same = model.query.filter_by(title=values["title"])
+        if ident:
+            same = same.filter(model.id != ident)
+        if same.first():
+            raise ValueError("A budget for that month already exists. Edit it instead.")
+
 def sleep_minutes(row):
     if row.get("bed") and row.get("wake"):
         return int((datetime.fromisoformat(row["wake"]) - datetime.fromisoformat(row["bed"])).total_seconds() / 60)
@@ -466,6 +503,7 @@ def save(key, ident=None):
         return jsonify(error="This record changed elsewhere. Reopen it before saving."), 409
     try:
         values = validate(key, request.form)
+        check_single_budget(key, values, ident)
     except ValueError as e:
         return jsonify(error=str(e)), 400
     store_values(key, row, values)
@@ -552,6 +590,8 @@ def api_write_record(key, ident=None):
                        current=serialize(key, row)), 409
     try:
         values = validate(key, data.get("values", {})) if action != "delete" else None
+        if values:
+            check_single_budget(key, values, ident)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     if action == "delete":
