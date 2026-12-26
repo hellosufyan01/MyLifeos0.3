@@ -58,7 +58,7 @@ When both checks pass, enter the values only in the hosting service's own secret
 | Setting | Value |
 |---|---|
 | `DATABASE_URL` | The PostgreSQL address, as a host secret |
-| `MYLIFE_TRUSTED_PROXIES` | `1` on most hosts, which put one proxy in front |
+| `MYLIFE_TRUSTED_PROXIES` | `1` on many hosts. On Render it is `3`, read from the "Proxy check" line in the trial's log on 26 December 2026 |
 | `MYLIFE_BASE_URL` | The public `https://` address |
 | `MYLIFE_SMTP_HOST`, `_USER`, `_PASSWORD`, `_FROM` | The sending account, as host secrets |
 | `MYLIFE_ALLOW_REGISTRATION` | `0` until the app is ready for other people |
