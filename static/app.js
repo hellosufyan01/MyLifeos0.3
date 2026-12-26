@@ -36,14 +36,27 @@ document.addEventListener('submit', async event => {
       const record=document.querySelector('#record-'+form.dataset.recordKey+'-'+form.dataset.recordId);
       if(record) body.set('_expected',record.textContent);
     }
+    const change = formChange(form, body);
+    if (change) {
+      if (await submitChange(change)) {
+        if (change.done) sessionStorage.setItem('notice', change.done);
+        location.reload();
+      } else { form.closest('dialog')?.close(); formChanged = false; }
+      return;
+    }
     const response = await fetch(form.getAttribute('action'), {method:'POST', body, headers:csrfHeaders()});
     if (response.status === 401) { location.href = '/login'; return; }
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Could not save.');
+    if (form.getAttribute('action').endsWith('/delete-account')) forgetChanges();
     if (result.message) sessionStorage.setItem('notice', result.message);
     location.reload();
-  } catch (error) { message(error.message); }
+  } catch (error) { message(connectionText(error)); }
 });
+// fetch reports every network failure as a TypeError with technical wording.
+function connectionText(error) {
+  return error instanceof TypeError ? 'No connection. This was not confirmed as saved, so check it when you reconnect.' : error.message;
+}
 function openForm(key) {
   const form = document.querySelector('#form-' + key);
   form.reset(); form.action = '/record/' + key;
@@ -128,7 +141,7 @@ document.addEventListener('submit', async event => {
     const response = await fetch('/check/' + currentHabit, {method:'POST', body:new FormData(event.target), headers:csrfHeaders()});
     if (!response.ok) throw Error('Could not update check-in.');
     location.reload();
-  } catch (error) { message(error.message); }
+  } catch (error) { message(connectionText(error)); }
 }, true);
 const buckets = document.querySelector('#buckets');
 if (buckets) {
@@ -153,7 +166,9 @@ if (buckets) {
 
 const revisionMeta=document.querySelector('meta[name=mylife-revision]');
 const updateButton=document.querySelector('#updates-available');
-let formChanged=false, revisionCheckRunning=false;
+let formChanged=false, revisionCheckRunning=false, leaving=false;
+// Reloading now would cancel the page the person is on their way to.
+window.addEventListener('beforeunload',()=>{leaving=true;});
 document.addEventListener('input',()=>{formChanged=true;});
 document.addEventListener('change',()=>{formChanged=true;});
 if(updateButton) updateButton.onclick=()=>location.reload();
@@ -165,7 +180,7 @@ async function checkForUpdates() {
     if(!response.ok && response.status!==401) return;
     // A signed-out tab reloads to the sign-in page, keeping any unsaved draft.
     if(response.status===401 || String((await response.json()).version)!==revisionMeta.content) {
-      if(formChanged || document.querySelector('dialog[open]')) updateButton.hidden=false;
+      if(formChanged || leaving || document.querySelector('dialog[open]')) updateButton.hidden=false;
       else location.reload();
     }
   } catch {} finally {revisionCheckRunning=false;}

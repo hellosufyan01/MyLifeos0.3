@@ -39,6 +39,8 @@ if database_url.startswith("postgresql"):
 trusted_proxies = int(os.environ.get("MYLIFE_TRUSTED_PROXIES", "0"))
 if trusted_proxies:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=trusted_proxies, x_host=trusted_proxies)
+# Clients build their forms from the record types, so fields keep their order.
+app.json.sort_keys = False
 db = SQLAlchemy(app)
 db.exc = sqlalchemy_exc
 
@@ -379,11 +381,11 @@ def duration_text(key, row):
 @app.context_processor
 def common():
     shared = dict(nav_groups=NAV_GROUPS, nav_labels=NAV_LABELS, today=date.today().isoformat(), specs=SPECS,
-                  display_name="", revision=0, account_email="", csrf_token="")
+                  display_name="", revision=0, account_email="", account_id="", csrf_token="")
     if g.get("auth"):
         preference = preference_row("name")
         shared.update(display_name=preference.value if preference else "", revision=revision_number(),
-                      account_email=g.auth["email"], csrf_token=g.auth["csrf"])
+                      account_email=g.auth["email"], account_id=g.user_id, csrf_token=g.auth["csrf"])
     return shared
 
 def revision_number():
@@ -619,7 +621,11 @@ def matches_form_snapshot(key, row):
         expected = json.loads(request.form["_expected"])
     except ValueError:
         return False
-    return isinstance(expected, dict) and all(expected.get(k) == v for k, v in serialize(key, row).items())
+    return same_version(expected, serialize(key, row))
+
+def same_version(expected, current):
+    # The web page's copy also holds values worked out for display.
+    return isinstance(expected, dict) and all(expected.get(k) == v for k, v in current.items())
 
 def check_single_budget(key, values, ident):
     """Two budgets for one month would be added together without notice."""
@@ -767,7 +773,7 @@ def api_write_record(key, ident=None):
     if row is None:
         return jsonify(error="Record not found."), 404
     current = serialize(key, row) if ident else None
-    changed = bool(ident) and data.get("expected") != current
+    changed = bool(ident) and not same_version(data.get("expected"), current)
     if changed and (action == "delete" or data.get("merge") is not True):
         return record_conflict(current)
     try:
@@ -775,7 +781,7 @@ def api_write_record(key, ident=None):
         if changed:
             values, both = merge_values(key, values, data.get("expected"), current)
             # `reviewed` is the version the person saw before choosing their own.
-            if both and data.get("reviewed") != current:
+            if both and not same_version(data.get("reviewed"), current):
                 return record_conflict(current, both)
         if values:
             check_single_budget(key, values, ident)

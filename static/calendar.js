@@ -27,7 +27,7 @@ function draw(){
       if(!done){const b=node('button','Complete');b.onclick=async()=>{try{
         const r=await fetch('/api/v1/tasks/'+t.id+'/complete',{method:'POST',headers:csrfHeaders()});
         if(!r.ok)throw Error('Could not complete task');await load();
-      }catch(e){status.textContent=e.message;}};row.append(b);}
+      }catch(e){status.textContent=connectionText(e);}};row.append(b);}
       column.append(row);
     });board.append(column);
   }
@@ -40,4 +40,4 @@ function move(direction){
 }
 document.querySelector('#previous').onclick=()=>move(-1);
 document.querySelector('#next').onclick=()=>move(1);
-view.onchange=draw;search.oninput=draw;load().catch(e=>status.textContent=e.message);
+view.onchange=draw;search.oninput=draw;load().catch(e=>status.textContent=connectionText(e));

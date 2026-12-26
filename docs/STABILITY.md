@@ -10,7 +10,7 @@ Daily reminders retain their configured local clock time after delayed processin
 
 The web pages check the server revision every 15 seconds while visible. An open form or edited input prevents automatic reload and displays a refresh button. Mobile screens cache data locally and check on focus, on app activation and every 30 seconds while focused. Pending writes are stored in SQLite and retried after reconnection. A rejected change remains in the pending list for review and discard. After discarding, re-enter the change against the current server record.
 
-The server remains the source of truth. Record updates compare the cached snapshot to the current record. Operation identifiers make repeated submissions idempotent. These behaviors have automated server tests. Physical-device offline and concurrent-edit behavior remain unverified.
+The server remains the source of truth. How changes from several devices are combined is described in [OFFLINE_AND_SYNC.md](OFFLINE_AND_SYNC.md). Operation identifiers make repeated submissions idempotent.
 
 ## Data recovery
 
@@ -22,6 +22,6 @@ For a rollback, stop the application first. Keep a copy of the current database 
 
 - Account limitations are listed in [AUTHENTICATION.md](AUTHENTICATION.md). No independent cybersecurity audit has been done.
 - Android bundling and TypeScript checking do not establish APK installation, notification delivery or device synchronization.
-- The iPhone PWA has an offline fallback, without offline editing. Native device testing remains outstanding.
+- The website accepts new records and changes offline. Native device and iPhone Home Screen testing remains outstanding.
 - Hosted scheduling, server push, AI and gamification remain unfinished.
 - The schema upgrade is additive and tested on SQLite and PostgreSQL 17. Neon and simultaneous writes under load remain unverified.

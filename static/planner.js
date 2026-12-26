@@ -26,7 +26,7 @@ async function api(path, data, background) {
 function element(tag,text) { const node=document.createElement(tag); node.textContent=text; return node; }
 function line(parent,label,actions=[]) {
   const row=element('div',''); row.className='line'; row.append(element('span',label));
-  for (const [name,fn] of actions) {const b=element('button',name);b.type='button';b.className='chip';b.onclick=async()=>{try{await fn();await refresh();}catch(e){statusLine.textContent=e.message;}};row.append(b);}
+  for (const [name,fn] of actions) {const b=element('button',name);b.type='button';b.className='chip';b.onclick=async()=>{try{await fn();await refresh();}catch(e){statusLine.textContent=connectionText(e);}};row.append(b);}
   parent.append(row);
 }
 async function refresh(background){
@@ -56,10 +56,10 @@ for(const [id,kind] of [['water-form','water'],['series-form','series'],['remind
       } else await api('planner/'+kind,kind==='water'?{...values,day:localDay()}:values);
       statusLine.textContent='Saved.';await refresh();
     }
-    catch(e){statusLine.textContent=e.message;}
+    catch(e){statusLine.textContent=connectionText(e);}
   });
 }
 document.querySelector('#reminders-form [name=zone]').value=Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-refresh().catch(e=>statusLine.textContent=e.message);
-setInterval(()=>refresh(true).catch(e=>statusLine.textContent=e.message),60000);
+refresh().catch(e=>statusLine.textContent=connectionText(e));
+setInterval(()=>refresh(true).catch(e=>statusLine.textContent=connectionText(e)),60000);
 
