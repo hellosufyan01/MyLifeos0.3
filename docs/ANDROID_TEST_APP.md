@@ -25,4 +25,4 @@ It does not cover a physical phone, battery-saving modes of phone makers, or rem
 
 ## Publish a new test version
 
-Push a tag such as `android-test-2`. The workflow builds and checks the app again, and publishes the file only if everything passes. Publishing is the owner's decision.
+Add the label `publish-android-test` to the pull request, after its **android** check has passed. The file from that run is published unchanged. Publishing is the owner's decision.

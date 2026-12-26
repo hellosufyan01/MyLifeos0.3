@@ -1,0 +1,35 @@
+name: android release
+
+# Publishes the app file from the newest android run that passed on this pull request's branch.
+# It starts only with the label "publish-android-test". Add it only when the owner has approved.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    if: github.event.label.name == 'publish-android-test' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.head_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: passed
+        run: |
+          gh run list --workflow android.yml --branch "$BRANCH" --status success --limit 1 --json databaseId,headSha,number \
+            --jq '.[0] | "run=\(.databaseId)\nsha=\(.headSha)\nname=android-test-\(.number)"' | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: MyLifeOS-test.apk
+          run-id: ${{ steps.passed.outputs.run }}
+          github-token: ${{ github.token }}
+      - run: |
+          sha256sum MyLifeOS-test.apk
+          gh release create "${{ steps.passed.outputs.name }}" MyLifeOS-test.apk --target "${{ steps.passed.outputs.sha }}" \
+            --prerelease --title "MyLife Test for Android" --notes-file docs/ANDROID_RELEASE_NOTES.md
