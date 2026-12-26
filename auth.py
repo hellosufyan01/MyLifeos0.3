@@ -148,6 +148,7 @@ def configure(app):
     app.config.update(
         SECURE_COOKIES=env.get("MYLIFE_ENV") == "production" or env.get("MYLIFE_SECURE_COOKIES") == "1",
         ALLOW_REGISTRATION=env.get("MYLIFE_ALLOW_REGISTRATION", "1") != "0",
+        MAX_ACCOUNTS=int(env.get("MYLIFE_MAX_ACCOUNTS", "0")),
         SESSION_IDLE=timedelta(minutes=int(env.get("MYLIFE_SESSION_IDLE_MINUTES", "10080"))),
         SESSION_LIFETIME=timedelta(days=int(env.get("MYLIFE_SESSION_DAYS", "30"))),
         SESSION_ROTATE=timedelta(hours=24),
@@ -283,7 +284,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Content-Security-Policy",
-                                    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'")
+                                    "script-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
+                                    "object-src 'none'; form-action 'self'")
         if secure():
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if request.endpoint not in OPEN_ENDPOINTS:
@@ -364,6 +366,10 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         """Return (user_id, error message, status)."""
         if not app.config["ALLOW_REGISTRATION"]:
             return None, "Registration is turned off on this server.", 403
+        if app.config["MAX_ACCOUNTS"]:
+            with db.engine.connect() as connection:
+                if connection.execute(select(func.count()).select_from(users)).scalar() >= app.config["MAX_ACCOUNTS"]:
+                    return None, "This server is not accepting more accounts.", 403
         if throttled(("register-ip", client_address(), 10, hour)):
             return None, "Too many attempts. Try again later.", 429
         try:

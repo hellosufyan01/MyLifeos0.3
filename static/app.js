@@ -210,3 +210,23 @@ document.addEventListener('change', event => {
   bar.hidden = !count;
   bar.querySelector('output').textContent = count + ' selected';
 });
+// Buttons name their action, because the pages allow no script inside the HTML.
+const ACTIONS = {
+  add: () => document.querySelector('#add-menu').showModal(),
+  menu: () => toggleMenu(),
+  close: button => button.closest('dialog').close(),
+  new: button => openForm(button.dataset.key),
+  edit: button => editRecord(button.dataset.key, button.dataset.id),
+  'habit-history': button => historyView(Number(button.dataset.id)),
+  'goal-history': button => goalHistory(Number(button.dataset.id)),
+  earlier: () => changeMonth(-1),
+  later: () => changeMonth(1)
+};
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-do]');
+  if (button) ACTIONS[button.dataset.do](button);
+});
+document.addEventListener('DOMContentLoaded', () => {
+  const wanted = document.querySelector('#open-form');
+  if (wanted) openForm(wanted.dataset.key);
+});

@@ -33,7 +33,7 @@ if database_url.startswith("postgres://"):
 elif database_url.startswith("postgresql://"):
     database_url = "postgresql+psycopg://" + database_url[len("postgresql://"):]
 app.config.update(SQLALCHEMY_DATABASE_URI=database_url,
-                  SQLALCHEMY_TRACK_MODIFICATIONS=False, MAX_CONTENT_LENGTH=16 * 1024 * 1024)
+                  SQLALCHEMY_TRACK_MODIFICATIONS=False, TRUSTED_PROXIES=int(os.environ.get("MYLIFE_TRUSTED_PROXIES", "0")), MAX_CONTENT_LENGTH=16 * 1024 * 1024)
 # Error logs name the failing statement but never the values in it.
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"hide_parameters": True}
 if database_url.startswith("postgresql"):
@@ -41,7 +41,8 @@ if database_url.startswith("postgresql"):
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] |= {"pool_pre_ping": True, "connect_args": {"prepare_threshold": None}}
 trusted_proxies = int(os.environ.get("MYLIFE_TRUSTED_PROXIES", "0"))
 if trusted_proxies:
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=trusted_proxies, x_host=trusted_proxies)
+    # The address list grows with every proxy. The nearest proxy sets the other two.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=1, x_host=1)
 # Clients build their forms from the record types, so fields keep their order.
 app.json.sort_keys = False
 db = SQLAlchemy(app)
@@ -1023,6 +1024,8 @@ def restore():
         upload.save(target)
         try:
             data, preferences = transfer.read_backup(db, target, SPECS)
+            if app.extensions["account_size"].too_large(data):
+                return jsonify(error="This backup is larger than an account on this server may be."), 400
             # Keep a copy of this account's records before replacing them.
             folder = backup_folder()
             folder.mkdir(exist_ok=True)
@@ -1033,6 +1036,7 @@ def restore():
                 old.unlink(missing_ok=True)
             db.session.remove()
             transfer.replace_records(db, user_id, data, preferences)
+            app.extensions["account_size"].forget(user_id)
         except OSError:
             app.logger.exception("A restore could not write its files.")
             return jsonify(error="The server could not save a safety copy. Your records were not changed."), 500

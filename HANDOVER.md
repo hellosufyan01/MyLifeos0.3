@@ -55,6 +55,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
 | Hosted trial branch | 20 email and service-check tests on SQLite and PostgreSQL 16 passed, including backup and restore. Deployed by the owner as a trial |
+| All branches, after an independent review of the sign-in work | Findings fixed on PR 4, PR 12 and PR 14. No critical or high finding. The review was done by an AI, not by a person, and its detail is kept outside this repository |
 | Email branch | **180 backend** tests on SQLite (1 skipped, needs PostgreSQL), 24 mobile tests, all browser checks, the demo path, and a confirmation email delivered over an encrypted connection to a local mail server passed. The service check passed on PostgreSQL 16. Not run with real Neon or Gmail |
 | Leftovers branch | **164 backend**, 23 mobile and 8 two-device tests, all browser checks and the demo path passed |
 | Phase 10 branch, SQLite | **158 passed**, all browser checks and the demo path passed |
@@ -104,7 +105,7 @@ sh launch.sh --demo
 
 ## Next steps
 
-2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
+2. The owner decides on merging PR 4 to PR 12 and PR 14, in order. A person with security experience should still review the app before a public launch with real data. Close PR 2 only after PR 4 is merged.
 3. Finish the hosted trial checklist with the owner: offline use, and records kept after it sleeps.
 4. Phase 4: the owner runs the service check again, which now also tests backup and restore on Neon.
 6. Phase 6 remainder: test with a screen reader.

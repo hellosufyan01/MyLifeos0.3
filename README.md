@@ -51,6 +51,8 @@ Every page and API now needs an account, and each account sees only its own reco
 
 The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
 
+**Phone on the same network:** `Start_MyLife_OS_Phone.bat` serves the app without encryption. Use it only on your own home Wi-Fi, never on college, office or public Wi-Fi, where others could read your password.
+
 ## College demo
 
 **Windows:** double-click `Start_MyLife_OS_Demo.bat`. **macOS and Linux:** run `sh launch.sh --demo`.

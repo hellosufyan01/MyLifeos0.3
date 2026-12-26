@@ -15,5 +15,7 @@ services:
         value: "1"
       - key: MYLIFE_WORKERS
         value: "1"  # The free plan has 512 MB of memory.
+      - key: MYLIFE_MAX_ACCOUNTS
+        value: "20"
       - key: MYLIFE_ALLOW_REGISTRATION
         value: "1"  # Turn off as soon as your trial account exists.

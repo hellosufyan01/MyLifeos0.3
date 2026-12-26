@@ -17,7 +17,9 @@ A copy of the app on the internet, with **made-up records only**. It proves that
 2. Open [this Render link](https://render.com/deploy?repo=https://github.com/hellosufyan01/MyLifeos0.3/tree/hosted-trial) and sign in.
 3. Paste the Neon connection string into the `DATABASE_URL` box on Render's own page, and nowhere else.
 4. Start the deploy, then open the address Render shows.
-5. Create your trial account. Then set `MYLIFE_ALLOW_REGISTRATION` to `0` under Environment, so nobody else can register. If that setting is missing, the service was not made from `render.yaml`: delete it and start again from the link.
+5. Create your trial account. Then set `MYLIFE_ALLOW_REGISTRATION` to `0` under Environment, so nobody else can register. `MYLIFE_MAX_ACCOUNTS` stops registration at 20 accounts by itself. If that setting is missing, the service was not made from `render.yaml`: delete it and start again from the link.
+
+To update the trial later, press **Manual Deploy** and choose the latest commit.
 
 ## Check it
 
@@ -26,7 +28,7 @@ A copy of the app on the internet, with **made-up records only**. It proves that
 - [ ] Install it from the phone's browser menu
 - [ ] Turn off the connection, add a record, reconnect
 - [ ] Leave it for 20 minutes, then open it again: the records are still there
-- [ ] In the log, sign-in attempts from two networks are limited separately. If not, change `MYLIFE_TRUSTED_PROXIES`
+- [ ] Open the site from a phone on mobile data, then look in the Render log for "Proxy check". If the number of proxies is not the value of `MYLIFE_TRUSTED_PROXIES`, change the setting to it. With a wrong value, visitors share one sign-in limit, or can avoid it
 
 ## Stop it
 

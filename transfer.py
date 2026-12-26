@@ -199,8 +199,10 @@ def read_backup(db, path, specs):
             key, value = record[0], record[1]
             if key not in PREFERENCE_KEYS or not isinstance(value, str) or len(value) > 2000:
                 continue
-            if key == "dashboard_widgets" and not isinstance(json.loads(value), list):
-                raise ValueError("bad widgets")
+            if key == "dashboard_widgets":
+                widgets = json.loads(value)
+                if not isinstance(widgets, list) or not all(isinstance(name, str) for name in widgets):
+                    raise ValueError("bad widgets")
             preferences.append(dict(key=key, value=value))
     return data, preferences
 
