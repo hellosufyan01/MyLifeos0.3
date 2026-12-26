@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** email confirmation is built (PR 12). The owner's Windows blocked `Check_My_Services.bat` (Smart App Control), so they run `sh launch.sh --check` in GitHub Codespaces with their own Neon and Gmail secrets, which must never be asked for in chat; see Blockers and Next steps. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** the owner chooses whether to start the hosted trial in `docs/HOSTED_TRIAL.md`. On 26 December 2026 the owner reported that the service check passed with their real Neon and Gmail accounts, on their own laptop; no one else has seen its output. Backup and restore were added to that check afterwards and have not run on Neon. Never ask for the secrets in chat. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
 
 ## Repository state
 
@@ -16,6 +16,7 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 | Phase 10 branch | `feature/beta-readiness`, built on the Phase 8 branch |
 | Leftovers branch | `feature/leftovers`, built on the Phase 10 branch |
 | Email branch | `feature/email-verification`, built on the leftovers branch |
+| Hosted trial branch | `hosted-trial`, built on the email branch |
 | Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
 | Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
 | Latest code commit | `20900055dc1722407f88501aa511492a345d94dd`. A documentation commit follows it; run `git log -3` for the exact head |
@@ -34,6 +35,7 @@ Security detail is deliberately left out of these files because the repository i
 | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) | `feature/cloud-database` to `feature/accounts-integration` | Open for review. Merge after PR 4 |
 | [11](https://github.com/hellosufyan01/MyLifeos0.3/pull/11) | `feature/leftovers` to `feature/beta-readiness` | Open for review. Merge after PR 10 |
 | [12](https://github.com/hellosufyan01/MyLifeos0.3/pull/12) | `feature/email-verification` to `feature/leftovers` | Open for review. Merge after PR 11 |
+| [14](https://github.com/hellosufyan01/MyLifeos0.3/pull/14) | `hosted-trial` to `feature/email-verification` | Open for review. Merge after PR 12 |
 | [13](https://github.com/hellosufyan01/MyLifeos0.3/pull/13) | `fix/windows-protection` to `main` | Open. The demo starts with Smart App Control on (`py start.py --demo`). Independent of the stack, already merged into the PR 12 branch. If it reaches `main` first, PR 4 needs a small conflict resolved in `README.md` and `tests.yml` |
 | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) | `feature/beta-readiness` to `feature/offline-sync` | Open for review. Merge after PR 9 |
 | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) | `feature/offline-sync` to `feature/mobile` | Open for review. Merge after PR 8 |
@@ -52,6 +54,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
+| Hosted trial branch | 20 email and service-check tests on SQLite and PostgreSQL 16 passed, including backup and restore. Nothing has been deployed |
 | Email branch | **180 backend** tests on SQLite (1 skipped, needs PostgreSQL), 24 mobile tests, all browser checks, the demo path, and a confirmation email delivered over an encrypted connection to a local mail server passed. The service check passed on PostgreSQL 16. Not run with real Neon or Gmail |
 | Leftovers branch | **164 backend**, 23 mobile and 8 two-device tests, all browser checks and the demo path passed |
 | Phase 10 branch, SQLite | **158 passed**, all browser checks and the demo path passed |
@@ -97,13 +100,13 @@ sh launch.sh --demo
 ## Blockers
 
 1. Owner review of PR 4 to PR 11, in order.
-2. No physical Android or iPhone, or host, has been available for testing. The owner has a Neon and a Gmail account; their secrets stay with the owner, so neither has been tested.
+2. No physical Android or iPhone, or host, has been available for testing. Neon and Gmail were tested only by the owner, through the service check.
 
 ## Next steps
 
 2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
-3. When the owner reports that the service check passes (its first run on 26 December failed at the email step; the cause was hidden by a vague message, since fixed), plan a hosted trial with made-up data. It needs their approval of a host.
-4. Phase 4: try backup and restore from `docs/CLOUD_AND_RECOVERY.md` on a Neon trial branch.
+3. With the owner's approval, start the hosted trial with made-up records and go through its checklist.
+4. Phase 4: the owner runs the service check again, which now also tests backup and restore on Neon.
 6. Phase 6 remainder: test with a screen reader.
 7. Phase 7 remainder: try the app on a real Android phone.
 8. Phase 8 remainder: try offline use on a real phone.

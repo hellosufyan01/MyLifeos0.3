@@ -201,7 +201,15 @@ class CheckServicesTests(MailTestCase):
             self.assertEqual(check_services.main(), 0)
         database.assert_called_once_with(self.NEON.replace("-pooler", ""))
         self.assertEqual(len(FakeServer.sent), 1)
+        self.assertIn("Database: OK   Email: OK", str(shown.mock_calls))
         self.assertNotRegex(str(shown.mock_calls), "nonsense|neon.tech|too short|a{16}")
+
+    def test_the_last_lines_say_what_failed(self):
+        with mock.patch("tools.check_services.getpass.getpass", return_value=self.NEON), \
+                mock.patch("builtins.input", return_value=""), mock.patch("builtins.print") as shown, \
+                mock.patch("tools.check_services.check_database", side_effect=check_services.CheckFailed("Refused.")):
+            self.assertEqual(check_services.main(), 1)
+        self.assertIn("Database: PROBLEM, see above   Email: not checked", str(shown.mock_calls))
 
     @unittest.skipUnless(support.os.name == "nt", "needs Windows")
     def test_ctrl_v_reads_the_clipboard_on_windows(self):

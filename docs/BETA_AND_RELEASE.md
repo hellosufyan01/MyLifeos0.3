@@ -60,6 +60,6 @@ Limits are counted by each worker process, so the real limit is higher with seve
 
 ## Known limits
 
-- Accounts work without a confirmed email address until a mail account is available.
+- Accounts work without a confirmed email address while the server has no email set up.
 - Expo SDK 54 has published warnings in its build tools and link handling that are only fixed in newer major versions. Plan an SDK upgrade before a store release.
 - Push notifications, iPhone and app store builds are untested.

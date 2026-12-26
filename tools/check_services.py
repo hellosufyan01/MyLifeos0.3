@@ -6,7 +6,7 @@ It asks for each secret without showing it. Nothing is saved or printed, and
 the only places a secret goes are the database and mail server themselves.
 
 The database check runs the real app inside a temporary schema with a made-up
-account, then removes that schema. Tables that are already there are not read
+account, restores a backup of it into a second one, then removes both. Tables that are already there are not read
 or changed.
 """
 import getpass
@@ -17,6 +17,7 @@ import smtplib
 import ssl
 import subprocess
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 
@@ -80,6 +81,21 @@ def clean_url(pasted):
     return url.replace("-pooler.", ".", 1) if "-pooler." in host else url
 
 
+def run_step(step, url, schema, folder):
+    env = {name: value for name, value in os.environ.items() if not name.startswith("MYLIFE_")}
+    env |= dict(DATABASE_URL=url, MYLIFE_CHECK_SCHEMA=schema, MYLIFE_CHECK_FOLDER=folder)
+    try:
+        result = subprocess.run([sys.executable, "-B", __file__, step], cwd=ROOT, timeout=300, env=env,
+                                capture_output=True, text=True)
+    except subprocess.TimeoutExpired:
+        raise CheckFailed("The app did not finish its trial within five minutes.") from None
+    if result.returncode:
+        # Only the kind of error: the full text could name the server.
+        last = (result.stderr.strip().splitlines() or ["unknown"])[-1].split(":")[0]
+        part = "trial" if step == "--trial" else "backup and restore"
+        raise CheckFailed(f"The app could connect but its {part} failed ({last}).")
+
+
 def check_database(url):
     schema = "mylife_check_" + secrets.token_hex(6)
     try:
@@ -93,32 +109,30 @@ def check_database(url):
         used = connection.execute("SELECT count(*) FROM information_schema.tables "
                                   "WHERE table_schema = 'public'").fetchone()[0]
         try:
-            connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+            for name in (schema, schema + "_restored"):
+                connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(name)))
         except psycopg.Error:
             raise CheckFailed("This database user is not allowed to create tables.") from None
         try:
-            env = {name: value for name, value in os.environ.items() if not name.startswith("MYLIFE_")}
-            result = subprocess.run([sys.executable, "-B", __file__, "--trial"], cwd=ROOT, timeout=300,
-                                    env=dict(env, DATABASE_URL=url, MYLIFE_CHECK_SCHEMA=schema), capture_output=True, text=True)
-        except subprocess.TimeoutExpired:
-            raise CheckFailed("The app did not finish its trial within five minutes.") from None
+            with tempfile.TemporaryDirectory() as folder:
+                for step, name in (("--trial", schema), ("--restore", schema + "_restored")):
+                    run_step(step, url, name, folder)
         finally:
-            connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
-    if result.returncode:
-        # Only the kind of error: the full text could name the server.
-        last = (result.stderr.strip().splitlines() or ["unknown"])[-1].split(":")[0]
-        raise CheckFailed(f"The app could connect but its trial failed ({last}).")
+            for name in (schema, schema + "_restored"):
+                connection.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(name)))
     return version, used
 
 
-def trial():
-    """Runs in its own process. Every connection is confined to the temporary schema."""
+def confined_app():
+    """Load the app with every PostgreSQL connection confined to the temporary schema."""
     from sqlalchemy import event
     from sqlalchemy.engine import Engine
     schema = os.environ["MYLIFE_CHECK_SCHEMA"]
 
     @event.listens_for(Engine, "connect")
     def confine(connection, _):
+        if not isinstance(connection, psycopg.Connection):
+            return  # The backup is a local SQLite file.
         # Outside a transaction, so a later rollback cannot undo it.
         connection.autocommit = True
         connection.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
@@ -127,8 +141,14 @@ def trial():
         connection.autocommit = False
 
     # The app creates its tables when it is imported, so this comes last.
-    from app import app
-    client = app.test_client()
+    import app
+    return app
+
+
+def trial():
+    """First step, in its own process: use the app, then back it up."""
+    project = confined_app()
+    client = project.app.test_client()
     password = secrets.token_urlsafe(16)
     made = client.post("/api/v1/auth/register", json={"email": "trial@example.test", "password": password})
     assert made.status_code == 200, "register"
@@ -139,6 +159,17 @@ def trial():
     found = client.get("/api/v1/tasks", headers=headers).json
     assert [row["title"] for row in found] == ["Trial task"], "read"
     assert client.get("/health/ready").status_code == 200, "ready"
+    with project.app.app_context():
+        project.database_copy.write_backup(project.db.engine, project.db.metadata, os.environ["MYLIFE_CHECK_FOLDER"])
+
+
+def restore():
+    """Second step: load that backup into the other, empty schema. Every value is compared."""
+    project = confined_app()
+    [backup] = Path(os.environ["MYLIFE_CHECK_FOLDER"]).glob("server-*.db")
+    with project.app.app_context():
+        counts = project.database_copy.read_file(backup, project.db.engine, project.db.metadata)
+    assert (counts["users"], counts["tasks"]) == (1, 1), "restore"
 
 
 def check_mail(address, password, host=GMAIL, ports=(587, 465)):
@@ -178,7 +209,8 @@ def check_database_and_report(pasted):
     url = clean_url(pasted)
     print("Checking the database. This can take a minute...", flush=True)
     version, used = check_database(url)
-    print(f"  Database OK. PostgreSQL {version}, and the app ran on it. The trial data was removed.")
+    print(f"  Database OK. PostgreSQL {version}, and the app, a backup and a restore worked on it. "
+          "The trial data was removed.")
     if used:
         print(f"  Note: this database already holds {used} tables. They were not touched.")
 
@@ -189,21 +221,20 @@ def check_mail_and_report(address):
 
 
 def attempt(name, question, check):
-    """Ask, then check. A bad paste is asked for again. Returns False if it failed."""
+    """Ask, then check. A bad paste is asked for again. Returns the result to show at the end."""
     for tries_left in (2, 1, 0):
         answer = question()
         if not visible(answer) and "\x16" not in answer:
-            print("  Skipped.")
-            return True
+            return "not checked"
         try:
             check(answer)
-            return True
+            return "OK"
         except BadPaste as exc:
             print(f"  {name} problem:", exc, "Try again." if tries_left else "")
         except CheckFailed as exc:
             print(f"  {name} problem:", exc)
-            return False
-    return False
+            break
+    return "PROBLEM, see above"
 
 
 def main():
@@ -213,13 +244,15 @@ def main():
                        check_database_and_report)
     mail = attempt("Email", lambda: input("\nGmail address that sends the app's emails (Enter to skip): "),
                    check_mail_and_report)
-    failed = not (database and mail)
-    print("\nFinished. You can tell Claude the result, but never send the secrets themselves.")
-    return 1 if failed else 0
+    print(f"\nRESULT   Database: {database}   Email: {mail}")
+    print("You can share the RESULT line. Never share the secrets themselves.")
+    return 1 if "PROBLEM, see above" in (database, mail) else 0
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--trial"]:
         trial()
+    elif sys.argv[1:] == ["--restore"]:
+        restore()
     else:
         raise SystemExit(main())
