@@ -112,6 +112,9 @@ jobs:
       - run: python -B tests/browser_check.py
         env:
           AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
+      - run: python -B tests/email_browser_check.py
+        env:
+          AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
       - run: python -B tests/offline_check.py
         env:
           AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js

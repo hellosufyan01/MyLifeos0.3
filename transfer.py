@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Boolean, Column, DateTime, Integer, MetaData, Numeric, String, Table, create_engine, delete, insert, select
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 ROW_LIMIT = 100_000
 READ_SECONDS = 10
 PREFERENCE_KEYS = ("name", "dashboard_widgets")

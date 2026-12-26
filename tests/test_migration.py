@@ -22,7 +22,7 @@ from support import project
 
 from ownership import Owned
 
-NEW_TABLES = {"users", "auth_sessions", "password_resets", "auth_attempts", "legacy_claim",
+NEW_TABLES = {"users", "auth_sessions", "password_resets", "email_confirmations", "auth_attempts", "legacy_claim",
               "routine_templates", "user_preference", "user_operation", "user_revision"}
 
 
@@ -132,7 +132,7 @@ class MigrationTests(unittest.TestCase):
         for name, rows in before.items():
             if name != "schema_version":
                 self.assertEqual(after[name], rows, name)
-        self.assertEqual(after["schema_version"], [(1, 6)])
+        self.assertEqual(after["schema_version"], [(1, 7)])
         engine = create_engine(self.url)
         try:
             inspector = inspect(engine)
@@ -191,7 +191,7 @@ class MigrationTests(unittest.TestCase):
         engine = create_engine(self.url)
         try:
             with engine.connect() as connection:
-                self.assertEqual(connection.execute(text("SELECT version FROM schema_version")).scalar(), 6)
+                self.assertEqual(connection.execute(text("SELECT version FROM schema_version")).scalar(), 7)
         finally:
             engine.dispose()
 

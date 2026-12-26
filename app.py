@@ -213,7 +213,7 @@ def backup_before_migration():
     with closing(sqlite3.connect(source_path)) as source:
         has_version = source.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_version'").fetchone()
         version = source.execute("SELECT version FROM schema_version WHERE id=1").fetchone() if has_version else None
-        if version and version[0] >= 6:
+        if version and version[0] >= 7:
             return
         folder = source_path.parent / "backups"
         folder.mkdir(exist_ok=True)
@@ -237,6 +237,12 @@ def add_owner_columns():
         for name in sorted(missing):
             connection.execute(db.text(f'ALTER TABLE "{name}" ADD COLUMN user_id INTEGER REFERENCES users (id)'))
             connection.execute(db.text(f'CREATE INDEX IF NOT EXISTS "ix_{name}_user_id" ON "{name}" (user_id)'))
+
+def add_confirmation_column():
+    # Accounts that already exist are treated as confirmed.
+    if "awaiting_email" not in {c["name"] for c in db.inspect(db.engine).get_columns("users")}:
+        with db.engine.begin() as connection:
+            connection.execute(db.text("ALTER TABLE users ADD COLUMN awaiting_email BOOLEAN DEFAULT FALSE NOT NULL"))
 
 def migrate():
     if db.engine.dialect.name == "postgresql":
@@ -266,8 +272,9 @@ def upgrade_schema():
     # Initial schema is created without replacing existing tables.
     db.create_all()
     add_owner_columns()
+    add_confirmation_column()
     if not db.session.get(SchemaVersion, 1):
-        db.session.add(SchemaVersion(id=1, version=6))
+        db.session.add(SchemaVersion(id=1, version=7))
         db.session.commit()
     elif db.session.get(SchemaVersion, 1).version == 1:
         # create_all has added the new goal progress table without changing existing rows.
@@ -302,6 +309,10 @@ def upgrade_schema():
     if version.version == 5:
         # The owner columns were added above.
         version.version = 6
+        db.session.commit()
+    if version.version == 6:
+        # The email confirmation column was added above.
+        version.version = 7
         db.session.commit()
     if not db.session.get(ChangeVersion, 1):
         db.session.add(ChangeVersion(id=1, version=0))

@@ -3,7 +3,7 @@ import { Alert, Button, ScrollView, Text, TextInput } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { clearReminders } from '../lib/notifications';
 import { setting } from '../lib/offline';
-import { account, changePassword, deleteAccount, queued, serverAddress, signIn, signOut } from '../lib/api';
+import { account, awaitingEmail, changePassword, deleteAccount, queued, resendConfirmation, serverAddress, signIn, signOut } from '../lib/api';
 
 const ink={color:'#fff',marginVertical:6};
 const input={color:'#fff',borderWidth:1,borderColor:'#555878',padding:10,borderRadius:8};
@@ -15,9 +15,16 @@ export default function AccountScreen() {
   const [password,setPassword]=useState('');
   const [next,setNext]=useState('');
   const [message,setMessage]=useState('');
+  const [waiting,setWaiting]=useState(false);
   const [busy,setBusy]=useState(false);
   useFocusEffect(useCallback(()=>{void serverAddress().then(value=>{setServer(value);setAddress(value);});},[]));
-  const load=useCallback(async()=>{if(server) setCurrent(await account(server));},[server]);
+  const load=useCallback(async()=>{
+    if(!server) return;
+    const signedIn=await account(server);
+    setCurrent(signedIn);
+    // Offline: leave the reminder out rather than guess.
+    setWaiting(!!signedIn && await awaitingEmail(server).catch(()=>false));
+  },[server]);
   useFocusEffect(useCallback(()=>{void load();},[load]));
   async function run(action:()=>Promise<void>,done:string) {
     setBusy(true);
@@ -55,6 +62,13 @@ export default function AccountScreen() {
     <Text style={ink} accessibilityLiveRegion="polite">{message}</Text>
     {current?<>
       <Text style={ink}>Signed in as {current}</Text>
+      {waiting&&<>
+        <Text style={ink}>Confirm your email to start using the app. Open the link we sent to {current}, then come back here. If you cannot find it, look in your spam folder.</Text>
+        <Button disabled={busy} title="I have confirmed" onPress={()=>void run(async()=>{
+          if(await awaitingEmail(server)) throw Error('Your email is not confirmed yet.');
+        },'Your email is confirmed.')}/>
+        <Button disabled={busy} title="Send the link again" onPress={()=>void run(()=>resendConfirmation(server),'A new link is on its way.')}/>
+      </>}
       <Button disabled={busy} title="Sign out" onPress={()=>Alert.alert('Sign out?',
         'Cached records and changes that have not synchronized are removed from this device.',[
         {text:'Cancel',style:'cancel'},
