@@ -24,9 +24,11 @@ async function writeToken(server:string,token:string) {
   else await SecureStore.deleteItemAsync(tokenKey(server));
 }
 
-async function call(server:string,path:string,body:object|undefined,token:string) {
+// A free server can sleep and then needs up to a minute for its first answer.
+const WAKE=70000;
+async function call(server:string,path:string,body:object|undefined,token:string,wait=10000) {
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),10000);
+  const timer=setTimeout(()=>controller.abort(),wait);
   try {
     const headers:Record<string,string>={};
     if(body!==undefined) headers['Content-Type']='application/json';
@@ -38,6 +40,9 @@ async function call(server:string,path:string,body:object|undefined,token:string
     if(!response.ok) throw Object.assign(Error(result.error || 'Request failed'),
       {status:response.status,current:result.current,fields:result.fields,confirmEmail:result.confirm_email===true});
     return result;
+  } catch(error) {
+    if(controller.signal.aborted) throw Error('The server did not answer in time. Try again in a minute.');
+    throw error;
   } finally {clearTimeout(timer);}
 }
 let renewing:Promise<void>|undefined;
@@ -85,7 +90,7 @@ export async function queued(server:string) {
 }
 export async function signIn(server:string,email:string,password:string,register=false,discard=false) {
   const key=clean(server);
-  const result=await call(key,register?'auth/register':'auth/login',{email,password},'');
+  const result=await call(key,register?'auth/register':'auth/login',{email,password},'',WAKE);
   await syncFinished(key);
   const previous=await setting('account:'+key);
   await setting('session:'+key,String(Date.now()));

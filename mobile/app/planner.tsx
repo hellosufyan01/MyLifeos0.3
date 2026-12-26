@@ -75,7 +75,7 @@ export default function PlannerScreen() {
       if(count) setMessage(count+' changes pending synchronization.');
     } catch(e){setMessage(String(e));}
   }
-  return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:8}}>
     <Text style={{...ink,fontSize:26}}>Planner</Text><Text style={ink}>{message}</Text>
     <Button title="Refresh and synchronize" onPress={()=>void refresh()}/>
     <PendingChanges server={server} onChanged={()=>void refresh()}/>

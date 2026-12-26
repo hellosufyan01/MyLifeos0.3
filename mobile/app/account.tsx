@@ -42,8 +42,10 @@ export default function AccountScreen() {
   // Never send or discard unsynced changes without asking.
   async function submit(register:boolean) {
     const {owner,count}=await queued(server);
-    const go=(discard:boolean)=>void run(()=>signIn(server,email,password,register,discard),
-      register?'Account created.':'Signed in.');
+    const go=(discard:boolean)=>{
+      setMessage('Connecting. A server that was asleep can take a minute.');
+      void run(()=>signIn(server,email,password,register,discard),register?'Account created.':'Signed in.');
+    };
     if(!count || owner===email.trim().toLowerCase()) return go(false);
     Alert.alert(count+' unsynced changes',
       owner?'They belong to '+owner+'. Signing in as someone else removes them from this device.'
@@ -53,7 +55,7 @@ export default function AccountScreen() {
       {text:'Discard and sign in',style:'destructive' as const,onPress:()=>go(true)}
     ]);
   }
-  return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:8}}>
     <Text style={{...ink,fontSize:26}}>Account</Text>
     <Text style={ink}>Server address</Text>
     <TextInput style={input} accessibilityLabel="Server address" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false}/>

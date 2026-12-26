@@ -64,7 +64,7 @@ export default function Home() {
     await enqueue(server(),'complete',{id:task.id,expected:{title:task.title,due:task.due}});
     await refresh();
   }
-  return <ScrollView contentContainerStyle={{padding:22,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:22,gap:8}}>
     <Text style={{...textStyle,fontSize:30,fontWeight:'700'}}>MyLife OS</Text>
     <Text style={textStyle} accessibilityLiveRegion="polite">{message}</Text>
     <Text style={{...textStyle,fontSize:22}}>Tasks</Text>

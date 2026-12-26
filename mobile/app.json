@@ -6,6 +6,7 @@
     "icon":"../static/app-icon-1024.png",
     "scheme":"mylifeos",
     "plugins":["expo-router","expo-notifications","expo-secure-store"],
-    "android":{"package":"com.mylifeos.personal03","allowBackup":false}
+    "android":{"package":"com.mylifeos.personal03","allowBackup":false,
+      "blockedPermissions":["android.permission.SYSTEM_ALERT_WINDOW","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE"]}
   }
 }
