@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}{% endblock %} · MyLife OS</title><meta name="theme-color" content="#15172c"><link rel="manifest" href="{{ url_for('static',filename='manifest.webmanifest') }}"><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='details.css') }}"></head>
+<title>{% block title %}{% endblock %} · MyLife OS</title><meta name="theme-color" content="#15172c"><link rel="manifest" href="{{ url_for('static',filename='manifest.webmanifest') }}"><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='details.css') }}"><script src="{{ url_for('static',filename='theme.js') }}"></script></head>
 <body><main style="max-width:26rem;margin:0 auto;padding:1rem;width:100%;box-sizing:border-box"><h1>MyLife OS</h1><section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% block content %}{% endblock %}

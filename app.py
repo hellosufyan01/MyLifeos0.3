@@ -97,6 +97,11 @@ NAV = [("dashboard", "Dashboard", "⌂"), ("habits", "Habits", "◉"), ("tasks",
        ("fitness", "Fitness", "↗"), ("nutrition", "Nutrition", "♧"), ("study", "Study", "▤"),
        ("sleep", "Sleep", "☾"), ("mood", "Mood & Journal", "♡"), ("routine", "Daily Routine", "◷"),
        ("settings", "Settings", "⚙")]
+NAV_GROUPS = [("Today", ["dashboard", "tasks", "habits", "routine", "planner"]),
+              ("Money and goals", ["finances", "goals"]),
+              ("Health", ["fitness", "nutrition", "sleep", "mood"]),
+              ("Learning", ["study"]), ("Review", ["analytics", "reports"]), ("Account", ["settings"])]
+NAV_LABELS = {**{key: label for key, label, _ in NAV}, "planner": "Planner", "reports": "Reports"}
 # Records that can be ticked off, and records that cover a span of time.
 COMPLETABLE = ("tasks", "study", "routine")
 DURATIONS = {"sleep": ("bed", "wake"), "routine": ("start", "end")}
@@ -373,7 +378,7 @@ def duration_text(key, row):
 
 @app.context_processor
 def common():
-    shared = dict(nav=NAV, today=date.today().isoformat(), specs=SPECS,
+    shared = dict(nav_groups=NAV_GROUPS, nav_labels=NAV_LABELS, today=date.today().isoformat(), specs=SPECS,
                   display_name="", revision=0, account_email="", csrf_token="")
     if g.get("auth"):
         preference = preference_row("name")

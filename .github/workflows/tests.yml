@@ -107,7 +107,11 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt playwright
+      # Only used by the check, not shipped with the app.
+      - run: npm install --prefix "$RUNNER_TEMP/axe" axe-core@4.10.3
       - run: python -B tests/browser_check.py
+        env:
+          AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
 
   mobile:
     runs-on: ubuntu-latest

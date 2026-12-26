@@ -1,3 +1,4 @@
+const colour = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const csrfToken = document.querySelector('meta[name=csrf-token]')?.content || '';
 function csrfHeaders(extra) { return {'X-CSRF-Token': csrfToken, ...extra}; }
 function message(text) {
@@ -7,13 +8,19 @@ function message(text) {
 }
 const savedNotice = sessionStorage.getItem('notice');
 if (savedNotice) { sessionStorage.removeItem('notice'); message(savedNotice); }
+function toggleMenu(open = !document.body.classList.contains('open')) {
+  document.body.classList.toggle('open', open);
+  const button = document.querySelector('.menu-button');
+  button.setAttribute('aria-expanded', open);
+  if (open) document.querySelector('#sidebar a').focus(); else button.focus();
+}
 document.addEventListener('click', event => {
-  if (document.body.classList.contains('open') && !event.target.closest('aside, .menu')) {
-    document.body.classList.remove('open');
+  if (document.body.classList.contains('open') && !event.target.closest('aside, .menu-button')) {
+    toggleMenu(false);
   }
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') document.body.classList.remove('open');
+  if (event.key === 'Escape' && document.body.classList.contains('open')) toggleMenu(false);
 });
 document.addEventListener('submit', async event => {
   const form = event.target;
@@ -129,17 +136,17 @@ if (buckets) {
   document.querySelectorAll('.chart').forEach(canvas => {
     const data = values.map(v => v[canvas.dataset.key]);
     if (window.Chart) {
-      new Chart(canvas, {type:'bar', data:{labels:values.map(v=>v.label),datasets:[{data,backgroundColor:'#8980f5',borderRadius:5}]}, options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#aeb7ce'}},y:{beginAtZero:true,ticks:{color:'#aeb7ce'}}}}});
+      new Chart(canvas, {type:'bar', data:{labels:values.map(v=>v.label),datasets:[{data,backgroundColor:colour('--chart'),borderRadius:5}]}, options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:colour('--muted')}},y:{beginAtZero:true,ticks:{color:colour('--muted')}}}}});
       return;
     }
     const ctx = canvas.getContext('2d');
     canvas.width = 600; canvas.height = 230;
     const max = Math.max(1, ...data), step = 550 / data.length;
-    ctx.font = '12px sans-serif'; ctx.fillStyle = '#aeb7ce';
+    ctx.font = '12px sans-serif'; ctx.fillStyle = colour('--muted');
     data.forEach((v,i) => {
       const height = v/max*165, x = 25+i*step;
-      ctx.fillStyle = '#8980f5'; ctx.fillRect(x,190-height, Math.max(2,step-5),height);
-      if (data.length <= 12 || i % 5 === 0) {ctx.fillStyle='#aeb7ce';ctx.fillText(values[i].label,x,210);}
+      ctx.fillStyle = colour('--chart'); ctx.fillRect(x,190-height, Math.max(2,step-5),height);
+      if (data.length <= 12 || i % 5 === 0) {ctx.fillStyle=colour('--muted');ctx.fillText(values[i].label,x,210);}
     });
   });
 }

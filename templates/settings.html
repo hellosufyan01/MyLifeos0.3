@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% block content %}
 <section><h2>Preferences</h2><form data-ajax action="/preferences"><label>Display name<input name="name" value="{{ name.value if name else '' }}" maxlength="60"></label><button>Save preferences</button></form></section>
+<section><h2>Appearance</h2><label>Theme on this device<select id="theme-choice"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Same as this device</option></select></label></section>
 <section><h2>Dashboard widgets</h2><form data-ajax action="/dashboard-widgets">
 {% for key,label in widget_options.items() %}<label><input type="checkbox" name="widgets" value="{{ key }}" {{ 'checked' if key in widgets }}> {{ label }}</label>{% endfor %}
 <button>Save dashboard layout</button></form></section>

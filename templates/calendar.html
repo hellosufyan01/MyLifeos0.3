@@ -6,7 +6,7 @@
   <div class="line"><button id="previous" type="button">Previous</button><strong id="period"></strong><button id="next" type="button">Next</button></div>
   <label>View<select id="view"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option></select></label>
   <label>Search tasks<input id="search" placeholder="Search by title"></label>
-  <div id="calendar-grid" class="calendar-grid"></div>
+  <div id="calendar-grid" class="calendar-grid" tabindex="0" role="region" aria-label="Task calendar"></div>
 </section>
 <section><h3>Task board</h3><div id="task-board" class="grid"></div></section>
 <p id="calendar-status" role="status"></p>

@@ -10,6 +10,8 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+PAGES = ("/", "/page/tasks", "/page/habits", "/page/finances", "/page/goals", "/page/analytics", "/page/routine",
+         "/page/mood", "/page/nutrition", "/page/settings", "/planner", "/calendar", "/reports")
 with tempfile.TemporaryDirectory(dir=ROOT) as temp:
     env = dict(os.environ, MYLIFE_DATABASE=str(Path(temp) / "browser.db"), MYLIFE_PORT="15052")
     env.pop("DATABASE_URL", None)
@@ -44,7 +46,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.get_by_role("button", name="Create account").click()
             page.wait_for_url("http://127.0.0.1:15052/")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-            page.get_by_label("Toggle navigation").click()
+            page.get_by_role("button", name="Menu").click()
             page.get_by_role("link", name="Tasks", exact=True).click()
             page.get_by_role("button", name="+ Add record").click()
             page.locator("dialog[open] input[name=title]").fill("Browser test")
@@ -110,6 +112,27 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             for path in ("/reports?period=weekly", "/page/routine", "/page/tasks", "/"):
                 page.goto("http://127.0.0.1:15052"+path)
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), path
+            assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+            page.get_by_role("button", name="Switch between light and dark").click()
+            page.reload()
+            assert page.evaluate("document.documentElement.dataset.theme") == "light"
+            page.set_viewport_size({"width":390,"height":844})
+            page.locator(".tabs").get_by_role("button", name="Add").click()
+            page.locator("#add-menu").get_by_role("link", name="Expense").click(timeout=4000)
+            page.locator("dialog[open] input[name=amount]").wait_for()
+            # AXE_SCRIPT is the path of axe.min.js from the axe-core package.
+            if os.environ.get("AXE_SCRIPT"):
+                problems = []
+                for theme in ("light", "dark"):
+                    page.evaluate("theme => localStorage.setItem('theme', theme)", theme)
+                    for path in PAGES:
+                        page.goto("http://127.0.0.1:15052"+path)
+                        page.wait_for_timeout(300)
+                        page.add_script_tag(path=os.environ["AXE_SCRIPT"])
+                        found = page.evaluate("async () => (await axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations"
+                                              ".map(v => v.id + ' ' + v.nodes[0].html.slice(0, 160) + ' x' + v.nodes.length)")
+                        problems += [f"{theme} {path} {item}" for item in found]
+                assert not problems, "Accessibility problems:\n" + "\n".join(problems)
             page.goto("http://127.0.0.1:15052/page/settings")
             password = page.locator("form[action$='/auth/password']")
             password.get_by_label("Current password").fill("not the password")
