@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AppState, Button, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { request, serverAddress } from '../lib/api';
@@ -15,7 +15,7 @@ export default function CalendarScreen() {
   const [mode,setMode]=useState<'day'|'week'|'month'>('month');
   const [tasks,setTasks]=useState<Task[]>([]);
   const [message,setMessage]=useState('');
-  useEffect(()=>{void serverAddress().then(setServer);},[]);
+  useFocusEffect(useCallback(()=>{void serverAddress().then(setServer);},[]));
   const refresh=useCallback(async()=>{
     if(!server) return;
     try {

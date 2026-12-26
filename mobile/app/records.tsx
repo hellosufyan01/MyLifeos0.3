@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, AppState, Button, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { request, serverAddress } from '../lib/api';
@@ -22,7 +22,7 @@ export default function Records() {
   const [checkins,setCheckins]=useState<RecordRow[]>([]);
   const [pendingHabits,setPendingHabits]=useState<number[]>([]);
   const busy=useRef('');
-  useEffect(()=>{serverAddress().then(setServer).catch(e=>setMessage(String(e)));},[]);
+  useFocusEffect(useCallback(()=>{serverAddress().then(setServer).catch(e=>setMessage(String(e)));},[]));
   const refresh=useCallback(async()=>{
     const key=server+'|'+kind;
     if(!server || busy.current===key) return;

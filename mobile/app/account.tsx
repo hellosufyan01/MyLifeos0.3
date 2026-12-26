@@ -1,19 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Button, ScrollView, Text, TextInput } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { clearReminders } from '../lib/notifications';
+import { setting } from '../lib/offline';
 import { account, changePassword, deleteAccount, queued, serverAddress, signIn, signOut } from '../lib/api';
 
 const ink={color:'#fff',marginVertical:6};
 const input={color:'#fff',borderWidth:1,borderColor:'#555878',padding:10,borderRadius:8};
 export default function AccountScreen() {
   const [server,setServer]=useState('');
+  const [address,setAddress]=useState('');
   const [current,setCurrent]=useState('');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [next,setNext]=useState('');
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{void serverAddress().then(setServer);},[]);
+  useFocusEffect(useCallback(()=>{void serverAddress().then(value=>{setServer(value);setAddress(value);});},[]));
   const load=useCallback(async()=>{if(server) setCurrent(await account(server));},[server]);
   useFocusEffect(useCallback(()=>{void load();},[load]));
   async function run(action:()=>Promise<void>,done:string) {
@@ -21,6 +24,13 @@ export default function AccountScreen() {
     try {await action();setPassword('');setNext('');setMessage(done);}
     catch(e){setMessage(e instanceof Error?e.message:'Request failed');}
     finally {setBusy(false);await load();}
+  }
+  async function connect() {
+    const value=address.trim().replace(/\/$/,'');
+    if(!/^https?:\/\/[^/]+/.test(value)) throw Error('Enter an HTTP or HTTPS server address.');
+    // Reminders set from the old server's account must not stay behind.
+    await clearReminders();
+    await setting('server',value);setServer(value);setAddress(value);
   }
   // Never send or discard unsynced changes without asking.
   async function submit(register:boolean) {
@@ -38,7 +48,9 @@ export default function AccountScreen() {
   }
   return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
     <Text style={{...ink,fontSize:26}}>Account</Text>
-    <Text style={ink}>Server · {server}</Text>
+    <Text style={ink}>Server address</Text>
+    <TextInput style={input} accessibilityLabel="Server address" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false}/>
+    <Button disabled={busy||address===server} title="Use this server" onPress={()=>void run(connect,'Server saved.')}/>
     {server.startsWith('http://')&&<Text style={ink}>This connection is not encrypted. Use it only for local development.</Text>}
     <Text style={ink} accessibilityLiveRegion="polite">{message}</Text>
     {current?<>
