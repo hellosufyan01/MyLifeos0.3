@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** none that can be done without the owner; see Blockers and Next steps. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
 
 ## Repository state
 
@@ -14,9 +14,10 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 | Phase 7 branch | `feature/mobile`, built on the Phase 6 branch |
 | Phase 8 branch | `feature/offline-sync`, built on the Phase 7 branch |
 | Phase 10 branch | `feature/beta-readiness`, built on the Phase 8 branch |
+| Leftovers branch | `feature/leftovers`, built on the Phase 10 branch |
 | Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
 | Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
-| Latest code commit | `961850c61c7b2fb63b236e5fb72ffd380438bddc`. A documentation commit follows it; run `git log -3` for the exact head |
+| Latest code commit | `3a5fbc9563d41ed1ab90df52b45b2ec49855f159`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
 Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
@@ -30,6 +31,7 @@ Security detail is deliberately left out of these files because the repository i
 | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | **Merged** with a merge commit |
 | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) | `feature/accounts-integration` to `main` | Open for review. Contains PR 2 |
 | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) | `feature/cloud-database` to `feature/accounts-integration` | Open for review. Merge after PR 4 |
+| [11](https://github.com/hellosufyan01/MyLifeos0.3/pull/11) | `feature/leftovers` to `feature/beta-readiness` | Open for review. Merge after PR 10 |
 | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) | `feature/beta-readiness` to `feature/offline-sync` | Open for review. Merge after PR 9 |
 | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) | `feature/offline-sync` to `feature/mobile` | Open for review. Merge after PR 8 |
 | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) | `feature/mobile` to `feature/interface` | Open for review. Merge after PR 7 |
@@ -47,6 +49,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
+| Leftovers branch | **164 backend**, 23 mobile and 8 two-device tests, all browser checks and the demo path passed |
 | Phase 10 branch, SQLite | **158 passed**, all browser checks and the demo path passed |
 | Phase 10 branch, 20 simulated people, SQLite and PostgreSQL 16 | 1,200 requests each, no errors |
 | Phase 8 branch, SQLite | **148 passed**, browser and demo path passed |
@@ -89,7 +92,7 @@ sh launch.sh --demo
 
 ## Blockers
 
-1. Owner review of PR 4 and the Phase 4 pull request.
+1. Owner review of PR 4 to PR 11, in order.
 2. No physical Android or iPhone, SMTP account, Neon database or host has been available for testing.
 
 ## Next steps
@@ -97,8 +100,7 @@ sh launch.sh --demo
 2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
 3. Email verification, once a mail account is available.
 4. Phase 4: try `docs/CLOUD_AND_RECOVERY.md` on a Neon trial branch.
-5. Phase 5 remainder: automatic goal progress and smart reminders.
-6. Phase 6 remainder: dashboard ordering, loading states.
+6. Phase 6 remainder: test with a screen reader.
 7. Phase 7 remainder: try the app on a real Android phone.
 8. Phase 8 remainder: try offline use on a real phone.
 9. Phase 10: work through `docs/BETA_AND_RELEASE.md`. It needs the owner for merging, hosting, policy text and testers.

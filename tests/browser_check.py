@@ -120,6 +120,30 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.locator(".tabs").get_by_role("button", name="Add").click()
             page.locator("#add-menu").get_by_role("link", name="Expense").click(timeout=4000)
             page.locator("dialog[open] input[name=amount]").wait_for()
+            page.goto("http://127.0.0.1:15052/page/goals")
+            page.get_by_role("button", name="+ Add record").click()
+            page.locator("dialog[open] input[name=title]").fill("Goal with steps")
+            page.locator("dialog[open] textarea[name=milestones]").fill("First step\nSecond step")
+            page.locator("dialog[open]").get_by_role("button", name="Save").click()
+            page.get_by_role("button", name="First step").click()
+            page.get_by_text("1 of 2 milestones done. Progress is now 50%.").wait_for()
+            page.goto("http://127.0.0.1:15052/page/settings")
+            for _ in range(2):
+                page.get_by_role("button", name="Move Priorities up").click()
+            page.get_by_role("button", name="Save dashboard layout").click()
+            page.wait_for_function("document.querySelectorAll('#widget-order input')[1].value === 'priorities'"
+                                   " && performance.getEntriesByType('navigation')[0].type === 'reload'")
+            page.goto("http://127.0.0.1:15052/")
+            assert page.locator(".grid h3").first.inner_text() == "Priorities"
+            # Two quick presses save one record.
+            page.route("**/api/v1/records/expenses", lambda route: (time.sleep(.5), route.continue_()))
+            page.locator("form.quick [name=title]").fill("Pressed twice")
+            page.locator("form.quick [name=amount]").fill("5")
+            page.evaluate("() => { const b = document.querySelector('form.quick button'); b.click(); b.click(); }")
+            page.get_by_text("Pressed twice").first.wait_for()
+            page.unroute("**/api/v1/records/expenses")
+            saved = page.request.get("http://127.0.0.1:15052/api/v1/records/expenses").json()
+            assert [row["title"] for row in saved].count("Pressed twice") == 1
             # AXE_SCRIPT is the path of axe.min.js from the axe-core package.
             if os.environ.get("AXE_SCRIPT"):
                 problems = []

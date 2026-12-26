@@ -1,7 +1,7 @@
 // Works out when a phone should notify, from the reminders the server sent.
 // Kept free of phone APIs so it can be tested.
 export type Reminder = {id:number; title:string; category:string; repeat:string; interval:number; active_start:string;
-  active_end:string; water_target:number; next_at:string; local_when:string; enabled:boolean};
+  active_end:string; water_target:number; next_at:string; local_when:string; enabled:boolean; done_today?:boolean};
 export type Preferences = {on:boolean; hideTitles:boolean; quiet:boolean; quietStart:string; quietEnd:string; muted:string[]};
 export type Alarm = {key:string; title:string; at:number};
 export const defaults:Preferences={on:false,hideTitles:false,quiet:true,quietStart:'22:00',quietEnd:'07:00',muted:[]};
@@ -30,7 +30,7 @@ export function alarms(reminders:Reminder[],prefs:Preferences,now:number,waterTo
     // The gap between them holds until a clock change, and each sync renews it.
     const gap=Date.parse(reminder.local_when+'Z')-Math.floor(at/MINUTE)*MINUTE;
     const from=minutes(reminder.active_start), until=minutes(reminder.active_end);
-    const waterDone=reminder.category==='Water' && waterToday>=reminder.water_target;
+    const doneToday=reminder.done_today || reminder.category==='Water' && waterToday>=reminder.water_target;
     const today=Math.floor((now+gap)/DAY);
     // Enough steps for one-minute intervals; the limit below is reached long before.
     for(let count=0,step=0;count<LIMIT && step<DAYS*1440 && at<=end;step++) {
@@ -39,7 +39,7 @@ export function alarms(reminders:Reminder[],prefs:Preferences,now:number,waterTo
         if(minute<from) at=day+from*MINUTE-gap;
         else if(minute>until) {at=day+DAY+from*MINUTE-gap;continue;}
       }
-      const satisfied=waterDone && Math.floor((at+gap)/DAY)===today;
+      const satisfied=doneToday && Math.floor((at+gap)/DAY)===today;
       if(at>now && !satisfied && !inQuietHours(minuteOfDay(at),prefs)) {
         found.push({key:'reminder:'+reminder.id+':'+at,title:reminder.title,at});
         count++;

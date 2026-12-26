@@ -1,9 +1,11 @@
 """Routine templates, quick entry, bulk actions, reports and suggestions."""
 import io
+import json
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import support
+from ownership import acting_as
 from support import project
 
 TODAY = date.today()
@@ -165,6 +167,92 @@ class AutomationTests(unittest.TestCase):
         page = self.client.get("/page/finances").get_data(as_text=True)
         self.assertIn('<option value="Chai &lt;b&gt;">', page)
         self.assertIn('list="known-expenses-category"', page)
+
+    # ---- goal progress -------------------------------------------------
+    def goal(self, **values):
+        ident = self.add("goals", title="Learn guitar", **values)
+        return next(g for g in self.records("goals") if g["id"] == ident)
+
+    def tick_milestone(self, goal, number, client=None, status=200):
+        response = (client or self.client).post(f"/goals/{goal['id']}/milestones", data={"number": number})
+        self.assertEqual(response.status_code, status, response.data)
+        return next(g for g in self.records("goals") if g["id"] == goal["id"])
+
+    def test_progress_follows_ticked_milestones(self):
+        goal = self.goal(progress="10", milestones="Buy strings\r\n\r\nFirst chord\nFirst song")
+        self.assertEqual(goal["progress"], 10)
+        goal = self.tick_milestone(goal, 1)
+        self.assertEqual((goal["progress"], goal["milestones"]), (33, "[ ] Buy strings\n[x] First chord\n[ ] First song"))
+        for number in (0, 2):
+            goal = self.tick_milestone(goal, number)
+        self.assertEqual(goal["progress"], 100)
+        self.assertEqual(self.tick_milestone(goal, 0)["progress"], 67)
+        history = [item["progress"] for item in self.client.get(f"/goal-history/{goal['id']}").json]
+        self.assertEqual(sorted(history), [10, 33, 67, 67, 100])
+
+    def test_editing_a_goal_keeps_progress_in_step(self):
+        goal = self.goal(milestones="[x] One\n[ ] Two", progress="90")
+        self.assertEqual(goal["progress"], 50)
+        self.client.post(f"/record/goals/{goal['id']}", data={"title": "Learn guitar", "progress": "5", "milestones": "[x] One"})
+        self.assertEqual(self.records("goals")[0]["progress"], 100)
+        self.client.post(f"/record/goals/{goal['id']}", data={"title": "Learn guitar", "progress": "5", "milestones": "One"})
+        self.assertEqual(self.records("goals")[0]["progress"], 5)
+        self.assertIn("tick one to count progress", self.client.get("/page/goals").get_data(as_text=True))
+
+    def test_milestones_are_private_and_checked(self):
+        goal = self.goal(milestones="One")
+        self.assertEqual(self.other.post(f"/goals/{goal['id']}/milestones", data={"number": 0}).status_code, 404)
+        for number in ("1", "-1", "x", ""):
+            self.tick_milestone(goal, number, status=400)
+        self.tick_milestone(goal, 0)
+        stale = self.client.post(f"/goals/{goal['id']}/milestones", data={"number": 0, "_expected": json.dumps(goal)})
+        self.assertEqual(stale.status_code, 409)
+
+    # ---- dashboard order -----------------------------------------------
+    def test_dashboard_sections_follow_the_chosen_order(self):
+        self.client.post("/dashboard-widgets", data={"widgets": ["spending", "habits", "spending", "progress"]})
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertLess(page.index("Recent spending"), page.index("Habit check-in"))
+        self.assertEqual(page.count("<h3>Recent spending"), 1)
+        self.assertNotIn("<h3>Quick actions", page)
+        self.assertIn("Daily progress", page)
+        settings = self.client.get("/page/settings").get_data(as_text=True)
+        self.assertLess(settings.index('value="spending" checked'), settings.index('value="habits" checked'))
+        self.assertLess(settings.index('value="habits" checked'), settings.index('value="deadlines" '))
+
+    # ---- quiet reminders -----------------------------------------------
+    def reminder(self, repeat="daily", category="Habit"):
+        when = (datetime.now() + timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M")
+        response = self.client.post("/api/v1/planner/reminders", json={
+            "title": category, "category": category, "when": when, "zone": "UTC", "repeat": repeat})
+        self.assertEqual(response.status_code, 200, response.data)
+
+    def notices(self):
+        with project.app.app_context(), acting_as(self.user_id):
+            table = project.db.metadata.tables["planner_reminders"]
+            project.db.session.execute(table.update().where(table.c.user_id == self.user_id)
+                                       .values(next_at=datetime(2020, 1, 1), enabled=True))
+            project.db.session.commit()
+        self.tick()
+        return len(self.client.get("/api/v1/planner").json["notices"])
+
+    def test_habit_reminders_stop_once_every_habit_is_done(self):
+        self.reminder()
+        done = lambda: self.client.get("/api/v1/planner").json["reminders"][0]["done_today"]
+        self.assertFalse(done())  # No habits yet, so nothing is finished.
+        first, second = self.add("habits", name="Read"), self.add("habits", name="Walk")
+        self.client.post(f"/check/{first}")
+        self.assertFalse(done())
+        self.assertEqual(self.notices(), 1)
+        self.client.post(f"/check/{second}")
+        self.assertTrue(done())
+        self.assertEqual(self.notices(), 1)
+
+    def test_one_time_reminders_always_arrive(self):
+        self.client.post(f"/check/{self.add('habits', name='Read')}")
+        self.reminder(repeat="once")
+        self.assertFalse(self.client.get("/api/v1/planner").json["reminders"][0]["done_today"])
+        self.assertEqual(self.notices(), 1)
 
 
 if __name__ == "__main__":

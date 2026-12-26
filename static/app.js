@@ -28,10 +28,12 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   const question = event.submitter?.dataset.confirm || form.dataset.confirm;
   if (question && !confirm(question)) return;
+  if (form.getAttribute('aria-busy')) return;  // Already being saved.
   try {
     // The pressed button is included, because some forms have several.
     const body=new FormData(form);
     if (event.submitter?.name) body.set(event.submitter.name, event.submitter.value);
+    form.setAttribute('aria-busy', 'true');
     if(form.dataset.recordKey) {
       const record=document.querySelector('#record-'+form.dataset.recordKey+'-'+form.dataset.recordId);
       if(record) body.set('_expected',record.textContent);
@@ -41,7 +43,7 @@ document.addEventListener('submit', async event => {
       if (await submitChange(change)) {
         if (change.done) sessionStorage.setItem('notice', change.done);
         location.reload();
-      } else { form.closest('dialog')?.close(); formChanged = false; }
+      } else { form.closest('dialog')?.close(); formChanged = false; form.removeAttribute('aria-busy'); }
       return;
     }
     const response = await fetch(form.getAttribute('action'), {method:'POST', body, headers:csrfHeaders()});
@@ -51,7 +53,18 @@ document.addEventListener('submit', async event => {
     if (form.getAttribute('action').endsWith('/delete-account')) forgetChanges();
     if (result.message) sessionStorage.setItem('notice', result.message);
     location.reload();
-  } catch (error) { message(connectionText(error)); }
+  } catch (error) { form.removeAttribute('aria-busy'); message(connectionText(error)); }
+});
+document.addEventListener('click', event => {
+  const button = event.target.closest('#widget-order [data-move]');
+  if (!button) return;
+  const row = button.closest('.line'), up = button.dataset.move === '-1';
+  const other = up ? row.previousElementSibling : row.nextElementSibling;
+  if (!other || !other.querySelector('[data-move]')) return;
+  if (up) other.before(row); else other.after(row);
+  formChanged = true;
+  button.focus();
+  message(row.textContent.trim().replace(/[↑↓\s]+$/, '') + ' moved ' + (up ? 'up.' : 'down.') + ' Save to keep this order.');
 });
 // fetch reports every network failure as a TypeError with technical wording.
 function connectionText(error) {

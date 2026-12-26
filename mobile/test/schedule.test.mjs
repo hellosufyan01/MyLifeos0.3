@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as api from '../lib/api.ts';
+import { today } from '../lib/day.ts';
 import * as offline from '../lib/offline.ts';
 import { clearReminders, savePreferences, scheduleReminders } from '../lib/notifications.ts';
 import { alarms, defaults, DAYS, inQuietHours, LIMIT, validClock } from '../lib/schedule.ts';
@@ -53,6 +54,12 @@ test('a met water target silences only today', () => {
   assert.equal(times(water, on, 2000)[0], '2030-01-11T07:00:00.000Z');
 });
 
+test('finished habits silence only today', () => {
+  const habit = make({ category: 'Habit', done_today: true });
+  assert.equal(times(habit)[0], '2030-01-11T07:00:00.000Z');
+  assert.equal(times({ ...habit, done_today: false })[0], '2030-01-10T07:00:00.000Z');
+});
+
 test('the phone limit keeps the earliest reminders', () => {
   const many = alarms([make({ repeat: 'interval', interval: 1 }), make({ id: 2 })], on, now);
   assert.equal(many.length, LIMIT);
@@ -68,6 +75,14 @@ beforeEach(async () => {
   server = 'http://phone-' + (++count); scheduled.clear(); phone.granted = true;
   globalThis.fetch = async (url, options) => ({ ok: true, status: 200, json: async () => ({ token: 't', email: JSON.parse(options.body || '{}').email }) });
   await savePreferences(on);
+});
+
+test('yesterday\'s finished habits do not silence today', async () => {
+  const save = day => offline.recordCache(server, 'planner', [{ id: 1, data: { day, water_ml: 0, reminders: [make({ category: 'Habit', done_today: true })] } }]);
+  await save(today(now));
+  assert.equal(await scheduleReminders(server, now), DAYS - 1);
+  await save('2030-01-01');
+  assert.equal(await scheduleReminders(server, now), DAYS);
 });
 
 test('the phone follows edits without duplicates', async () => {

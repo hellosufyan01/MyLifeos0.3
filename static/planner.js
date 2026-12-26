@@ -60,6 +60,6 @@ for(const [id,kind] of [['water-form','water'],['series-form','series'],['remind
   });
 }
 document.querySelector('#reminders-form [name=zone]').value=Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-refresh().catch(e=>statusLine.textContent=connectionText(e));
+refresh().then(()=>{statusLine.textContent='';}).catch(e=>statusLine.textContent=connectionText(e));
 setInterval(()=>refresh(true).catch(e=>statusLine.textContent=connectionText(e)),60000);
 

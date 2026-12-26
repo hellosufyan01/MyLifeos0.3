@@ -2,7 +2,8 @@
 <section><h2>Preferences</h2><form data-ajax action="/preferences"><label>Display name<input name="name" value="{{ name.value if name else '' }}" maxlength="60"></label><button>Save preferences</button></form></section>
 <section><h2>Appearance</h2><label>Theme on this device<select id="theme-choice"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Same as this device</option></select></label></section>
 <section><h2>Dashboard widgets</h2><form data-ajax action="/dashboard-widgets">
-{% for key,label in widget_options.items() %}<label><input type="checkbox" name="widgets" value="{{ key }}" {{ 'checked' if key in widgets }}> {{ label }}</label>{% endfor %}
+<p>Choose the sections and their order. Daily progress always stays at the top.</p><div id="widget-order">
+{% for key,label in widget_options.items() %}<div class="line"><label><input type="checkbox" name="widgets" value="{{ key }}" {{ 'checked' if key in widgets }}> {{ label }}</label>{% if key!='progress' %}<span class="actions"><button type="button" class="chip" data-move="-1" aria-label="Move {{ label }} up">↑</button><button type="button" class="chip" data-move="1" aria-label="Move {{ label }} down">↓</button></span>{% endif %}</div>{% endfor %}</div>
 <button>Save dashboard layout</button></form></section>
 <section><h2>Account</h2><p>Signed in as {{ account_email }}</p><form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="everywhere" value="1"><button class="chip">Sign out on all devices</button></form>
 <h3>Change password</h3><form data-ajax action="/api/v1/auth/password">
