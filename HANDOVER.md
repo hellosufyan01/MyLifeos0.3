@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 8, offline use and synchronization. **Current task:** resolving conflicts in the app. Phase 2 is merged. Phases 3 to 7 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 9, optional AI assistant. **Current task:** the parts that need no provider, such as consent settings. Phase 2 is merged. Phases 3 to 8 are in review.
 
 ## Repository state
 
@@ -12,9 +12,10 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 | Phase 5 branch | `feature/automation`, built on the Phase 4 branch |
 | Phase 6 branch | `feature/interface`, built on the Phase 5 branch |
 | Phase 7 branch | `feature/mobile`, built on the Phase 6 branch |
+| Phase 8 branch | `feature/offline-sync`, built on the Phase 7 branch |
 | Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
 | Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
-| Latest code commit | `4c25398e02861343784c891497a42ad1afb21451`. A documentation commit follows it; run `git log -3` for the exact head |
+| Latest code commit | `2f2e000ef5d6f8de2cb15a50ec5c97ac41526361`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
 Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
@@ -28,7 +29,8 @@ Security detail is deliberately left out of these files because the repository i
 | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | **Merged** with a merge commit |
 | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) | `feature/accounts-integration` to `main` | Open for review. Contains PR 2 |
 | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) | `feature/cloud-database` to `feature/accounts-integration` | Open for review. Merge after PR 4 |
-| Phase 7 | `feature/mobile` to `feature/interface` | Open for review. Merge after PR 7 |
+| [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) | `feature/offline-sync` to `feature/mobile` | Open for review. Merge after PR 8 |
+| [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) | `feature/mobile` to `feature/interface` | Open for review. Merge after PR 7 |
 | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) | `feature/interface` to `feature/automation` | Open for review. Merge after PR 6 |
 | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) | `feature/automation` to `feature/cloud-database` | Open for review. Merge after PR 5 |
 
@@ -43,6 +45,9 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
+| Phase 8 branch, SQLite | **148 passed**, browser and demo path passed |
+| Phase 8 branch, website offline with two browsers | Passed, server stopped and replies lost on purpose |
+| Phase 8 branch, mobile | **21 tests**, 8 two-device tests against the real server, type check and Android bundle passed. No real device |
 | Phase 7 branch, mobile | **18 tests**, type check and Android bundle passed. No real device |
 | Phase 6 branch, SQLite, browser and accessibility | **137 passed**, browser passed, no accessibility problems |
 | Phase 5 branch, SQLite | **137 passed** |
@@ -91,7 +96,8 @@ sh launch.sh --demo
 5. Phase 5 remainder: automatic goal progress and smart reminders.
 6. Phase 6 remainder: dashboard ordering, loading states.
 7. Phase 7 remainder: try the app on a real Android phone.
-8. Phase 8: conflict resolution, reconnection tests with two devices.
+8. Phase 8 remainder: try offline use on a real phone.
+9. Phase 9: the owner chooses an AI provider and approves how consent works.
 
 ## Rules
 
