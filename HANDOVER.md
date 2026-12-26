@@ -36,7 +36,7 @@ Security detail is deliberately left out of these files because the repository i
 | [11](https://github.com/hellosufyan01/MyLifeos0.3/pull/11) | `feature/leftovers` to `feature/beta-readiness` | Open for review. Merge after PR 10 |
 | [12](https://github.com/hellosufyan01/MyLifeos0.3/pull/12) | `feature/email-verification` to `feature/leftovers` | Open for review. Merge after PR 11 |
 | [14](https://github.com/hellosufyan01/MyLifeos0.3/pull/14) | `hosted-trial` to `feature/email-verification` | Open for review. Merge after PR 12 |
-| [13](https://github.com/hellosufyan01/MyLifeos0.3/pull/13) | `fix/windows-protection` to `main` | Open. The demo starts with Smart App Control on (`py start.py --demo`). Independent of the stack, already merged into the PR 12 branch. If it reaches `main` first, PR 4 needs a small conflict resolved in `README.md` and `tests.yml` |
+| [13](https://github.com/hellosufyan01/MyLifeos0.3/pull/13) | `fix/windows-protection` to `main` | Open. The demo starts with Smart App Control on (`py start.py --demo`); the owner reported on 26 December 2026 that it worked on their laptop. Independent of the stack, already merged into the PR 12 branch. If it reaches `main` first, PR 4 needs a small conflict resolved in `README.md` and `tests.yml` |
 | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) | `feature/beta-readiness` to `feature/offline-sync` | Open for review. Merge after PR 9 |
 | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) | `feature/offline-sync` to `feature/mobile` | Open for review. Merge after PR 8 |
 | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) | `feature/mobile` to `feature/interface` | Open for review. Merge after PR 7 |

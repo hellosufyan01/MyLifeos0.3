@@ -7,7 +7,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | Phase | Name | Status | Completion | Pull request |
 |---|---|---|---|---|
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
-| 2 | College demo readiness | **Merged** | 91% (10 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
+| 2 | College demo readiness | **Merged** | 92% (11 of 12) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
 | 3 | Authentication and security | **In review** | 83% (10 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
 | 4 | Database and cloud backend | **In review** | 80% (8 of 10) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
 | 5 | Automation and less manual work | **In review** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
@@ -45,7 +45,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Verify a fresh installation on Linux
 - [x] Verify the launcher on macOS in GitHub Actions
 - [x] Merge PR 3 (approved by the owner)
-- [ ] Rehearse on the presenting laptop (owner)
+- [x] Demo opened on the owner's Windows laptop (reported by the owner, PR 13)
+- [ ] Full rehearsal on the presenting laptop (owner)
 
 **Issues found and fixed:** 0-minute routines, demo data out of date after a day, wrong mobile port, Unix line endings in Windows launchers, recurring tasks late in India, unclear errors, stale styles.
 
