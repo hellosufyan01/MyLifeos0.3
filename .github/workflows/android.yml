@@ -62,7 +62,11 @@ jobs:
           emulator=$!
           adb="$ANDROID_HOME/platform-tools/adb"
           for _ in $(seq 100); do
-            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exec "$adb" shell input keyevent 82
+            if [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; then
+              # On a slow machine the home screen can hang after the start. Its message would
+              # cover the app. The check still fails when this app crashes or hangs.
+              exec "$adb" shell "settings put global hide_error_dialogs 1; input keyevent 82"
+            fi
             kill -0 $emulator || break
             sleep 3
           done
