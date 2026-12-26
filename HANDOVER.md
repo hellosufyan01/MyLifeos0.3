@@ -1,16 +1,17 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 4, database and cloud backend. **Current task:** SQLite to PostgreSQL migration tool. Phases 2 and 3 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 5, automation. **Current task:** routine templates and quick entry. Phase 2 is merged. Phases 3 and 4 are in review.
 
 ## Repository state
 
 | Item | Value |
 |---|---|
 | Repository | https://github.com/hellosufyan01/MyLifeos0.3 (public). Do not switch to another MyLifeOS repository |
-| Baseline | `main` at `25d4fee6149fffa6404f19967500d917750177f5`, the merge of PR 1. This is the college demo version |
+| Baseline | `main` at `b3c7de0650da9708c069eee230f803c9e1dae27a`, the merge of PR 3. This is the college demo version |
+| Phase 4 branch | `feature/cloud-database`, built on the Phase 3 branch |
 | Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
 | Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
-| Latest code commit | `879c9e613f249f52a7be8d9e7ca046d00b3c2923`. A documentation commit follows it; run `git log -3` for the exact head |
+| Latest code commit | `b9556abea3aef3473342d1c833cc0ce0cdf52e54`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
 Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
@@ -21,8 +22,9 @@ Security detail is deliberately left out of these files because the repository i
 |---|---|---|
 | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) | `codex/my-life-os-03` to `main` | **Merged** with a merge commit |
 | [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) | `feature/auth-ownership` at `a6ad4ec80db2736dd423680c7ec1947cdeef05c7` | Open, unchanged, conflicts. Still targets `codex/my-life-os-03`, so do not delete that branch before retargeting PR 2 to `main` |
-| [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | Open for review |
-| Phase 3 | `feature/accounts-integration` to `claude/project-thread-bj6b6y` | Open for review. Contains PR 2. Merge after PR 3 |
+| [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | **Merged** with a merge commit |
+| [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) | `feature/accounts-integration` to `main` | Open for review. Contains PR 2 |
+| Phase 4 | `feature/cloud-database` to `feature/accounts-integration` | Open for review. Merge after PR 4 |
 
 The merge order is in PROJECT_AUDIT.md section 7.
 
@@ -35,6 +37,8 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
+| Phase 4 branch, SQLite | **126 passed** |
+| Phase 4 branch, new copy tests on PostgreSQL 16 | **11 passed** |
 | Phase 3 branch, SQLite | **115 passed** (40 app, 38 auth, 35 ownership, 2 migration) |
 | Phase 3 branch, PostgreSQL 16 | **110 passed**, 3 skipped |
 | Phase 3 branch, upgrade from `main` | 83 rows kept on SQLite and PostgreSQL |
@@ -66,15 +70,14 @@ sh launch.sh --demo
 
 ## Blockers
 
-1. Owner review of PR 3 and the Phase 3 pull request.
+1. Owner review of PR 4 and the Phase 4 pull request.
 2. No physical Android or iPhone, SMTP account, Neon database or host has been available for testing.
 
 ## Next steps
 
-1. Owner merges PR 3, then the tests are rerun on `main`.
 2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
 3. Email verification, once a mail account is available.
-4. Phase 4: cloud database, migration tool, backups and a restore drill.
+4. Phase 4: try `docs/CLOUD_AND_RECOVERY.md` on a Neon trial branch.
 5. Phase 5: routine templates, quick entry, reports, one water log (`M2`).
 
 ## Rules

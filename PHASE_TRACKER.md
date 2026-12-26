@@ -7,9 +7,9 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | Phase | Name | Status | Completion | Pull request |
 |---|---|---|---|---|
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
-| 2 | College demo readiness | **In review** | 73% (8 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) open |
-| 3 | Authentication and security | **In review** | 73% (8 of 11) | see the open pull request from `feature/accounts-integration`; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
-| 4 | Database and cloud backend | Not started | 0% (0 of 6) | None yet |
+| 2 | College demo readiness | **Merged** | 91% (10 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
+| 3 | Authentication and security | **In review** | 73% (8 of 11) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
+| 4 | Database and cloud backend | **In review** | 75% (6 of 8) | None yet |
 | 5 | Automation and less manual work | Started | 33% (3 of 9) | None yet |
 | 6 | Smart UI, UX and dashboard | Not started | 0% (0 of 6) | None yet |
 | 7 | Mobile application and notifications | Preview exists | 29% (2 of 7) | None yet |
@@ -43,8 +43,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Check all major modules in a browser with demo data
 - [x] Verify the Windows launcher in GitHub Actions
 - [x] Verify a fresh installation on Linux
-- [ ] Verify the launcher on macOS (check queued in GitHub Actions)
-- [ ] Merge PR 3 (owner)
+- [x] Verify the launcher on macOS in GitHub Actions
+- [x] Merge PR 3 (approved by the owner)
 - [ ] Rehearse on the presenting laptop (owner)
 
 **Issues found and fixed:** 0-minute routines, demo data out of date after a day, wrong mobile port, Unix line endings in Windows launchers, recurring tasks late in India, unclear errors, stale styles.
@@ -53,7 +53,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Branch and commit:** `claude/project-thread-bj6b6y` at `0d4c0047f4e3816a1fd22f274018b835d9ffea20`
 
-**Blockers:** PR 3 needs the owner's approval.
+**Blockers:** only the rehearsal on the presenting laptop is left.
 
 **Complete when:** PR 3 is merged and the demo runs twice without errors on the presenting laptop.
 
@@ -77,7 +77,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 115 backend tests passed on SQLite. On PostgreSQL 16, 110 passed and 3 were skipped. Upgrade from `main` kept all 83 test rows on both. Browser workflow, 13-step demo path, demo launcher, 9 mobile tests and the mobile type check passed.
 
-**Branch and commit:** `feature/accounts-integration` at `879c9e613f249f52a7be8d9e7ca046d00b3c2923`
+**Branch and commit:** `feature/accounts-integration` at `ea5883e0725c94bb5adfc4c6462a631126c6924e`
 
 **Blockers:** a human security review and the owner's approval before merging.
 
@@ -87,14 +87,22 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Objective:** reliable cloud storage, with SQLite kept for local use.
 
-- [ ] Neon PostgreSQL connection tested
-- [ ] SQLite to PostgreSQL migration tool
-- [ ] Automated backups
-- [ ] Restore drill
-- [ ] Deployment configuration
-- [ ] Recovery guide
+- [x] SQLite to PostgreSQL migration tool, with every value compared
+- [x] Whole-database backup command
+- [x] Automatic daily copy for a personal install
+- [x] Restore drill on SQLite and PostgreSQL
+- [x] Deployment configuration (container, health check, settings)
+- [x] Recovery guide
+- [ ] Neon connection tested (needs an account)
+- [ ] Scheduled backups on a real host
 
-**Blockers:** a Neon account (free tier) is needed for the cloud test.
+**Issues found and fixed:** the automatic copy first stopped the launcher from starting; found by the startup check.
+
+**Tests and results:** 126 backend tests passed on SQLite. The 11 new copy and restore tests also passed on PostgreSQL 16. A made-up database was moved to PostgreSQL and served by Gunicorn with 2 workers.
+
+**Branch and commit:** `feature/cloud-database` at `b9556abea3aef3473342d1c833cc0ce0cdf52e54`
+
+**Blockers:** a Neon account (free tier) and a host are needed for the live test.
 
 **Complete when:** a disposable cloud database passes migration, backup and restore tests.
 
