@@ -11,6 +11,9 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# A made-up account for made-up records. Never use it for real data.
+DEMO_EMAIL = "demo@example.com"
+DEMO_PASSWORD = "demo-password"
 
 
 def seed(database: Path) -> None:
@@ -32,6 +35,7 @@ def seed(database: Path) -> None:
         os.environ["MYLIFE_DATABASE"] = str(staged_database)
         sys.path.insert(0, str(ROOT))
         import app as project  # Imported after setting a new, isolated database path.
+        from ownership import acting_as
 
         today = date.today()
         def add(key: str, completed_on: str | None = None, **values):
@@ -45,6 +49,8 @@ def seed(database: Path) -> None:
             return row
 
         with project.app.app_context():
+            user_id = project.app.extensions["auth"]["create_user"](DEMO_EMAIL, DEMO_PASSWORD)
+        with project.app.app_context(), acting_as(user_id):
             habits = [
                 add("habits", name="Morning reading", category="Learning", kind="Positive"),
                 add("habits", name="Daily movement", category="Health", kind="Positive"),
@@ -121,18 +127,20 @@ def seed(database: Path) -> None:
                     goal_id=goal.id, progress=progress,
                     recorded=datetime.combine(today - timedelta(days=offset), datetime.min.time())))
             add("budgets", title=today.strftime("%Y-%m"), amount=6000)
-            project.db.session.merge(project.Preference(key="name", value="Demo student"))
+            project.db.session.add(project.UserPreference(key="name", value="Demo student"))
 
             water = project.db.metadata.tables["planner_water"]
             reminder = project.db.metadata.tables["planner_reminders"]
             series = project.db.metadata.tables["planner_repeat_tasks"]
-            project.db.session.execute(water.insert().values(day=today.isoformat(), ml=1250))
+            project.db.session.execute(water.insert().values(user_id=user_id, day=today.isoformat(), ml=1250))
             project.db.session.execute(reminder.insert().values(
+                user_id=user_id,
                 title="Start evening study", category="Study", zone="Asia/Kolkata", repeat="daily",
                 interval=120, active_start="09:00", active_end="21:00", water_target=2000,
                 next_at=datetime.combine(today + timedelta(days=1), datetime.min.time()).replace(hour=11, minute=15),
                 clock_time="16:45:00", enabled=True))
             project.db.session.execute(series.insert().values(
+                user_id=user_id,
                 title="Stretch break", frequency="daily",
                 next_day=(today + timedelta(days=1)).isoformat(), enabled=True))
             project.db.session.commit()
@@ -160,6 +168,7 @@ def main() -> int:
         print(f"Demo database was not created: {error}", file=sys.stderr)
         return 2
     print(f"Created synthetic MyLifeOS demo database: {args.database.expanduser().resolve()}")
+    print(f"Sign in as {DEMO_EMAIL} with the password {DEMO_PASSWORD}")
     return 0
 
 

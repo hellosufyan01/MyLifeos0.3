@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 3, authentication and security. **Current task:** bring PR 2's work up to date on a new branch. Phase 2 is in PR 3, waiting for the owner.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 4, database and cloud backend. **Current task:** SQLite to PostgreSQL migration tool. Phases 2 and 3 are in review.
 
 ## Repository state
 
@@ -8,8 +8,9 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 |---|---|
 | Repository | https://github.com/hellosufyan01/MyLifeos0.3 (public). Do not switch to another MyLifeOS repository |
 | Baseline | `main` at `25d4fee6149fffa6404f19967500d917750177f5`, the merge of PR 1. This is the college demo version |
-| Active work branch | `claude/project-thread-bj6b6y`, from that merge |
-| Latest code commit | `584b3b6090c6b14c977ab2d05c5c4923f7d804c5`. A documentation commit follows it; run `git log -3` for the exact head |
+| Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
+| Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
+| Latest code commit | `879c9e613f249f52a7be8d9e7ca046d00b3c2923`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
 Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
@@ -20,7 +21,8 @@ Security detail is deliberately left out of these files because the repository i
 |---|---|---|
 | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) | `codex/my-life-os-03` to `main` | **Merged** with a merge commit |
 | [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) | `feature/auth-ownership` at `a6ad4ec80db2736dd423680c7ec1947cdeef05c7` | Open, unchanged, conflicts. Still targets `codex/my-life-os-03`, so do not delete that branch before retargeting PR 2 to `main` |
-| Work branch | `claude/project-thread-bj6b6y` to `main` | Open for review; see the repository's pull request list |
+| [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | Open for review |
+| Phase 3 | `feature/accounts-integration` to `claude/project-thread-bj6b6y` | Open for review. Contains PR 2. Merge after PR 3 |
 
 The merge order is in PROJECT_AUDIT.md section 7.
 
@@ -33,7 +35,11 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
-| Work branch, backend | **40 passed**, 0 failed, 0 skipped |
+| Phase 3 branch, SQLite | **115 passed** (40 app, 38 auth, 35 ownership, 2 migration) |
+| Phase 3 branch, PostgreSQL 16 | **110 passed**, 3 skipped |
+| Phase 3 branch, upgrade from `main` | 83 rows kept on SQLite and PostgreSQL |
+| Phase 3 branch, mobile | 9 tests and type check passed |
+| Phase 2 branch, backend | **40 passed**, 0 failed, 0 skipped |
 | `main` and work branch, 13-step demo path in a browser | Passed |
 | Work branch, one-click demo launcher on Linux | Passed |
 | Demo generator | 28 routines, 1,095 minutes over 7 days; rupee amounts; every record passes the app's own checks |
@@ -44,7 +50,6 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | PR 2 mobile tests | 8 passed |
 | PR 2 Android export and project generation | Passed |
 | Startup check | PR 1 passed; PR 2 needs Windows, passed in CI |
-| Trial merge of both, before the fix | 97 run, 96 passed, 1 failed (demo seeder), after resolving conflicts and one missing import. Not repeated since |
 
 ## Run it safely
 
@@ -57,18 +62,18 @@ sh launch.sh --demo
 
 - Always set `MYLIFE_DATABASE` to a disposable file and leave `DATABASE_URL` unset. The app changes the schema of any database it starts with.
 - `tests/browser_check.py` needs `pip install playwright` and Google Chrome.
-- Mobile: `cd mobile && npm ci && npm run typecheck`; on PR 2 also `npm test` (Node 22).
+- Mobile: `cd mobile && npm ci && npm run typecheck`; on the Phase 3 branch also `npm test` (Node 22).
 
 ## Blockers
 
-1. Owner review of the open work branch.
+1. Owner review of PR 3 and the Phase 3 pull request.
 2. No physical Android or iPhone, SMTP account, Neon database or host has been available for testing.
 
 ## Next steps
 
-1. Merge the work branch after the owner's review, then rerun the tests on `main`.
-2. Phase 3: on a new branch from `feature/auth-ownership`, merge `main`, keep the later fixes, restore the `tempfile` import, and make the demo seeder and launcher work with an account. Leave PR 2's own branch unchanged until the result passes every check.
-3. Get a human security review before merging any authentication change.
+1. Owner merges PR 3, then the tests are rerun on `main`.
+2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
+3. Email verification, once a mail account is available.
 4. Phase 4: cloud database, migration tool, backups and a restore drill.
 5. Phase 5: routine templates, quick entry, reports, one water log (`M2`).
 

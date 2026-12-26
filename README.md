@@ -28,7 +28,11 @@ The script creates a project-local `.venv`, installs dependencies on first launc
 
 The default database is the SQLite file `mylife_v03.db` beside the application. It is created and initialized automatically when the app starts for the first time. Later launches use the same file, so records persist. The one-click launchers deliberately use this local database and ignore `DATABASE_URL` and `MYLIFE_DATABASE` inherited from the computer. The database is excluded from Git. Back up the file before moving or deleting it.
 
-Each computer has its own independent local database. A hosted database is **not required** to launch locally, and cloud hosting, multi-user accounts, and cross-computer synchronization are **not implemented on this branch**. Do not use the phone launcher to expose this unauthenticated single-user app to an untrusted network.
+Each computer has its own independent local database. A hosted database is **not required**. The optional `DATABASE_URL` selects a PostgreSQL database when the app is started with `python app.py` or a WSGI server. The test suite and the schema upgrade run against PostgreSQL 17 in CI. Neon itself has not been tested, and nothing copies local records to a hosted database yet.
+
+## Accounts
+
+Every page and API now needs an account, and each account sees only its own records. **Upgrading an existing install: your old records are hidden until you claim them.** Follow [accounts and upgrading](docs/AUTHENTICATION.md) before first use. On a new install, choose **Create an account** on the first page. You can change your password or delete your account in Settings.
 
 ## Web features
 
@@ -37,7 +41,7 @@ Each computer has its own independent local database. A hosted database is **not
 - Planner at `/planner` for water logs, recurring tasks, subtasks, reminders and an in-app notification history.
 - Task calendar and completion board at `/calendar`, linked from the planner.
 - PWA manifest and service worker for an offline fallback. Pages and records require a connection. Installation behavior varies by browser.
-- SQLite backup and restore, plus JSON export. Export includes planner records. Backups contain personal data.
+- Backup and restore (an SQLite file), plus JSON export. Each holds only the signed-in account's records. Backups contain personal data.
 
 The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.
 
@@ -47,7 +51,7 @@ The local launcher and `python app.py` start a planner worker that runs every 30
 
 **If Windows blocks the file** (Smart App Control), leave that protection on. Open the project folder, right-click an empty area, choose **Open in Terminal** and run `py start.py --demo`. For the normal app, run `py start.py`.
 
-This creates a new database of made-up records dated up to today and opens it at `http://127.0.0.1:5053`. Your own data is not used, and the demo runs on its own port. Each start is a fresh copy, so changes made during a rehearsal do not carry over. Demo files are kept in `demo-data/`, which Git ignores, and can be deleted at any time.
+This creates a new database of made-up records dated up to today and opens it at `http://127.0.0.1:5053`. The sign-in page is already filled in with the demo account, so choose **Sign in**. Your own data is not used, and the demo runs on its own port. Each start is a fresh copy, so changes made during a rehearsal do not carry over. Demo files are kept in `demo-data/`, which Git ignores, and can be deleted at any time.
 
 Do one start with internet access beforehand, because the first run installs the Python packages.
 
@@ -80,10 +84,10 @@ Expo lists up to 15 Android and 15 iOS builds per month on its free plan, with l
 python -B -m unittest discover -s tests -v
 ```
 
-The automated Flask tests use a temporary SQLite database within this repository. Browser checks in `tests/browser_check.py` require Playwright and its browser separately. The test suite does not establish PostgreSQL, mobile-device or live-host behavior.
+The automated Flask tests use a temporary SQLite database within this repository. Set `MYLIFE_TEST_DATABASE_URL` to an empty throwaway PostgreSQL database to run them there. Mobile account-isolation tests run with `cd mobile && npm test` (Node 22). Browser checks in `tests/browser_check.py` require Playwright and its browser separately. The test suite does not establish Neon, mobile-device or live-host behavior.
 
 ## Project status
 
-This is a development preview. The application remains single-user. Multi-user workflows, verified PostgreSQL migration, server push, hosted background scheduling, AI assistance and gamification remain unfinished. Mobile device behavior and production hosting remain unverified. Do not treat this preview as ready for shared public deployment. See [stability notes](docs/STABILITY.md).
+This is a development preview. Accounts and per-user ownership are implemented and tested, but not independently audited or run on a live host. Verified Neon migration, server push, hosted background scheduling, AI assistance and gamification remain unfinished. Mobile device behavior and production hosting remain unverified. Do not treat this preview as ready for shared public deployment. See [stability notes](docs/STABILITY.md).
 
 No previous repository, live deployment or production database is used by this project. Existing personal records are not included. See [development notes](docs/DEVELOPMENT.md) for architecture and verification scope.

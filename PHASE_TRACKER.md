@@ -8,11 +8,11 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 |---|---|---|---|---|
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
 | 2 | College demo readiness | **In review** | 73% (8 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) open |
-| 3 | Authentication and security | **In progress** | 0% (0 of 11) | [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) open |
+| 3 | Authentication and security | **In review** | 73% (8 of 11) | see the open pull request from `feature/accounts-integration`; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
 | 4 | Database and cloud backend | Not started | 0% (0 of 6) | None yet |
 | 5 | Automation and less manual work | Started | 33% (3 of 9) | None yet |
 | 6 | Smart UI, UX and dashboard | Not started | 0% (0 of 6) | None yet |
-| 7 | Mobile application and notifications | Preview exists | 14% (1 of 7) | None yet |
+| 7 | Mobile application and notifications | Preview exists | 29% (2 of 7) | None yet |
 | 8 | Offline use and synchronization | Preview exists | 33% (2 of 6) | None yet |
 | 9 | AI personal assistant | Not started | 0% (0 of 5) | None yet |
 | 10 | Public beta and product launch | Not started | 0% (0 of 5) | None yet |
@@ -51,7 +51,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 40 backend tests passed, 0 failed, 0 skipped. Browser workflow and 13-step demo path passed.
 
-**Branch and commit:** `claude/project-thread-bj6b6y` at `584b3b6090c6b14c977ab2d05c5c4923f7d804c5`
+**Branch and commit:** `claude/project-thread-bj6b6y` at `0d4c0047f4e3816a1fd22f274018b835d9ffea20`
 
 **Blockers:** PR 3 needs the owner's approval.
 
@@ -61,17 +61,25 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Objective:** each person signs in and sees only their own data.
 
-- [ ] Bring PR 2 up to date with `main` and PR 3
-- [ ] Registration, login, sessions and password reset
-- [ ] Ownership on every table and route
-- [ ] CSRF protection and rate limits
-- [ ] Demo generator and launcher work with accounts
-- [ ] Password change in Settings
-- [ ] Account deletion
-- [ ] Multi-user isolation tests on SQLite and PostgreSQL
-- [ ] Email verification
+- [x] Bring PR 2 up to date with `main` and PR 3
+- [x] Registration, login, sessions and password reset
+- [x] Ownership on every table and route
+- [x] CSRF protection and rate limits
+- [x] Demo generator and launcher work with accounts
+- [x] Password change on web and mobile
+- [x] Account deletion on web and mobile
+- [x] Multi-user isolation tests on SQLite and PostgreSQL
+- [ ] Email verification (needs a mail account)
 - [ ] Independent human security review
 - [ ] Merge (owner)
+
+**Issues found and fixed:** demo generator failed with accounts; the demo would have signed out a personal copy; deleted account ids could be reused; oversized numbers gave a server error on PostgreSQL.
+
+**Tests and results:** 115 backend tests passed on SQLite. On PostgreSQL 16, 110 passed and 3 were skipped. Upgrade from `main` kept all 83 test rows on both. Browser workflow, 13-step demo path, demo launcher, 9 mobile tests and the mobile type check passed.
+
+**Branch and commit:** `feature/accounts-integration` at `879c9e613f249f52a7be8d9e7ca046d00b3c2923`
+
+**Blockers:** a human security review and the owner's approval before merging.
 
 **Complete when:** isolation tests pass for every route and the review has no open high-risk item.
 
@@ -124,7 +132,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 **Objective:** a working Android and iOS experience.
 
 - [x] Preview screens for tasks, records, planner, calendar and settings
-- [ ] Mobile sign-in and secure tokens (written in PR 2)
+- [x] Mobile sign-in, secure tokens, password change and account deletion
 - [ ] Navigation
 - [ ] Local notifications from real reminders
 - [ ] Push notifications and preferences

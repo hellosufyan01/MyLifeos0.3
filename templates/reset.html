@@ -1,0 +1,11 @@
+{% extends 'auth_base.html' %}{% block title %}New password{% endblock %}{% block content %}
+<h2>Choose a new password</h2>
+{% if done %}<p role="status">Your password was changed and all devices were signed out.</p>
+{% else %}<form method="post" action="{{ url_for('reset_password') }}"><input type="hidden" name="_csrf" value="{{ form_token }}">
+<input type="hidden" name="token" id="reset-token" value="{{ token or '' }}">
+<label>New password (at least 10 characters)<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+<label>Repeat password<input name="confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+<button>Change password</button></form>
+<script src="{{ url_for('static',filename='reset.js') }}"></script>{% endif %}
+<p><a class="link" href="{{ url_for('login') }}">Back to sign in</a></p>
+{% endblock %}

@@ -23,7 +23,7 @@ Findings from the Phase 1 audit. Details are in [PROJECT_AUDIT.md](PROJECT_AUDIT
 
 | ID | Problem | Fix |
 |---|---|---|
-| H0 | PR 2 conflicts with PR 1 and breaks the demo seeder | Follow the sequence in PROJECT_AUDIT.md section 7 |
+| H0 | **Fixed on `feature/accounts-integration`, in review.** PR 2 conflicts with PR 1 and breaks the demo seeder | Follow the sequence in PROJECT_AUDIT.md section 7 |
 | H1 | Recurring tasks and "today" use the wrong date between 00:00 and 05:30 IST (hosted "today" too) | Per-user timezone |
 | H2 | Reminders never alert the user | Browser notifications, native reminders, hosted scheduler |
 | H3 | Budget, goal, sleep and number validation gaps; some inputs return a server error | Range and cross-field checks, JSON error handler |

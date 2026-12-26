@@ -230,6 +230,8 @@ No code exists for: push notifications, snooze, calorie tracking, study timer, r
 
 ## 7. PR 1 and PR 2
 
+> **Update, 26 December 2026:** the integration described here is done on `feature/accounts-integration`, including the demo seeder, password change and account deletion. PR 2's own branch is unchanged. A human security review is still needed. The text below records the state at the time of the audit.
+
 **How they relate.** Both grew from `f252a52`. PR 1 then gained 12 commits and PR 2 gained 10. PR 2 targets PR 1's branch. GitHub reports PR 1 as mergeable and PR 2 as conflicting. Neither has reviews or comments.
 
 **Trial merge** (local, discarded):

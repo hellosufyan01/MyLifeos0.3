@@ -38,7 +38,7 @@ export default function SettingsScreen() {
         const pending=(await changes(server)).find(c=>JSON.parse(c.payload).path==='settings');
         const values=pending?JSON.parse(pending.payload).body.values:cached;
         setName(values.name);setWidgets(values.widgets);
-      }
+      } else if(!cached) {dirty.current=false;setName('');setWidgets([]);}
     } finally {busy.current=false;}
   },[server]);
   useFocusEffect(useCallback(()=>{
