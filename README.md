@@ -2,6 +2,14 @@
 
 An independent development version of the Flask life-management application. The web interface retains the dashboard and 13 navigation modules. This repository also contains planning tools, a PWA shell and an Android development client.
 
+## Try it online
+
+**[Open the MyLife OS trial](https://mylifeos-trial-mp0t.onrender.com)**, tap **Create account**, and start. There is nothing to install. On a phone, Chrome's menu has **Add to Home screen**.
+
+- This is a trial. Use made-up records only, and a password that you use nowhere else.
+- The first load can take about a minute when nobody has used it for a while.
+- The trial can't send password reset emails, so save your password.
+
 ## Run MyLifeOS on your computer
 
 ### Windows: one click
