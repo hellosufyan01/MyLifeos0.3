@@ -40,7 +40,7 @@ export default function CalendarScreen() {
   let first=new Date(anchor), count=1;
   if(mode==='month'){first=new Date(anchor.getFullYear(),anchor.getMonth(),1);first=shift(first,-first.getDay());count=42;}
   if(mode==='week'){first=shift(first,-first.getDay());count=7;}
-  return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:8}}>
     <Text style={{color:'#fff',fontSize:26}}>Task calendar</Text>
     <Text style={{color:'#ddd'}}>{message}</Text>
     <PendingChanges server={server} onChanged={()=>void refresh()}/>

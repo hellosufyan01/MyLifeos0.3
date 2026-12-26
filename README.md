@@ -73,7 +73,7 @@ The seeder never replaces an existing file or the application's default database
 
 ## Mobile preview
 
-The `mobile/` directory contains an Expo Router client for life records, task calendars, planner items, settings and local notification scheduling. It caches records in SQLite and checks for changes when a screen becomes active and every 30 seconds while it is focused. Queued writes use operation identifiers and compare previous record snapshots. Conflicts are shown as pending changes for review and discard. The Android JavaScript bundle has been exported, but no APK or physical-device test has been completed.
+The `mobile/` directory contains an Expo Router client for life records, task calendars, planner items, settings and local notification scheduling. It caches records in SQLite and checks for changes when a screen becomes active and every 30 seconds while it is focused. Queued writes use operation identifiers and compare previous record snapshots. Conflicts are shown as pending changes for review and discard. The `android` workflow builds an APK for testing and drives the app in an emulator. It has not been tested on a physical phone. See [the Android test app](docs/ANDROID_TEST_APP.md).
 
 ```sh
 cd mobile
@@ -82,7 +82,7 @@ npm run typecheck
 npm start
 ```
 
-The Android emulator can reach the host at `http://10.0.2.2:5052`, the app's default port. For another device, enter the reachable development server address in the app. For a preview APK, Expo documents an internal distribution build using the included `preview` profile. No cloud builds or subscriptions were started.
+The Android emulator can reach the host at `http://10.0.2.2:5052`, the app's default port. For another device, enter the reachable development server address in the app. The test APK is built on GitHub's free runners, so no Expo account is needed.
 
 Expo lists up to 15 Android and 15 iOS builds per month on its free plan, with low-priority queues and a 45-minute build timeout. Free accounts do not incur overage charges. Paid plans can incur usage charges. The requirement for a payment card was not independently confirmed. See [Expo pricing](https://expo.dev/pricing), [billing FAQ](https://docs.expo.dev/billing/faq/) and [APK guidance](https://docs.expo.dev/build-reference/apk/).
 

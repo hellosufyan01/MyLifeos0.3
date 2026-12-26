@@ -133,3 +133,23 @@ test('deleting the account clears this device, and a refusal keeps everything', 
   assert.equal(await api.account(server), '');
   assert.deepEqual(await api.queued(server), { owner: '', count: 0 });
 });
+
+test('signing in waits for a sleeping server, other requests do not', async context => {
+  const waits = [];
+  const real = globalThis.setTimeout;
+  context.mock.method(globalThis, 'setTimeout', (work, wait) => { waits.push(wait); return real(() => {}, 0); });
+  await api.signIn(server, 'a@x.test', 'pw');
+  assert.ok(waits.shift() >= 60000);
+  await api.request(server, 'tasks');
+  assert.ok(waits.length && waits.every(wait => wait === 10000));
+});
+
+test('a server that does not answer is named as the problem', async context => {
+  await api.signIn(server, 'a@x.test', 'pw');
+  context.mock.method(globalThis, 'setTimeout', work => { work(); return 0; });
+  context.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(options.signal.aborted);
+    throw Error('Aborted');
+  });
+  await assert.rejects(api.request(server, 'tasks'), /did not answer in time/);
+});

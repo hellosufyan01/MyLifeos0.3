@@ -48,4 +48,4 @@ python -B tests/offline_check.py                          # website, two browser
 cd mobile && npm test && npm run test:devices             # phone data layer, real server
 ```
 
-None of this has run on a physical phone yet.
+`tests/android_check.py` also runs the app in an Android emulator, in airplane mode and after a restart. The app has not run on a physical phone yet.

@@ -25,10 +25,10 @@ To update the trial later, press **Manual Deploy** and choose the latest commit.
 
 - [x] `/health/ready` answers, pages need a sign-in, and registration is closed (26 December 2026)
 - [x] Sign in on a phone and a laptop, add a task on one and see it on the other (reported by the owner, phone browser, 26 December 2026)
-- [ ] Install it from the phone's browser menu
-- [ ] Turn off the connection, add a record, reconnect
+- [x] Install it from the phone's browser menu (seen in the owner's screenshot, 26 December 2026)
+- [x] Turn off the connection, add a record, reconnect (reported by the owner, phone browser, 26 December 2026)
 - [ ] Leave it for 20 minutes, then open it again: the records are still there
-- [ ] Open the site from a phone on mobile data, then look in the Render log for "Proxy check". If the number of proxies is not the value of `MYLIFE_TRUSTED_PROXIES`, change the setting to it. With a wrong value, visitors share one sign-in limit, or can avoid it
+- [x] (3 on Render, 26 December 2026) Open the site from a phone on mobile data, then look in the Render log for "Proxy check". If the number of proxies is not the value of `MYLIFE_TRUSTED_PROXIES`, change the setting to it. With a wrong value, visitors share one sign-in limit, or can avoid it
 
 ## Stop it
 

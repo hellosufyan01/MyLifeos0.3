@@ -28,7 +28,7 @@ export default function NotificationScreen() {
   const row=(label:string,value:boolean,change:(value:boolean)=>void)=>
     <View key={label} style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
       <Text style={{...ink,flex:1}}>{label}</Text><Switch accessibilityLabel={label} value={value} onValueChange={change}/></View>;
-  return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:8}}>
     <Text style={ink} accessibilityLiveRegion="polite">{message}</Text>
     {row('Notify me about my reminders',prefs.on,on=>void save({...prefs,on}))}
     {row('Hide what the reminder is about',prefs.hideTitles,hideTitles=>void save({...prefs,hideTitles}))}

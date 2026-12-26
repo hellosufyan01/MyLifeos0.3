@@ -57,7 +57,7 @@ export default function SettingsScreen() {
       dirty.current=false;await refresh();
     } catch(e){setMessage(String(e));}
   }
-  return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:8}}>
     <Text style={{...ink,fontSize:26}}>Settings</Text><Text style={ink}>{message}</Text>
     <PendingChanges server={server} onChanged={()=>void refresh()}/>
     <Text style={ink}>Display name</Text>

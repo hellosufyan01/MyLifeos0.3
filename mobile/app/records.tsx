@@ -85,7 +85,7 @@ export default function Records() {
     void queueAction(server,'checkins','checkins',{habit_id:row.id,day:today,expected,completed:!expected})
       .then(refresh).catch(e=>setMessage(String(e)));
   }
-  return <ScrollView contentContainerStyle={{padding:20,gap:8}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:8}}>
     <Text style={{...ink,fontSize:26,fontWeight:'700'}}>Life records</Text>
     <Text style={ink}>{message}</Text>
     <Button title="Refresh and synchronize" onPress={()=>void refresh()}/>
