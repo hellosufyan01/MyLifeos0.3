@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { clearReminders } from './notifications';
 import { changes, clearServerData, setting, syncFinished } from './offline';
 
 export const defaultServer=Platform.OS==='android'?'http://10.0.2.2:5052':'http://localhost:5052';
@@ -88,6 +89,7 @@ export async function signIn(server:string,email:string,password:string,register
   const previous=await setting('account:'+key);
   await setting('session:'+key,String(Date.now()));
   if(discard || (previous && previous!==result.email)) await clearServerData(key);
+  if(previous!==result.email) await clearReminders();
   await setting('account:'+key,result.email);
   await writeToken(key,result.token);
   await setting('renewed:'+key,String(Date.now()));
@@ -109,6 +111,7 @@ export async function signOut(server:string) {
   await writeToken(key,'');
   await setting('account:'+key,'');
   await clearServerData(key);
+  await clearReminders();
   // The local data is already gone if the server cannot be reached.
   if(token) await call(key,'auth/logout',{},token).catch(()=>{});
 }

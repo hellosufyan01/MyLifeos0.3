@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AppState, Button, ScrollView, Text, TextInput } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { request, serverAddress } from '../lib/api';
 import { changes, queueAction, recordCache, sync } from '../lib/offline';
 import { PendingChanges } from '../components/PendingChanges';
@@ -16,7 +16,7 @@ export default function SettingsScreen() {
   const [widgets,setWidgets]=useState<string[]>([]);
   const [message,setMessage]=useState('');
   const dirty=useRef(false),busy=useRef(false);
-  useEffect(()=>{void serverAddress().then(setServer);},[]);
+  useFocusEffect(useCallback(()=>{void serverAddress().then(setServer);},[]));
   const refresh=useCallback(async()=>{
     if(!server||busy.current) return;
     busy.current=true;
@@ -68,5 +68,7 @@ export default function SettingsScreen() {
       onPress={()=>{dirty.current=true;setWidgets(w=>w.includes(key)?w.filter(k=>k!==key):[...w,key]);}}/>)}
     <Button title="Save settings" onPress={()=>void save()}/>
     <Button title="Refresh" onPress={()=>{dirty.current=false;void refresh();}}/>
+    {([['/account','Account and server'],['/notifications','Notifications'],['/about','About this preview']] as const).map(([href,label])=>
+      <Link key={href} href={href} style={{color:'#a9afff',paddingVertical:14,fontSize:16}}>{label}</Link>)}
   </ScrollView>;
 }

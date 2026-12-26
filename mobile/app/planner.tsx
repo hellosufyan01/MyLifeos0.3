@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AppState, Button, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { request, serverAddress } from '../lib/api';
 import { changes, queueAction, recordCache, sync } from '../lib/offline';
+import { scheduleReminders } from '../lib/notifications';
+import { today } from '../lib/day';
 import { PendingChanges } from '../components/PendingChanges';
 
 type Planner = {water_ml:number; reminders:{id:number;title:string;local_when:string;zone:string;enabled:boolean}[];
   notices:{id:number;title:string;read:boolean}[]; series:{id:number;title:string;frequency:string;next_day:string;enabled:boolean}[]};
 const ink={color:'#fff',marginVertical:6};
 const input={color:'#fff',borderColor:'#555878',borderWidth:1,padding:10,borderRadius:8};
-function today() {
-  const d=new Date();
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-}
 export default function PlannerScreen() {
   const [server,setServer]=useState('');
   const [data,setData]=useState<Planner|null>(null);
@@ -25,7 +23,7 @@ export default function PlannerScreen() {
   const [frequency,setFrequency]=useState('daily');
   const [message,setMessage]=useState('');
   const busy=useRef(false);
-  useEffect(()=>{void serverAddress().then(setServer);},[]);
+  useFocusEffect(useCallback(()=>{void serverAddress().then(setServer);},[]));
   const refresh=useCallback(async()=>{
     if(!server||busy.current) return;
     busy.current=true;
@@ -37,6 +35,7 @@ export default function PlannerScreen() {
       try {
         const fresh=await request(server,'planner?day='+today()) as Planner;
         await recordCache(server,'planner',[{id:1,data:fresh}]);
+        await scheduleReminders(server);
       } catch {setMessage('Offline. Showing cached planner.');}
       const cached=await recordCache(server,'planner');
       const view=(cached[0]?.data as Planner)||null;
