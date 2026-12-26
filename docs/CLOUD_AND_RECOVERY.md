@@ -40,6 +40,17 @@ Practise this before you need it. The automatic tests run the same drill: back u
 
 The import stops without changing anything if the target already holds data, or if a value does not fit.
 
+## Check the database and email first
+
+Double-click `Check_My_Services.bat` (or run `sh launch.sh --check`) on your own computer. It asks for the Neon connection string and the Gmail app password without showing them, and saves neither. It runs the app in a temporary schema with a made-up account, removes that schema, and sends one test email from the address to itself. Existing tables are not read or changed.
+
+**If Windows blocks it** (Smart App Control), leave that protection on and run the check in the browser with [GitHub Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository): open this repository on GitHub, choose the branch, then **Code**, **Codespaces**, **Create codespace**. In its terminal run `sh launch.sh --check`. Delete the codespace afterwards. Smart App Control also blocks the PostgreSQL driver's unsigned files, so running the check another way on that computer would not help.
+
+- **Neon:** in the Neon console choose Connect, then copy the connection string with the password shown. The pooled address suits the running app; the check switches to the direct one by itself.
+- **Gmail:** use an [app password](https://support.google.com/mail/answer/185833), never the normal password. It needs 2-Step Verification, and Google cancels it when the account password changes. Set `MYLIFE_SMTP_HOST=smtp.gmail.com`, and the same address for `MYLIFE_SMTP_USER` and `MYLIFE_SMTP_FROM`. If the check says only port 465 works, also set `MYLIFE_SMTP_PORT=465`. Some hosts block both mail ports, so run the check there before choosing one.
+
+When both checks pass, enter the values only in the hosting service's own secret settings. Never put them in this repository, a chat or a screenshot.
+
 ## Hosting
 
 `Dockerfile` runs the app with Gunicorn as a normal user. It works on hosts that accept a container. It contains no records or secrets.
@@ -49,6 +60,7 @@ The import stops without changing anything if the target already holds data, or 
 | `DATABASE_URL` | The PostgreSQL address, as a host secret |
 | `MYLIFE_TRUSTED_PROXIES` | `1` on most hosts, which put one proxy in front |
 | `MYLIFE_BASE_URL` | The public `https://` address |
+| `MYLIFE_SMTP_HOST`, `_USER`, `_PASSWORD`, `_FROM` | The sending account, as host secrets |
 | `MYLIFE_ALLOW_REGISTRATION` | `0` until the app is ready for other people |
 | `MYLIFE_OPERATOR`, `MYLIFE_CONTACT`, `MYLIFE_POLICY_DATE` | Who runs the service, how to reach them, and the date the policies were approved. Without the date, both pages say Draft |
 | `PORT`, `MYLIFE_WORKERS` | Optional; `8000` and `2` |

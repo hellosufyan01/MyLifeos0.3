@@ -51,7 +51,7 @@ class DatabaseCopyTests(unittest.TestCase):
         self.addCleanup(engine.dispose)
         metadata.create_all(engine)
         with engine.begin() as connection:
-            connection.execute(insert(metadata.tables["schema_version"]).values(id=1, version=6))
+            connection.execute(insert(metadata.tables["schema_version"]).values(id=1, version=7))
             connection.execute(insert(metadata.tables["change_version"]).values(id=1, version=0))
         return engine
 

@@ -20,6 +20,7 @@ if errorlevel 1 (
   if errorlevel 1 goto setup_failed
 )
 
+if "%MYLIFE_CHECK%"=="1" goto check
 if "%MYLIFE_DEMO%"=="1" goto demo
 
 rem Always use this checkout's local SQLite database for the one-click experience.
@@ -40,6 +41,11 @@ exit /b 0
 echo Starting the MyLifeOS demo with made-up data.
 ".venv\Scripts\python.exe" tools\run_demo.py
 if errorlevel 1 goto run_failed
+exit /b 0
+
+:check
+".venv\Scripts\python.exe" tools\check_services.py
+pause
 exit /b 0
 
 :missing_python

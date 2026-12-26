@@ -39,7 +39,9 @@ export default function Home() {
       await recordCache(address,'planner',[{id:1,data:await request(address,'planner?day='+today())}]);
       if(current()) await scheduleReminders(address);
     } catch(error) {
-      say((error as {status?:number}).status===401?'Sign in on the Account screen to synchronize.':'Offline. Showing cached tasks.');
+      const {status,confirmEmail}=error as {status?:number;confirmEmail?:boolean};
+      say(status===401?'Sign in on the Account screen to synchronize.'
+        :confirmEmail?'Confirm your email to synchronize. See the Account screen.':'Offline. Showing cached tasks.');
     }
     try {
       const tasks=await visible(address);

@@ -8,8 +8,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 |---|---|---|---|---|
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
 | 2 | College demo readiness | **Merged** | 91% (10 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
-| 3 | Authentication and security | **In review** | 73% (8 of 11) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
-| 4 | Database and cloud backend | **In review** | 75% (6 of 8) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
+| 3 | Authentication and security | **In review** | 75% (9 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
+| 4 | Database and cloud backend | **In review** | 78% (7 of 9) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
 | 5 | Automation and less manual work | **In review** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
 | 6 | Smart UI, UX and dashboard | **In review** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
 | 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
@@ -69,7 +69,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Password change on web and mobile
 - [x] Account deletion on web and mobile
 - [x] Multi-user isolation tests on SQLite and PostgreSQL
-- [ ] Email verification (needs a mail account)
+- [x] Email confirmation for new accounts (PR 12)
+- [ ] Send a real email from the owner's Gmail account
 - [ ] Independent human security review
 - [ ] Merge (owner)
 
@@ -93,7 +94,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Restore drill on SQLite and PostgreSQL
 - [x] Deployment configuration (container, health check, settings)
 - [x] Recovery guide
-- [ ] Neon connection tested (needs an account)
+- [x] One-click check of Neon and email settings that saves no secrets (PR 12)
+- [ ] Run that check on the owner's Neon account (owner)
 - [ ] Scheduled backups on a real host
 
 **Issues found and fixed:** the automatic copy first stopped the launcher from starting; found by the startup check.
@@ -102,7 +104,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Branch and commit:** `feature/cloud-database` at `b9556abea3aef3473342d1c833cc0ce0cdf52e54`
 
-**Blockers:** a Neon account (free tier) and a host are needed for the live test.
+**Blockers:** the owner runs the check with their Neon account, and a host is needed for the live test.
 
 **Complete when:** a disposable cloud database passes migration, backup and restore tests.
 

@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-SCRIPTS = {"": "launcher.py", "--demo": "tools/run_demo.py"}
+SCRIPTS = {"": "launcher.py", "--demo": "tools/run_demo.py", "--check": "tools/check_services.py"}
 
 
 def main() -> int:

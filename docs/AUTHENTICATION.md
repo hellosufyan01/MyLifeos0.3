@@ -47,7 +47,7 @@ Stop the application, then use the previous code **together with** the pre-migra
 | `MYLIFE_SESSION_IDLE_MINUTES` | `10080` (7 days) | Sign out after this much inactivity |
 | `MYLIFE_SESSION_DAYS` | `30` | Maximum session length |
 | `MYLIFE_BASE_URL` | unset | Public `https://` address used in reset links |
-| `MYLIFE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | unset, port `587` | STARTTLS mail for password reset. Email reset is off until host, from and base URL are set |
+| `MYLIFE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | unset, port `587` | Encrypted mail (STARTTLS, or TLS from the start on port `465`) for password reset and email confirmation. Both are off until host, from and base URL are set. See [email](CLOUD_AND_RECOVERY.md#check-the-database-and-email-first) |
 
 No application secret key is needed. Session tokens are random values held in the database as SHA-256 digests.
 
@@ -59,6 +59,7 @@ No application secret key is needed. Session tokens are random values held in th
 - **Restore:** files holding more than one account, or generated columns, are refused. The newest 10 safety copies per account are kept.
 - **CSRF:** every cookie-authenticated write needs the session's token (`X-CSRF-Token` header or `_csrf` field).
 - **Rate limits per 15 minutes:** 5 failed sign-ins per email and address, 30 per address. Per hour: 100 per email, 10 registrations per address, 3 reset emails per account.
+- **Email confirmation:** when email is set up, a new account must open an emailed link before it can use anything but sign-out, account deletion and the page that sends the link again. Links last 24 hours, work once, and are stored as digests; a new link can be asked for 4 times an hour. A password reset by email confirms the address too. Confirming also needs the account's password, or a browser already signed in to that account, so a link alone is not enough. Accounts registered while email was off are asked to confirm once it is on. Accounts from before schema version 7, and those made with `create-user`, are not (that version adds one column, `users.awaiting_email`, and one table). Turning email off releases everyone who is waiting. If someone cannot receive the email, use `reset-link`.
 - **Password change** (Settings, or the app's Account screen) asks for the current password, signs out every other device, gives this one a new session and cancels open reset links.
 - **Account deletion** asks for the email and password, then removes the account, its records, sessions and restore safety copies in one step. Whole-database copies made during an upgrade (`backups/pre-migration-*`, `pre-claim-*`) are not changed; the server owner must delete those. Whole-database backups keep the account until they are rotated out, and importing one brings it back.
 - **Demo:** the demo launcher sets `MYLIFE_DEMO_LOGIN`, which fills in the sign-in page and uses separate cookie names. Never set it on a real server.
@@ -70,11 +71,11 @@ Inherit `Owned`, query through `owned()` or `find()`, and add the table to `tran
 
 ### Shared tables
 
-`users`, `auth_sessions`, `password_resets`, `auth_attempts`, `schema_version` and `legacy_claim` are account or system tables. `preference`, `planner_mobile_operations` and `change_version` are the pre-account tables, kept so nothing is lost; no page or API reads them.
+`users`, `auth_sessions`, `password_resets`, `email_confirmations`, `auth_attempts`, `schema_version` and `legacy_claim` are account or system tables. `preference`, `planner_mobile_operations` and `change_version` are the pre-account tables, kept so nothing is lost; no page or API reads them.
 
 ## Known limitations
 
-- No email verification or multi-factor authentication.
+- No multi-factor authentication. An account that is never confirmed stays until its owner deletes it.
 - Registration reveals whether an email already has an account. Someone who knows an email can trigger its hourly sign-in or reset limit.
 - Isolation is enforced by the application. There is no database row-level security, and `user_id` stays nullable for unclaimed legacy rows.
 - The content security policy does not restrict scripts, because pages use inline handlers.

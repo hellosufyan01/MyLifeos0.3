@@ -2,7 +2,7 @@
 
 ``transfer.py`` handles one person's records. This module is for the server
 owner: it copies every account, keeps all ids, and compares both sides before
-anything is committed. Sign-in sessions and reset links are left out, so a
+anything is committed. Sign-in sessions and emailed links are left out, so a
 stolen backup cannot be used to sign in and people sign in again after a move.
 """
 import hashlib
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, func, insert, select, text
 
-NOT_COPIED = ("auth_sessions", "password_resets", "auth_attempts")
+NOT_COPIED = ("auth_sessions", "password_resets", "email_confirmations", "auth_attempts")
 # Rows the application creates by itself in a new database.
 STARTER = ("schema_version", "change_version")
 BATCH = 1000

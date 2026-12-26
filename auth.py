@@ -23,8 +23,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 # Deny by default: every endpoint not listed here needs a session.
 OPEN_ENDPOINTS = ("static", "service_worker", "health", "ready", "privacy", "terms")
-PUBLIC_ENDPOINTS = ("login", "register", "forgot_password", "reset_password", "api_login", "api_register")
+PUBLIC_ENDPOINTS = ("login", "register", "forgot_password", "reset_password", "api_login", "api_register",
+                    "confirm_email")
 PAGE_ENDPOINTS = ("dashboard", "page", "planner_home", "planning_calendar", "reports")
+# All that a new account can use until its email address is confirmed.
+UNCONFIRMED_ENDPOINTS = ("logout", "api_logout", "api_me", "api_refresh", "api_resend_confirmation", "delete_account")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ROTATION_GRACE = timedelta(seconds=60)
 PASSWORD_MIN, PASSWORD_MAX = 10, 128
@@ -72,6 +75,24 @@ def safe_next(target):
     return "/" if parts.scheme or parts.netloc else target
 
 
+def send_mail(to, subject, body, config):
+    """Send one plain-text email, always encrypted. Raises OSError or SMTPException."""
+    message = EmailMessage()
+    message["Subject"], message["From"], message["To"] = subject, config["SMTP_FROM"], to
+    message.set_content(body)
+    context = ssl.create_default_context()
+    if config["SMTP_PORT"] == 465:  # This port is encrypted from the first byte.
+        connection = smtplib.SMTP_SSL(config["SMTP_HOST"], 465, timeout=15, context=context)
+    else:
+        connection = smtplib.SMTP(config["SMTP_HOST"], config["SMTP_PORT"], timeout=15)
+    with connection as server:
+        if config["SMTP_PORT"] != 465:
+            server.starttls(context=context)
+        if config["SMTP_USER"]:
+            server.login(config["SMTP_USER"], config["SMTP_PASSWORD"])
+        server.send_message(message)
+
+
 def define_models(db):
     class User(db.Model):
         __tablename__ = "users"
@@ -81,6 +102,9 @@ def define_models(db):
         email = db.Column(db.String(254), unique=True, nullable=False)
         password_hash = db.Column(db.String(255), nullable=False)
         created = db.Column(db.DateTime, default=utcnow, nullable=False)
+        # Set for everyone who registers. It only holds an account back while the
+        # server can send email. Accounts from before this column are not marked.
+        awaiting_email = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
 
     class AuthSession(db.Model):
         __tablename__ = "auth_sessions"
@@ -103,13 +127,20 @@ def define_models(db):
         expires_at = db.Column(db.DateTime, nullable=False)
         used_at = db.Column(db.DateTime)
 
+    class EmailConfirmation(db.Model):
+        __tablename__ = "email_confirmations"
+        id = db.Column(db.Integer, primary_key=True)
+        user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+        token_hash = db.Column(db.String(64), unique=True, nullable=False)
+        expires_at = db.Column(db.DateTime, nullable=False)
+
     class AuthAttempt(db.Model):
         __tablename__ = "auth_attempts"
         id = db.Column(db.Integer, primary_key=True)
         bucket = db.Column(db.String(100), nullable=False, index=True)
         created = db.Column(db.DateTime, nullable=False, index=True)
 
-    return User, AuthSession, PasswordReset, AuthAttempt
+    return User, AuthSession, PasswordReset, EmailConfirmation, AuthAttempt
 
 
 def configure(app):
@@ -121,6 +152,7 @@ def configure(app):
         SESSION_LIFETIME=timedelta(days=int(env.get("MYLIFE_SESSION_DAYS", "30"))),
         SESSION_ROTATE=timedelta(hours=24),
         RESET_LIFETIME=timedelta(minutes=30),
+        CONFIRM_LIFETIME=timedelta(hours=24),
         BASE_URL=env.get("MYLIFE_BASE_URL", "").rstrip("/"),
         # Set only by the demo launcher: "EMAIL PASSWORD" of the made-up account.
         DEMO_LOGIN=env.get("MYLIFE_DEMO_LOGIN", "").split(),
@@ -134,9 +166,10 @@ def configure(app):
 
 def register_auth(app, db, on_user_created, erase_rows, erase_files):
     configure(app)
-    User, AuthSession, PasswordReset, AuthAttempt = define_models(db)
+    User, AuthSession, PasswordReset, EmailConfirmation, AuthAttempt = define_models(db)
     users, sessions = User.__table__, AuthSession.__table__
     resets, attempts = PasswordReset.__table__, AuthAttempt.__table__
+    confirmations = EmailConfirmation.__table__
     # Used so a missing account costs the same time as a wrong password.
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
@@ -171,7 +204,7 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             return None
         token_hash, now = digest(token), utcnow()
         background = request.headers.get("X-Background") == "1"
-        query = (select(sessions, users.c.email)
+        query = (select(sessions, users.c.email, users.c.awaiting_email)
                  .join(users, users.c.id == sessions.c.user_id)
                  .where(sessions.c.kind == kind,
                         or_(sessions.c.token_hash == token_hash,
@@ -202,10 +235,14 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         header = request.headers.get("Authorization", "")
         return header[7:].strip() if header.startswith("Bearer ") else None
 
-    def refuse(status, message):
-        response = jsonify(error=message)
+    def refuse(status, message, **details):
+        response = jsonify(error=message, **details)
         response.status_code = status
         return response
+
+    def waiting_for_email():
+        # Without working email nobody could confirm, so nobody is held back.
+        return bool(g.auth and g.auth["awaiting_email"] and mail_ready())
 
     @app.before_request
     def authenticate():
@@ -231,6 +268,10 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             supplied = request.headers.get("X-CSRF-Token") or request.form.get("_csrf", "")
             if not hmac.compare_digest(supplied.encode(), auth["csrf"].encode()):
                 return refuse(403, "Your page is out of date. Reload and try again.")
+        if waiting_for_email() and endpoint not in UNCONFIRMED_ENDPOINTS:
+            if endpoint in PAGE_ENDPOINTS and request.method in SAFE_METHODS:
+                return redirect(url_for("confirm_email"))
+            return refuse(403, "Open the link we emailed you to confirm your address first.", confirm_email=True)
         return None
 
     @app.after_request
@@ -285,14 +326,15 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
     quarter, hour = timedelta(minutes=15), timedelta(hours=1)
 
     # ---- account operations -------------------------------------------
-    def create_user(email, password):
+    def create_user(email, password, awaiting_email=False):
         email = normalize_email(email)
         check_new_password(password, email)
         hashed = generate_password_hash(password)
         with db.engine.begin() as connection:
             if connection.execute(select(users.c.id).where(users.c.email == email)).first():
                 raise ValueError("An account with that email already exists.")
-            result = connection.execute(insert(users).values(email=email, password_hash=hashed, created=utcnow()))
+            result = connection.execute(insert(users).values(
+                email=email, password_hash=hashed, created=utcnow(), awaiting_email=awaiting_email))
             user_id = result.inserted_primary_key[0]
             on_user_created(connection, user_id)
         return user_id
@@ -325,7 +367,10 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         if throttled(("register-ip", client_address(), 10, hour)):
             return None, "Too many attempts. Try again later.", 429
         try:
-            return create_user(email, password), None, 200
+            user_id = create_user(email, password, awaiting_email=True)
+            if mail_ready():
+                email_confirmation(user_id, normalize_email(email))
+            return user_id, None, 200
         except ValueError as exc:
             return None, str(exc), 400
         except db.exc.IntegrityError:
@@ -338,6 +383,49 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             connection.execute(insert(resets).values(
                 user_id=user_id, token_hash=digest(token), expires_at=utcnow() + app.config["RESET_LIFETIME"]))
         return token
+
+    def email_confirmation(user_id, email):
+        """Email a new link. Returns False when too many were asked for."""
+        if throttled(("confirm-email", str(user_id), 4, hour)):
+            return False
+        token, now = secrets.token_urlsafe(32), utcnow()
+        with db.engine.begin() as connection:
+            # Earlier links keep working: a slow first email may arrive last.
+            connection.execute(delete(confirmations).where(confirmations.c.expires_at <= now))
+            connection.execute(insert(confirmations).values(
+                user_id=user_id, token_hash=digest(token), expires_at=now + app.config["CONFIRM_LIFETIME"]))
+        send_later("send_confirmation_mail", email, app.config["BASE_URL"] + "/confirm-email#" + token)
+        return True
+
+    def confirm_address(token, password):
+        """Confirm the address behind a link. Returns (error message, status).
+
+        The link shows that someone reads the mailbox. The password, or a session
+        of that same account, shows that they are the person who registered.
+        """
+        with db.engine.connect() as connection:
+            owner = connection.execute(
+                select(users.c.id, users.c.email).join(confirmations, users.c.id == confirmations.c.user_id)
+                .where(confirmations.c.token_hash == digest(token),
+                       confirmations.c.expires_at > utcnow())).mappings().first()
+        if not owner:
+            return "This link is invalid, was already used or has expired.", 400
+        if not g.auth or g.auth["user_id"] != owner["id"]:
+            _, error, status = verify_login(owner["email"], password)
+            if error:
+                return (error if status == 429 else "That is not the password of this account."), status
+        with db.engine.begin() as connection:
+            address_confirmed(connection, owner["id"])
+        return None, 200
+
+    def link_waiting(user_id):
+        with db.engine.connect() as connection:
+            return connection.execute(select(confirmations.c.id).where(
+                confirmations.c.user_id == user_id, confirmations.c.expires_at > utcnow())).first() is not None
+
+    def address_confirmed(connection, user_id):
+        connection.execute(update(users).where(users.c.id == user_id).values(awaiting_email=False))
+        connection.execute(delete(confirmations).where(confirmations.c.user_id == user_id))
 
     def consume_reset_token(token, password):
         now = utcnow()
@@ -357,6 +445,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             connection.execute(update(users).where(users.c.id == row["user_id"])
                                .values(password_hash=generate_password_hash(password)))
             connection.execute(delete(sessions).where(sessions.c.user_id == row["user_id"]))
+            # The reset link went to the same address.
+            address_confirmed(connection, row["user_id"])
 
     def mail_ready():
         return bool(app.config["SMTP_HOST"] and app.config["SMTP_FROM"] and app.config["BASE_URL"])
@@ -367,20 +457,28 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         return (app.config["BASE_URL"] or "http://127.0.0.1:5052") + "/reset-password#" + token
 
     def send_reset_mail(email, link, config):
-        message = EmailMessage()
-        message["Subject"], message["From"], message["To"] = "Reset your MyLife OS password", config["SMTP_FROM"], email
-        message.set_content("Use this link within 30 minutes to choose a new password:\n\n" + link +
-                            "\n\nIf you did not ask for this, you can ignore this email.")
         try:
-            with smtplib.SMTP(config["SMTP_HOST"], config["SMTP_PORT"], timeout=15) as server:
-                server.starttls(context=ssl.create_default_context())
-                if config["SMTP_USER"]:
-                    server.login(config["SMTP_USER"], config["SMTP_PASSWORD"])
-                server.send_message(message)
+            send_mail(email, "Reset your MyLife OS password",
+                      "Use this link within 30 minutes to choose a new password:\n\n" + link +
+                      "\n\nIf you did not ask for this, you can ignore this email.", config)
         except (OSError, smtplib.SMTPException):
             app.logger.error("Password reset email could not be sent.")
 
-    app.extensions["send_reset_mail"] = send_reset_mail
+    def send_confirmation_mail(email, link, config):
+        try:
+            send_mail(email, "Confirm your email for MyLife OS",
+                      "Someone created a MyLife OS account with this address. If it was you, open this link "
+                      "within 24 hours to confirm it:\n\n" + link +
+                      "\n\nIf it was not you, do not open the link. You can ignore this email.", config)
+        except (OSError, smtplib.SMTPException):
+            app.logger.error("Confirmation email could not be sent.")
+
+    app.extensions.update(send_reset_mail=send_reset_mail, send_confirmation_mail=send_confirmation_mail)
+
+    def send_later(sender, email, link):
+        # Off the request thread, so a slow mail server does not hold up the page
+        # and the response time does not reveal which accounts exist.
+        threading.Thread(target=app.extensions[sender], args=(email, link, dict(app.config)), daemon=True).start()
 
     # ---- browser pages -------------------------------------------------
     def form_page(template, status=200, **context):
@@ -457,10 +555,7 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
                              error="Too many attempts. Try again later.")
         user = find_user(email) if mail_ready() else None
         if user:
-            link = reset_url(create_reset_token(user["id"]))
-            # Sent off the request thread so response time does not reveal accounts.
-            threading.Thread(target=app.extensions["send_reset_mail"],
-                             args=(user["email"], link, dict(app.config)), daemon=True).start()
+            send_later("send_reset_mail", user["email"], reset_url(create_reset_token(user["id"])))
         # The same answer whether or not the account exists.
         return form_page("forgot.html", mail_ready=mail_ready(), sent=True)
 
@@ -483,6 +578,30 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         clear_cookie(response, "mylife_session")
         return response
 
+    @app.route("/confirm-email", methods=["GET", "POST"])
+    def confirm_email():
+        """Confirm with the emailed link, or ask for the link again."""
+        waiting = waiting_for_email()
+        page = dict(email=g.auth["email"] if waiting else "", signed_in=bool(g.auth),
+                    was_sent=waiting and link_waiting(g.user_id))
+        if request.method == "GET":
+            return form_page("confirm.html", **page)
+        check_form_token()
+        if request.form.get("resend"):
+            if not waiting:
+                return redirect("/")
+            if not email_confirmation(g.user_id, g.auth["email"]):
+                return form_page("confirm.html", 429, error="Too many attempts. Try again in an hour.", **page)
+            return form_page("confirm.html", sent=True, **page)
+        if throttled(("confirm-ip", client_address(), 20, quarter)):
+            return form_page("confirm.html", 429, error="Too many attempts. Try again later.", **page)
+        token = request.form.get("token", "")[:200]
+        error, status = confirm_address(token, request.form.get("password", ""))
+        if error:
+            # Keep the link in the form when only the password was wrong.
+            return form_page("confirm.html", status, error=error, token=token if status != 400 else "", **page)
+        return form_page("confirm.html", done=True, signed_in=bool(g.auth))
+
     # ---- token API for the mobile client -------------------------------
     def json_body():
         data = request.get_json(silent=True)
@@ -491,7 +610,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
     def issue_token(user_id, email):
         with db.engine.begin() as connection:
             token, expires = create_session(connection, user_id, "mobile")
-        return jsonify(token=token, email=email, expires_at=expires.isoformat() + "Z")
+        return jsonify(token=token, email=email, expires_at=expires.isoformat() + "Z",
+                       confirm_email=bool(find_user(email)["awaiting_email"] and mail_ready()))
 
     @app.post("/api/v1/auth/login")
     def api_login():
@@ -507,7 +627,14 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
 
     @app.get("/api/v1/auth/me")
     def api_me():
-        return jsonify(email=g.auth["email"], expires_at=g.auth["expires_at"].isoformat() + "Z")
+        return jsonify(email=g.auth["email"], expires_at=g.auth["expires_at"].isoformat() + "Z",
+                       confirm_email=waiting_for_email())
+
+    @app.post("/api/v1/auth/resend-confirmation")
+    def api_resend_confirmation():
+        if waiting_for_email() and not email_confirmation(g.user_id, g.auth["email"]):
+            return refuse(429, "Too many attempts. Try again in an hour.")
+        return jsonify(ok=True)
 
     @app.post("/api/v1/auth/logout")
     def api_logout():

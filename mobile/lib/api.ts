@@ -36,7 +36,7 @@ async function call(server:string,path:string,body:object|undefined,token:string
     });
     const result=await response.json();
     if(!response.ok) throw Object.assign(Error(result.error || 'Request failed'),
-      {status:response.status,current:result.current,fields:result.fields});
+      {status:response.status,current:result.current,fields:result.fields,confirmEmail:result.confirm_email===true});
     return result;
   } finally {clearTimeout(timer);}
 }
@@ -94,6 +94,13 @@ export async function signIn(server:string,email:string,password:string,register
   await setting('account:'+key,result.email);
   await writeToken(key,result.token);
   await setting('renewed:'+key,String(Date.now()));
+}
+// True while the server still waits for this account's email address to be confirmed.
+export async function awaitingEmail(server:string):Promise<boolean> {
+  return (await request(server,'auth/me')).confirm_email===true;
+}
+export async function resendConfirmation(server:string) {
+  await request(server,'auth/resend-confirmation',{});
 }
 export async function changePassword(server:string,current:string,password:string) {
   const key=clean(server);

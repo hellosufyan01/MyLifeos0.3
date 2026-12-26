@@ -28,7 +28,7 @@ PEOPLE = {
     "ALPHA": dict(expense="4321.00", income="98765.00", study=95, fitness=47, progress=60, water=900),
     "BRAVO": dict(expense="150.00", income="2000.00", study=20, fitness=15, progress=10, water=250),
 }
-GLOBAL_TABLES = {"users", "auth_sessions", "password_resets", "auth_attempts", "schema_version",
+GLOBAL_TABLES = {"users", "auth_sessions", "password_resets", "email_confirmations", "auth_attempts", "schema_version",
                  "legacy_claim",
                  # Pre-account tables, kept only so their data is not lost. No route reads them.
                  "preference", "planner_mobile_operations", "change_version"}

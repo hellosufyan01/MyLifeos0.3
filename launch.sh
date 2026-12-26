@@ -27,4 +27,7 @@ unset DATABASE_URL MYLIFE_DATABASE
 if [ "${1:-}" = "--demo" ]; then
     exec .venv/bin/python tools/run_demo.py
 fi
+if [ "${1:-}" = "--check" ]; then
+    exec .venv/bin/python tools/check_services.py
+fi
 exec .venv/bin/python launcher.py
