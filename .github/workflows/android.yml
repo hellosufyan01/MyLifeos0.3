@@ -93,20 +93,10 @@ jobs:
           fi
           cp "$apk" "$RUNNER_TEMP/MyLifeOS-test.apk"
           sha256sum "$RUNNER_TEMP/MyLifeOS-test.apk"
-      - name: Install the phone build in the emulator
-        run: |
-          adb uninstall com.mylifeos.personal03
-          adb install "$RUNNER_TEMP/MyLifeOS-test.apk"
-          adb logcat -c
-          adb shell am start -W -n com.mylifeos.personal03/.MainActivity
-          for _ in $(seq 40); do
-            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-            adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q 'text="New task"' && echo "The phone build starts" && exit 0
-            sleep 3
-          done
-          adb logcat -d -t 80 '*:E'; exit 1
       # Not zipped, so that a phone can open it straight after the download.
       - uses: actions/upload-artifact@v7
         with:
           path: ${{ runner.temp }}/MyLifeOS-test.apk
           archive: false
+      - name: Install and start the phone build in the emulator
+        run: python -B tests/android_check.py --starts "$RUNNER_TEMP/MyLifeOS-test.apk"

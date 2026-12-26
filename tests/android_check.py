@@ -2,6 +2,7 @@
 
 Usage: python tests/android_check.py APK [SCREENSHOT_DIR]. Needs adb and one running emulator.
 The APK must allow plain HTTP, because the server runs next to the emulator.
+With --starts before the APK, it only installs that file and opens it, for the build made for phones.
 """
 import json
 import os
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.mylifeos.personal03"
 SERVER = "http://127.0.0.1:5052"
 EMAIL, PASSWORD = "phone@example.test", "correct-horse-battery"
-SHOTS = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+SHOTS = Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] != "--starts" else None
 
 
 def adb(*command, check=True):
@@ -165,6 +166,20 @@ def check(apk):
     done("no crashes")
 
 
+def check_starts(apk):
+    adb("uninstall", PACKAGE, check=False)
+    adb("install", apk)
+    shell("logcat", "-c", check=False)
+    shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+    try:
+        wait("Add task", 150)  # Slow: the emulator translates a phone's processor.
+    except AssertionError:
+        print("Process:", shell("pidof", PACKAGE, check=False) or "not running")
+        print(shell("logcat -d -t 150 *:W", check=False)[-8000:])
+        raise
+    done("the phone build installs and starts")
+
+
 def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         env = os.environ | {"MYLIFE_DATABASE": str(Path(folder) / "phone.db"), "MYLIFE_ALLOW_REGISTRATION": "1"}
@@ -188,4 +203,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1] == "--starts":
+        check_starts(sys.argv[2])
+    else:
+        main()
