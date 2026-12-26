@@ -66,12 +66,18 @@ def safe_next(target):
 
 
 def send_mail(to, subject, body, config):
-    """Send one plain-text email over STARTTLS. Raises OSError or SMTPException."""
+    """Send one plain-text email, always encrypted. Raises OSError or SMTPException."""
     message = EmailMessage()
     message["Subject"], message["From"], message["To"] = subject, config["SMTP_FROM"], to
     message.set_content(body)
-    with smtplib.SMTP(config["SMTP_HOST"], config["SMTP_PORT"], timeout=15) as server:
-        server.starttls(context=ssl.create_default_context())
+    context = ssl.create_default_context()
+    if config["SMTP_PORT"] == 465:  # This port is encrypted from the first byte.
+        connection = smtplib.SMTP_SSL(config["SMTP_HOST"], 465, timeout=15, context=context)
+    else:
+        connection = smtplib.SMTP(config["SMTP_HOST"], config["SMTP_PORT"], timeout=15)
+    with connection as server:
+        if config["SMTP_PORT"] != 465:
+            server.starttls(context=context)
         if config["SMTP_USER"]:
             server.login(config["SMTP_USER"], config["SMTP_PASSWORD"])
         server.send_message(message)

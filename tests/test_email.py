@@ -190,9 +190,35 @@ class CheckServicesTests(MailTestCase):
         steps, message = FakeServer.sent[0]
         self.assertEqual(steps, [("smtp.gmail.com", 587), "tls", ("me@example.test", "abcdefghijklmnop")])
         self.assertEqual(message["To"], "me@example.test")
-        FakeServer.error = smtplib.SMTPAuthenticationError(535, b"no")
-        with self.assertRaisesRegex(check_services.CheckFailed, "app password"):
-            check_services.check_mail("me@example.test", "wrong")
+        FakeServer.error = smtplib.SMTPAuthenticationError(535, b"private detail")
+        with self.assertRaisesRegex(check_services.CheckFailed, r"refused the sign-in \(code 535\)") as caught:
+            check_services.check_mail("me@example.test", "a" * 16)
+        self.assertNotIn("private", str(caught.exception))
+
+    def test_a_bad_paste_is_not_blamed_on_the_network(self):
+        check_services.check_mail("me@example.test", "abcd\u00a0efgh\u200b ijkl\u2069 mnop\x16")
+        self.assertEqual(FakeServer.sent.pop()[0][2][1], "abcdefghijklmnop")
+        for wrong in ("", "\u2022" * 16, "abcd efgh ijkl mno", "normal-Password1"):
+            with self.assertRaisesRegex(check_services.CheckFailed, "exactly 16 letters"):
+                check_services.check_mail("me@example.test", wrong)
+        with self.assertRaisesRegex(check_services.CheckFailed, "complete email address"):
+            check_services.check_mail("me", "a" * 16)
+        self.assertEqual(FakeServer.sent, [])
+
+    def test_a_blocked_port_is_reported_only_when_both_are_blocked(self):
+        blocked = mock.Mock(side_effect=TimeoutError("timed out"))
+        with mock.patch("auth.smtplib.SMTP", blocked), \
+                mock.patch("auth.smtplib.SMTP_SSL", lambda host, port, timeout, context: FakeServer(host, port, timeout)):
+            self.assertEqual(check_services.check_mail("me@example.test", "a" * 16), 465)
+        self.assertEqual(FakeServer.sent[0][0], [("smtp.gmail.com", 465), ("me@example.test", "a" * 16)])
+        with mock.patch("auth.smtplib.SMTP", blocked), mock.patch("auth.smtplib.SMTP_SSL", blocked), \
+                self.assertRaisesRegex(check_services.CheckFailed, "port 587: TimeoutError, port 465: TimeoutError"):
+            check_services.check_mail("me@example.test", "a" * 16)
+
+    def test_an_untrusted_connection_is_named(self):
+        with mock.patch("auth.smtplib.SMTP", mock.Mock(side_effect=check_services.ssl.SSLCertVerificationError())), \
+                self.assertRaisesRegex(check_services.CheckFailed, "could not be trusted"):
+            check_services.check_mail("me@example.test", "a" * 16)
 
     @unittest.skipIf(support.USES_SQLITE, "needs PostgreSQL")
     def test_trial_runs_the_app_and_leaves_nothing_behind(self):

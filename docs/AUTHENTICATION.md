@@ -47,7 +47,7 @@ Stop the application, then use the previous code **together with** the pre-migra
 | `MYLIFE_SESSION_IDLE_MINUTES` | `10080` (7 days) | Sign out after this much inactivity |
 | `MYLIFE_SESSION_DAYS` | `30` | Maximum session length |
 | `MYLIFE_BASE_URL` | unset | Public `https://` address used in reset links |
-| `MYLIFE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | unset, port `587` | STARTTLS mail for password reset and email confirmation. Both are off until host, from and base URL are set. See [email](CLOUD_AND_RECOVERY.md#check-the-database-and-email-first) |
+| `MYLIFE_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | unset, port `587` | Encrypted mail (STARTTLS, or TLS from the start on port `465`) for password reset and email confirmation. Both are off until host, from and base URL are set. See [email](CLOUD_AND_RECOVERY.md#check-the-database-and-email-first) |
 
 No application secret key is needed. Session tokens are random values held in the database as SHA-256 digests.
 

@@ -11,10 +11,13 @@ or changed.
 """
 import getpass
 import os
+import re
 import secrets
 import smtplib
+import ssl
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 try:
@@ -117,21 +120,42 @@ def trial():
     assert client.get("/health/ready").status_code == 200, "ready"
 
 
-def check_mail(address, password, host=GMAIL, port=587):
-    """Send one test email from the address to itself."""
+def visible(text):
+    """Drop spaces and the invisible characters that copying from a web page can add."""
+    return "".join(char for char in text if not char.isspace() and unicodedata.category(char) not in ("Cc", "Cf"))
+
+
+def check_mail(address, password, host=GMAIL, ports=(587, 465)):
+    """Send one test email from the address to itself. Returns the port that worked."""
     from auth import send_mail
-    if host == GMAIL:
-        # Google shows app passwords in groups of four.
-        password = "".join(password.split())
-    config = dict(SMTP_HOST=host, SMTP_PORT=port, SMTP_USER=address, SMTP_PASSWORD=password, SMTP_FROM=address)
-    try:
-        send_mail(address, "MyLife OS can send email", "This test came from the MyLife OS check on your computer. "
-                  "Password reset and confirmation emails will come from this address.", config)
-    except smtplib.SMTPAuthenticationError:
-        raise CheckFailed("Sign-in was refused. Use a 16-letter app password, not your normal Gmail password.") from None
-    except (OSError, smtplib.SMTPException, ValueError):
-        raise CheckFailed("The test email could not be sent. Some college and office networks block this. "
-                          "Try another network.") from None
+    address, password = visible(address), visible(password)
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", address) or not address.isascii():
+        raise CheckFailed("That is not a complete email address.")
+    if host == GMAIL and not re.fullmatch(r"[A-Za-z0-9]{16}", password):
+        raise CheckFailed(f"An app password is exactly 16 letters, but {len(password)} characters arrived. "
+                          "Nothing was sent. Copy it again, or type it by hand.")
+    unreachable = []
+    for port in ports:
+        config = dict(SMTP_HOST=host, SMTP_PORT=port, SMTP_USER=address, SMTP_PASSWORD=password, SMTP_FROM=address)
+        try:
+            send_mail(address, "MyLife OS can send email", "This test came from the MyLife OS service check. "
+                      "Password reset and confirmation emails will come from this address.", config)
+            return port
+        except smtplib.SMTPAuthenticationError as exc:
+            raise CheckFailed(f"Gmail was reached but refused the sign-in (code {exc.smtp_code}). Check the address, "
+                              "and use an app password made in that same account, not its normal password.") from None
+        except smtplib.SMTPServerDisconnected:
+            raise CheckFailed("Gmail was reached but closed the connection. Wait 15 minutes and try again.") from None
+        except smtplib.SMTPException as exc:
+            # The reply itself can repeat the address, so only its kind is shown.
+            raise CheckFailed(f"Gmail was reached but did not accept the message ({type(exc).__name__}).") from None
+        except ssl.SSLError:
+            raise CheckFailed("The encrypted connection could not be trusted. A network filter or antivirus "
+                              "program may be reading it. Nothing was sent.") from None
+        except OSError as exc:
+            unreachable.append(f"port {port}: {type(exc).__name__}")
+    raise CheckFailed("This network does not let programs reach the mail server (" + ", ".join(unreachable) +
+                      "). Your address and password were not tried, so they may be fine.")
 
 
 def main():
@@ -153,8 +177,8 @@ def main():
     address = input("\nGmail address that sends the app's emails (Enter to skip): ").strip()
     if address:
         try:
-            check_mail(address, getpass.getpass("App password for that address: "))
-            print("  Email OK. Look for the test message in that inbox.")
+            port = check_mail(address, getpass.getpass("App password for that address: "))
+            print(f"  Email OK on port {port}. Look for the test message in that inbox.")
         except CheckFailed as exc:
             failed = True
             print("  Email problem:", exc)

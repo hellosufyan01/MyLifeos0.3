@@ -52,7 +52,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
-| Email branch | **177 backend** tests on SQLite (1 skipped, needs PostgreSQL), 24 mobile tests, all browser checks, the demo path, and a confirmation email delivered over an encrypted connection to a local mail server passed. The service check passed on PostgreSQL 16. Not run with real Neon or Gmail |
+| Email branch | **180 backend** tests on SQLite (1 skipped, needs PostgreSQL), 24 mobile tests, all browser checks, the demo path, and a confirmation email delivered over an encrypted connection to a local mail server passed. The service check passed on PostgreSQL 16. Not run with real Neon or Gmail |
 | Leftovers branch | **164 backend**, 23 mobile and 8 two-device tests, all browser checks and the demo path passed |
 | Phase 10 branch, SQLite | **158 passed**, all browser checks and the demo path passed |
 | Phase 10 branch, 20 simulated people, SQLite and PostgreSQL 16 | 1,200 requests each, no errors |
@@ -102,7 +102,7 @@ sh launch.sh --demo
 ## Next steps
 
 2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
-3. When the owner reports that the service check passes, plan a hosted trial with made-up data. It needs their approval of a host.
+3. When the owner reports that the service check passes (its first run on 26 December failed at the email step; the cause was hidden by a vague message, since fixed), plan a hosted trial with made-up data. It needs their approval of a host.
 4. Phase 4: try backup and restore from `docs/CLOUD_AND_RECOVERY.md` on a Neon trial branch.
 6. Phase 6 remainder: test with a screen reader.
 7. Phase 7 remainder: try the app on a real Android phone.
