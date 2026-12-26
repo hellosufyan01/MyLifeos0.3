@@ -12,7 +12,7 @@
 <section><h2>Data management</h2><div class="actions"><a class="chip" href="/backup">Download SQLite backup</a><a class="chip" href="/export">Export JSON</a></div>
 <p>Backups and exports contain only your records. Restoring replaces your records, and a copy of them is saved on the server first.</p>
 <form data-ajax data-confirm="Replace your records with this backup?" action="/restore" enctype="multipart/form-data"><label>SQLite backup<input type="file" name="backup" accept=".db" required></label><button>Restore backup</button></form></section>
-<section><h2>Delete account</h2><p>This removes your account and all your records from this app. It cannot be undone, so download a backup first if you may want them later.</p>
+<section><h2>Delete account</h2><p>This removes your account and all your records from this app. It cannot be undone, so download a backup first if you may want them later. Backups the server owner has already made may keep a copy until they are replaced.</p>
 <form data-ajax data-confirm="Delete your account and all your records? This cannot be undone." action="/api/v1/auth/delete-account">
 <label>Your email<input name="email" type="email" autocomplete="off" maxlength="254" required></label>
 <label>Your password<input name="current" type="password" autocomplete="current-password" maxlength="128" required></label>

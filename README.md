@@ -28,7 +28,9 @@ The script creates a project-local `.venv`, installs dependencies on first launc
 
 The default database is the SQLite file `mylife_v03.db` beside the application. It is created and initialized automatically when the app starts for the first time. Later launches use the same file, so records persist. The one-click launchers deliberately use this local database and ignore `DATABASE_URL` and `MYLIFE_DATABASE` inherited from the computer. The database is excluded from Git. Back up the file before moving or deleting it.
 
-Each computer has its own independent local database. A hosted database is **not required**. The optional `DATABASE_URL` selects a PostgreSQL database when the app is started with `python app.py` or a WSGI server. The test suite and the schema upgrade run against PostgreSQL 17 in CI. Neon itself has not been tested, and nothing copies local records to a hosted database yet.
+Each computer has its own independent local database. A hosted database is **not required**. The optional `DATABASE_URL` selects a PostgreSQL database when the app is started with `python app.py` or a WSGI server. The test suite and the schema upgrade run against PostgreSQL 17 in CI. Neon itself has not been tested. [Cloud database and recovery](docs/CLOUD_AND_RECOVERY.md) explains backups, restoring, and moving local records to PostgreSQL.
+
+The one-click launcher saves a copy of your database in `backups/` about once a day and keeps the newest 7. They are on the same computer, so also copy one somewhere else from time to time.
 
 ## Accounts
 

@@ -21,7 +21,7 @@ The first start of this version changes the database schema (version 5 to 6). Th
 
 ### PostgreSQL and Neon
 
-Take a `pg_dump` or create a Neon branch first, and try the upgrade on that copy. Start one instance for the upgrade, then run `claim-legacy-data` with the same `DATABASE_URL`. This project has no tool for moving SQLite data into PostgreSQL.
+Take a `pg_dump` or create a Neon branch first, and try the upgrade on that copy. Start one instance for the upgrade, then run `claim-legacy-data` with the same `DATABASE_URL`. To move SQLite data into PostgreSQL, see [cloud database and recovery](CLOUD_AND_RECOVERY.md).
 
 ### Rolling back
 
@@ -60,7 +60,7 @@ No application secret key is needed. Session tokens are random values held in th
 - **CSRF:** every cookie-authenticated write needs the session's token (`X-CSRF-Token` header or `_csrf` field).
 - **Rate limits per 15 minutes:** 5 failed sign-ins per email and address, 30 per address. Per hour: 100 per email, 10 registrations per address, 3 reset emails per account.
 - **Password change** (Settings, or the app's Account screen) asks for the current password, signs out every other device, gives this one a new session and cancels open reset links.
-- **Account deletion** asks for the email and password, then removes the account, its records, sessions and restore safety copies in one step. Whole-database copies made during an upgrade (`backups/pre-migration-*`, `pre-claim-*`) are not changed; the server owner must delete those.
+- **Account deletion** asks for the email and password, then removes the account, its records, sessions and restore safety copies in one step. Whole-database copies made during an upgrade (`backups/pre-migration-*`, `pre-claim-*`) are not changed; the server owner must delete those. Whole-database backups keep the account until they are rotated out, and importing one brings it back.
 - **Demo:** the demo launcher sets `MYLIFE_DEMO_LOGIN`, which fills in the sign-in page and uses separate cookie names. Never set it on a real server.
 - **Ownership:** every private table has `user_id`. Routes filter with `owned()` and `find()` from `ownership.py`; a session guard filters ORM queries again and raises if no user is set. Another user's record id returns 404.
 
