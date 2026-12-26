@@ -41,8 +41,16 @@ def digest(value):
     return hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()
 
 
+def clean_text(value, controls=False):
+    """The text, or "" when it holds what cannot be stored: broken Unicode, or control characters."""
+    if not isinstance(value, str) or any(0xD800 <= ord(char) <= 0xDFFF or (ord(char) < 32 and not controls)
+                                         for char in value.strip()):
+        return ""
+    return value
+
+
 def normalize_email(value):
-    email = value.strip().lower() if isinstance(value, str) else ""
+    email = clean_text(value).strip().lower()
     if len(email) > 254 or not EMAIL.match(email):
         raise ValueError("Enter a valid email address.")
     return email
@@ -51,6 +59,8 @@ def normalize_email(value):
 def check_new_password(password, email):
     if not isinstance(password, str) or not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
         raise ValueError(f"Use a password of {PASSWORD_MIN} to {PASSWORD_MAX} characters.")
+    if not clean_text(password, controls=True):
+        raise ValueError("Use ordinary letters, numbers and symbols in your password.")
     if password.strip().lower() == email or not password.strip():
         raise ValueError("Choose a password that is harder to guess.")
 
@@ -92,8 +102,8 @@ def define_models(db):
         email = db.Column(db.String(254), unique=True, nullable=False)
         password_hash = db.Column(db.String(255), nullable=False)
         created = db.Column(db.DateTime, default=utcnow, nullable=False)
-        # Only set for accounts registered while the server can send email, so
-        # older accounts are never locked out.
+        # Set for everyone who registers. It only holds an account back while the
+        # server can send email. Accounts from before this column are not marked.
         awaiting_email = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
 
     class AuthSession(db.Model):
@@ -210,7 +220,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             # Automatic polling must not keep an abandoned tab signed in forever.
             if not background and now - row["last_seen"] > timedelta(seconds=60):
                 connection.execute(update(sessions).where(sessions.c.id == row["id"]).values(last_seen=now))
-            if (kind == "web" and not background and row["token_hash"] == token_hash
+            # A sign-in form replaces this session, so it is not renewed there.
+            if (kind == "web" and not background and request.endpoint not in PUBLIC_ENDPOINTS and row["token_hash"] == token_hash
                     and now - row["rotated_at"] > app.config["SESSION_ROTATE"]):
                 fresh = secrets.token_urlsafe(32)
                 changed = connection.execute(
@@ -334,8 +345,7 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
 
     def verify_login(email, password):
         """Return (user, error message, status)."""
-        email = email.strip().lower()[:254] if isinstance(email, str) else ""
-        password = password if isinstance(password, str) else ""
+        email, password = clean_text(email).strip().lower()[:254], clean_text(password, controls=True)
         pair = email + "|" + client_address()
         if throttled(("login-pair", pair, 5, quarter), ("login-ip", client_address(), 30, quarter),
                      ("login-email", email, 100, hour)):
@@ -357,7 +367,7 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         if throttled(("register-ip", client_address(), 10, hour)):
             return None, "Too many attempts. Try again later.", 429
         try:
-            user_id = create_user(email, password, awaiting_email=mail_ready())
+            user_id = create_user(email, password, awaiting_email=True)
             if mail_ready():
                 email_confirmation(user_id, normalize_email(email))
             return user_id, None, 200
@@ -387,15 +397,31 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         send_later("send_confirmation_mail", email, app.config["BASE_URL"] + "/confirm-email#" + token)
         return True
 
-    def confirm_address(token):
-        """Returns False for an unknown or expired link."""
+    def confirm_address(token, password):
+        """Confirm the address behind a link. Returns (error message, status).
+
+        The link shows that someone reads the mailbox. The password, or a session
+        of that same account, shows that they are the person who registered.
+        """
+        with db.engine.connect() as connection:
+            owner = connection.execute(
+                select(users.c.id, users.c.email).join(confirmations, users.c.id == confirmations.c.user_id)
+                .where(confirmations.c.token_hash == digest(token),
+                       confirmations.c.expires_at > utcnow())).mappings().first()
+        if not owner:
+            return "This link is invalid, was already used or has expired.", 400
+        if not g.auth or g.auth["user_id"] != owner["id"]:
+            _, error, status = verify_login(owner["email"], password)
+            if error:
+                return (error if status == 429 else "That is not the password of this account."), status
         with db.engine.begin() as connection:
-            user_id = connection.execute(select(confirmations.c.user_id).where(
-                confirmations.c.token_hash == digest(token), confirmations.c.expires_at > utcnow())).scalar()
-            if user_id is None:
-                return False
-            address_confirmed(connection, user_id)
-        return True
+            address_confirmed(connection, owner["id"])
+        return None, 200
+
+    def link_waiting(user_id):
+        with db.engine.connect() as connection:
+            return connection.execute(select(confirmations.c.id).where(
+                confirmations.c.user_id == user_id, confirmations.c.expires_at > utcnow())).first() is not None
 
     def address_confirmed(connection, user_id):
         connection.execute(update(users).where(users.c.id == user_id).values(awaiting_email=False))
@@ -470,9 +496,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
 
     def signed_in(user_id, target):
         with db.engine.begin() as connection:
-            old = request.cookies.get(cookie_name("mylife_session"))
-            if old:
-                connection.execute(delete(sessions).where(sessions.c.token_hash == digest(old)))
+            if g.auth:
+                connection.execute(delete(sessions).where(sessions.c.id == g.auth["id"]))
             token, _ = create_session(connection, user_id, "web")
         response = redirect(target)
         set_cookie(response, "mylife_session", token, int(app.config["SESSION_LIFETIME"].total_seconds()))
@@ -557,7 +582,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
     def confirm_email():
         """Confirm with the emailed link, or ask for the link again."""
         waiting = waiting_for_email()
-        page = dict(email=g.auth["email"] if waiting else "", signed_in=bool(g.auth))
+        page = dict(email=g.auth["email"] if waiting else "", signed_in=bool(g.auth),
+                    was_sent=waiting and link_waiting(g.user_id))
         if request.method == "GET":
             return form_page("confirm.html", **page)
         check_form_token()
@@ -569,8 +595,11 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             return form_page("confirm.html", sent=True, **page)
         if throttled(("confirm-ip", client_address(), 20, quarter)):
             return form_page("confirm.html", 429, error="Too many attempts. Try again later.", **page)
-        if not confirm_address(request.form.get("token", "")[:200]):
-            return form_page("confirm.html", 400, error="This link is invalid, was already used or has expired.", **page)
+        token = request.form.get("token", "")[:200]
+        error, status = confirm_address(token, request.form.get("password", ""))
+        if error:
+            # Keep the link in the form when only the password was wrong.
+            return form_page("confirm.html", status, error=error, token=token if status != 400 else "", **page)
         return form_page("confirm.html", done=True, signed_in=bool(g.auth))
 
     # ---- token API for the mobile client -------------------------------
@@ -638,7 +667,7 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         if throttled(("confirm-password", key, 5, quarter)):
             return refuse(429, "Too many attempts. Wait 15 minutes and try again.")
         user = find_user(g.auth["email"])
-        if (not user or not isinstance(password, str)
+        if (not user or not clean_text(password, controls=True)
                 or not check_password_hash(user["password_hash"], password[:PASSWORD_MAX + 1])):
             # Not 401: clients treat that as an expired session and sign out.
             return refuse(400, "Your current password is incorrect.")
@@ -664,14 +693,17 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         with db.engine.begin() as connection:
             connection.execute(update(users).where(users.c.id == g.user_id).values(password_hash=hashed))
             connection.execute(delete(resets).where(resets.c.user_id == g.user_id))
-            # Every other device is signed out. This browser gets a new token.
+            # Every other device is signed out. This one gets a new token.
             connection.execute(delete(sessions).where(sessions.c.user_id == g.user_id,
                                                       sessions.c.id != g.auth["id"]))
-            if g.auth["kind"] == "web":
-                connection.execute(update(sessions).where(sessions.c.id == g.auth["id"]).values(
-                    token_hash=digest(fresh), previous_hash=None, rotated_at=now))
-                g.fresh_token = (fresh, int((g.auth["expires_at"] - now).total_seconds()))
-        return jsonify(ok=True, message="Password changed. Other devices were signed out.")
+            connection.execute(update(sessions).where(sessions.c.id == g.auth["id"]).values(
+                token_hash=digest(fresh), previous_hash=None, rotated_at=now))
+        result = dict(ok=True, message="Password changed. Other devices were signed out.")
+        if g.auth["kind"] == "web":
+            g.fresh_token = (fresh, int((g.auth["expires_at"] - now).total_seconds()))
+        else:
+            result["token"] = fresh
+        return jsonify(result)
 
     @app.post("/api/v1/auth/delete-account")
     def delete_account():
