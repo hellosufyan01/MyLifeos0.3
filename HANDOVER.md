@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 9, optional AI assistant. **Current task:** the parts that need no provider, such as consent settings. Phase 2 is merged. Phases 3 to 8 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 are in review.
 
 ## Repository state
 
@@ -97,7 +97,7 @@ sh launch.sh --demo
 6. Phase 6 remainder: dashboard ordering, loading states.
 7. Phase 7 remainder: try the app on a real Android phone.
 8. Phase 8 remainder: try offline use on a real phone.
-9. Phase 9: the owner chooses an AI provider and approves how consent works.
+9. Phase 9 is deferred. Do not start it until the owner asks.
 
 ## Rules
 

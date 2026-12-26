@@ -14,7 +14,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 6 | Smart UI, UX and dashboard | **In review** | 62% (5 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
 | 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
 | 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
-| 9 | AI personal assistant | Not started | 0% (0 of 5) | None yet |
+| 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
 | 10 | Public beta and product launch | Not started | 0% (0 of 5) | None yet |
 
 ## Phase 1: Project audit and stability

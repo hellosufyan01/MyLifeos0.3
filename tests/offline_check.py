@@ -52,6 +52,8 @@ def sign_in(page, email):
     page.wait_for_url(BASE + "/")
 
 
+# After sending, a page refreshes itself. Navigating during that refresh can hang,
+# so the steps below first wait for something only the refreshed page shows.
 def all_sent(page):
     page.wait_for_function("!Object.keys(localStorage).some(key => key.startsWith('mylife-change-'))")
     page.wait_for_load_state()
@@ -148,11 +150,11 @@ def run(browser, database):
             phone.screenshot(path=os.environ["SCREENSHOTS"] + "/choose-version.png")
         phone.get_by_role("button", name="Keep mine").click()
         all_sent(phone)
+        phone.locator(".record").get_by_text("Phone title", exact=True).wait_for()
         row = phone.request.get(BASE + "/api/v1/records/tasks").json()[0]
         assert (row["title"], row["due"], row["category"]) == ("Phone title", "2030-01-02", "Phone category"), row
 
         # Unsent changes are never shown to, or sent as, another account.
-        phone.goto(BASE + "/page/tasks")
         phone.route("**/api/v1/**", lambda route: route.abort())
         add(phone, "Private to the first person")
         phone.get_by_text("1 change is waiting on this device").wait_for()
@@ -164,8 +166,9 @@ def run(browser, database):
         assert phone.locator("#pending").is_hidden() and titles(phone) == []
         phone.context.clear_cookies()
         sign_in(phone, "offline@example.test")
+        all_sent(phone)
+        phone.locator(".grid").get_by_text("Private to the first person").first.wait_for()
         phone.goto(BASE + "/page/tasks")
-        phone.get_by_text("Private to the first person", exact=True).first.wait_for()
 
         # Signing out removes what is left on the device.
         phone.route("**/api/v1/**", lambda route: route.abort())
