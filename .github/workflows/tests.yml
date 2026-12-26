@@ -152,6 +152,7 @@ jobs:
           python-version: "3.13"
       - run: python -B tests/launcher_check.py cmd /c Start_MyLife_OS_Demo.bat
       - run: .\.venv\Scripts\python.exe -B tests/startup_check.py
+      - run: .\.venv\Scripts\python.exe -B -m unittest discover -s tests -p test_email.py -v
       # Smart App Control blocks unsigned compiled files, so the demo must not need any package's.
       - name: Remove every compiled file from the installed packages
         run: |

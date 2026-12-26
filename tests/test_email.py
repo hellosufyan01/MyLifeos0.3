@@ -175,7 +175,8 @@ class CheckServicesTests(MailTestCase):
 
     def test_reads_what_neon_copies(self):
         direct = self.NEON.replace("-pooler", "")
-        for text in (self.NEON, f"psql '{self.NEON}'", f"  {self.NEON}\n", direct):
+        for text in (self.NEON, f"psql '{self.NEON}'", f'psql "{self.NEON}"', f"  {self.NEON}\n", direct,
+                     f"DATABASE_URL='{self.NEON}'", f"\ufeff{self.NEON}\u200b"):
             self.assertEqual(check_services.clean_url(text), direct)
 
     def test_explains_a_wrong_paste_without_repeating_it(self):
@@ -184,6 +185,29 @@ class CheckServicesTests(MailTestCase):
             with self.assertRaises(check_services.CheckFailed) as caught:
                 check_services.clean_url(text)
             self.assertNotIn("neon.tech", str(caught.exception))
+
+    def test_says_what_arrived_when_a_paste_failed(self):
+        for text, hint in (("\x16", "did not arrive"), ("npg_abc", "only the password"), ("x" * 40, "40 characters")):
+            with self.assertRaisesRegex(check_services.BadPaste, hint):
+                check_services.clean_url(text)
+
+    def test_asks_again_after_a_bad_paste(self):
+        secrets_typed = iter(["nonsense", self.NEON, "too short", "a" * 16])
+        addresses = iter(["me@example.test", "me@example.test"])
+        with mock.patch("tools.check_services.getpass.getpass", lambda _: next(secrets_typed)), \
+                mock.patch("builtins.input", lambda _: next(addresses)), \
+                mock.patch("tools.check_services.check_database", return_value=(17, 0)) as database, \
+                mock.patch("builtins.print") as shown:
+            self.assertEqual(check_services.main(), 0)
+        database.assert_called_once_with(self.NEON.replace("-pooler", ""))
+        self.assertEqual(len(FakeServer.sent), 1)
+        self.assertNotRegex(str(shown.mock_calls), "nonsense|neon.tech|too short|a{16}")
+
+    @unittest.skipUnless(support.os.name == "nt", "needs Windows")
+    def test_ctrl_v_reads_the_clipboard_on_windows(self):
+        support.os.system("echo postgresql://example| clip")
+        with mock.patch("tools.check_services.getpass.getpass", return_value="\x16"):
+            self.assertEqual(check_services.ask_secret(""), "postgresql://example")
 
     def test_sends_one_test_email_and_explains_refusal(self):
         check_services.check_mail("me@example.test", "abcd efgh ijkl mnop")
@@ -222,7 +246,7 @@ class CheckServicesTests(MailTestCase):
 
     @unittest.skipIf(support.USES_SQLITE, "needs PostgreSQL")
     def test_trial_runs_the_app_and_leaves_nothing_behind(self):
-        url = support.os.environ["MYLIFE_TEST_DATABASE_URL"]
+        url = check_services.clean_url(support.os.environ["MYLIFE_TEST_DATABASE_URL"])
         before = sql(tables["users"].select())
         version, used = check_services.check_database(url)
         self.assertGreaterEqual(version, 14)

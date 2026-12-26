@@ -37,20 +37,42 @@ class CheckFailed(Exception):
     """The message is safe to show: it never contains a secret."""
 
 
+class BadPaste(CheckFailed):
+    """What arrived cannot be right, so nothing was contacted and it is worth asking again."""
+
+
+def visible(text):
+    """Drop spaces and the invisible characters that copying from a web page can add."""
+    return "".join(char for char in text if not char.isspace() and unicodedata.category(char) not in ("Cc", "Cf"))
+
+
+def ask_secret(prompt):
+    """Read a secret without showing it. Ctrl+V works in every Windows window."""
+    secret = getpass.getpass(prompt)
+    if os.name == "nt" and "\x16" in secret:
+        # Older windows pass the key itself on instead of pasting.
+        secret = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
+                                capture_output=True, text=True, timeout=30).stdout
+    return secret.strip()
+
+
 def clean_url(pasted):
-    """Accept what Neon's Connect window copies, including the psql form."""
-    url = pasted.strip()
-    if url.startswith("psql "):
-        url = url[5:].strip()
-    url = url.strip("'\"")
-    if not url.startswith(("postgresql://", "postgres://")):
-        raise CheckFailed("That is not a connection string. It should start with postgresql://")
+    """Find the address in whatever Neon copies: alone, in a psql command or in a settings line."""
+    found = re.search(r"postgres(?:ql)?://[^\s'\"]+", pasted)
+    if not found:
+        size = len(visible(pasted))
+        hint = {True: "The paste did not arrive.", False: f"{size} characters arrived."}[size < 2]
+        if visible(pasted).startswith("npg_"):
+            hint = "That is only the password."
+        raise BadPaste(hint + " The connection string contains postgresql:// near its start. "
+                       "In Neon press Connect, then the copy button beside the string.")
+    url = visible(found.group())
     try:
         parts = conninfo_to_dict(url)
     except psycopg.Error:
-        raise CheckFailed("The connection string is incomplete. Copy it again with the Copy button.")
+        raise BadPaste("The connection string is incomplete. Copy it again with the Copy button.")
     if not parts.get("password") or set(parts["password"]) == {"*"}:
-        raise CheckFailed("The password is hidden in that text. Choose Show password first, then copy again.")
+        raise BadPaste("The password is hidden in that text. Choose Show password first, then copy again.")
     host = parts.get("host", "")
     if host not in ("localhost", "127.0.0.1") and parts.get("sslmode") not in ("require", "verify-ca", "verify-full"):
         raise CheckFailed("The connection string must contain sslmode=require, so the connection is encrypted.")
@@ -58,8 +80,7 @@ def clean_url(pasted):
     return url.replace("-pooler.", ".", 1) if "-pooler." in host else url
 
 
-def check_database(pasted):
-    url = clean_url(pasted)
+def check_database(url):
     schema = "mylife_check_" + secrets.token_hex(6)
     try:
         connection = psycopg.connect(url, connect_timeout=20, autocommit=True)
@@ -120,19 +141,14 @@ def trial():
     assert client.get("/health/ready").status_code == 200, "ready"
 
 
-def visible(text):
-    """Drop spaces and the invisible characters that copying from a web page can add."""
-    return "".join(char for char in text if not char.isspace() and unicodedata.category(char) not in ("Cc", "Cf"))
-
-
 def check_mail(address, password, host=GMAIL, ports=(587, 465)):
     """Send one test email from the address to itself. Returns the port that worked."""
     from auth import send_mail
     address, password = visible(address), visible(password)
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", address) or not address.isascii():
-        raise CheckFailed("That is not a complete email address.")
+        raise BadPaste("That is not a complete email address.")
     if host == GMAIL and not re.fullmatch(r"[A-Za-z0-9]{16}", password):
-        raise CheckFailed(f"An app password is exactly 16 letters, but {len(password)} characters arrived. "
+        raise BadPaste(f"An app password is exactly 16 letters, but {len(password)} characters arrived. "
                           "Nothing was sent. Copy it again, or type it by hand.")
     unreachable = []
     for port in ports:
@@ -158,30 +174,46 @@ def check_mail(address, password, host=GMAIL, ports=(587, 465)):
                       "). Your address and password were not tried, so they may be fine.")
 
 
+def check_database_and_report(pasted):
+    url = clean_url(pasted)
+    print("Checking the database. This can take a minute...", flush=True)
+    version, used = check_database(url)
+    print(f"  Database OK. PostgreSQL {version}, and the app ran on it. The trial data was removed.")
+    if used:
+        print(f"  Note: this database already holds {used} tables. They were not touched.")
+
+
+def check_mail_and_report(address):
+    port = check_mail(address, ask_secret("App password for that address: "))
+    print(f"  Email OK on port {port}. Look for the test message in that inbox.")
+
+
+def attempt(name, question, check):
+    """Ask, then check. A bad paste is asked for again. Returns False if it failed."""
+    for tries_left in (2, 1, 0):
+        answer = question()
+        if not visible(answer) and "\x16" not in answer:
+            print("  Skipped.")
+            return True
+        try:
+            check(answer)
+            return True
+        except BadPaste as exc:
+            print(f"  {name} problem:", exc, "Try again." if tries_left else "")
+        except CheckFailed as exc:
+            print(f"  {name} problem:", exc)
+            return False
+    return False
+
+
 def main():
     print("MyLife OS service check. What you paste stays hidden and is not saved.")
-    print("Nothing appears while you paste a secret. That is normal: paste, then press Enter.")
-    print("In a Windows window, paste with a right-click. In a browser, use Ctrl+V.\n")
-    failed = False
-    url = getpass.getpass("Neon connection string (Enter to skip): ")
-    if url.strip():
-        print("Checking the database. This can take a minute...")
-        try:
-            version, used = check_database(url)
-            print(f"  Database OK. PostgreSQL {version}, and the app ran on it. The trial data was removed.")
-            if used:
-                print(f"  Note: this database already holds {used} tables. They were not touched.")
-        except CheckFailed as exc:
-            failed = True
-            print("  Database problem:", exc)
-    address = input("\nGmail address that sends the app's emails (Enter to skip): ").strip()
-    if address:
-        try:
-            port = check_mail(address, getpass.getpass("App password for that address: "))
-            print(f"  Email OK on port {port}. Look for the test message in that inbox.")
-        except CheckFailed as exc:
-            failed = True
-            print("  Email problem:", exc)
+    print("Nothing appears while you paste a secret. Paste with Ctrl+V or a right-click, then press Enter.\n")
+    database = attempt("Database", lambda: ask_secret("Neon connection string (Enter to skip): "),
+                       check_database_and_report)
+    mail = attempt("Email", lambda: input("\nGmail address that sends the app's emails (Enter to skip): "),
+                   check_mail_and_report)
+    failed = not (database and mail)
     print("\nFinished. You can tell Claude the result, but never send the secrets themselves.")
     return 1 if failed else 0
 
