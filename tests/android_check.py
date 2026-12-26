@@ -175,7 +175,7 @@ def check_starts(apk):
         wait("Add task", 150)  # Slow: the emulator translates a phone's processor.
     except AssertionError:
         print("Process:", shell("pidof", PACKAGE, check=False) or "not running")
-        print(shell("logcat -d -t 150 *:W", check=False)[-8000:])
+        print(shell("logcat -b crash -d", check=False)[:6000])
         raise
     done("the phone build installs and starts")
 

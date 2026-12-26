@@ -41,6 +41,10 @@ jobs:
         working-directory: mobile
       - run: npx expo prebuild --platform android --no-install
         working-directory: mobile
+      # Unpacks the native code when the app is installed. Otherwise the phone build cannot be
+      # opened in the emulator: it would look for code for the emulator's own processor.
+      - run: sed -i 's/^expo.useLegacyPackaging=false$/expo.useLegacyPackaging=true/' gradle.properties && grep -q '^expo.useLegacyPackaging=true$' gradle.properties
+        working-directory: mobile/android
       - name: Build for the emulator
         working-directory: mobile/android
         # Plain HTTP is allowed in this build only. Its server runs next to the emulator.
