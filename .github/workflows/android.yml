@@ -4,6 +4,9 @@ name: android
 # It is signed with React Native's public test key, so it is not for a store.
 on:
   workflow_dispatch:
+  # Publishes the tested file as a download: git tag android-test-2 && git push origin android-test-2
+  push:
+    tags: ["android-test-*"]
   pull_request:
     paths: ["mobile/**", "tests/android_check.py", ".github/workflows/android.yml"]
 
@@ -100,3 +103,18 @@ jobs:
           archive: false
       - name: Install and start the phone build in the emulator
         run: python -B tests/android_check.py --starts "$RUNNER_TEMP/MyLifeOS-test.apk"
+
+  release:
+    needs: apk
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: MyLifeOS-test.apk
+      - run: gh release create "$GITHUB_REF_NAME" MyLifeOS-test.apk --prerelease --verify-tag --title "MyLife Test for Android" --notes-file docs/ANDROID_RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}

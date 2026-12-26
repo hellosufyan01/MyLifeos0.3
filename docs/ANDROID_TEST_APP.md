@@ -4,9 +4,9 @@ The `android` workflow builds an app file (APK) that can be installed on a phone
 
 ## Install it
 
-1. On GitHub, open **Actions**, then **android**, then the newest run with a green tick. Sign in first, because GitHub hides the files otherwise.
-2. Under **Artifacts**, download `MyLifeOS-test.apk`. It is not zipped, so this also works in the phone's own browser. Files are kept for 90 days.
-3. Open `MyLifeOS-test.apk` on the phone. Android asks once whether to allow installs from the app you opened it with. Turn that off again afterwards.
+1. Open the newest **MyLife Test for Android** on the repository's **Releases** page. No GitHub account is needed. Builds that were not released are under **Actions**, **android**, **Artifacts**, and need a GitHub sign-in.
+2. Download `MyLifeOS-test.apk`.
+3. Open it on the phone. Android asks once whether to allow installs from the app you opened it with. Turn that off again afterwards.
 4. The app is called **MyLife Test**. An icon called **MyLife OS** is the website, if it was installed from the browser.
 5. In the app, open **Account and server**, enter the server address with `https://`, press **Use this server**, and sign in.
 
@@ -22,3 +22,7 @@ It does not cover a physical phone, battery-saving modes of phone makers, or rem
 
 - The APK is signed with React Native's public test key. Anyone can sign with that key, so install the file only from this repository's own workflow, and never publish it. A store release needs a private key.
 - The emulator build allows unencrypted connections, because its test server runs next to it. The phone build does not.
+
+## Publish a new test version
+
+Push a tag such as `android-test-2`. The workflow builds and checks the app again, and publishes the file only if everything passes. Publishing is the owner's decision.
