@@ -10,6 +10,6 @@
 ## Good to know
 
 - It needs Android 7 or newer. There is no iPhone version.
-- It was tested in an Android emulator, not yet on many real phones.
+- It passed its checks in an Android emulator. Nobody has confirmed it on a real phone yet.
 - It is signed with a public test key, so install it only from this page. A later version may ask you to uninstall this one first. Your records stay on the server.
 - To remove everything, use **Delete account** in the app and then uninstall it.
