@@ -148,6 +148,35 @@ class LoginTests(AuthTestCase):
         self.assertEqual(response.headers["Location"], "/")
 
 
+class SwitchingAccountTests(AuthTestCase):
+    def test_a_sign_in_form_always_replaces_an_older_session(self):
+        for path in ("/login", "/register"):
+            support.clear_rate_limits()
+            browser = support.login(self.email)
+            old = cookie_value(browser)
+            table = tables["auth_sessions"]
+            sql(table.update().where(table.c.user_id == self.user_id).values(rotated_at=utcnow() - timedelta(days=2)))
+            other = support.new_email()
+            if path == "/login":
+                support.create_user(other)
+            token = support.form_token(browser, "/reset-password")
+            response = browser.post(path, data={"email": other, "password": PASSWORD, "confirm": PASSWORD, "_csrf": token})
+            self.assertEqual(response.status_code, 302)
+            page = browser.get("/page/settings").get_data(as_text=True)
+            self.assertIn(other, page)
+            self.assertNotIn(self.email, page)
+            digest = hashlib.sha256(old.encode()).hexdigest()
+            self.assertEqual(sql(table.select().where(table.c.token_hash == digest)), [])
+            self.assertEqual(sql(table.select().where(table.c.user_id == self.user_id)), [])
+
+    def test_text_that_cannot_be_stored_is_refused(self):
+        for email, password in (("\ud800@example.test", PASSWORD), (self.email, "\ud800" * 12), ("a\0b@example.test", PASSWORD)):
+            for path, expected in (("login", 401), ("register", 400)):
+                support.clear_rate_limits()
+                response = self.anonymous.post("/api/v1/auth/" + path, json={"email": email, "password": password})
+                self.assertEqual(response.status_code, expected, (path, response.json))
+
+
 class ProtectionTests(AuthTestCase):
     def test_every_route_refuses_anonymous_requests(self):
         checked = 0
@@ -337,7 +366,9 @@ class PasswordChangeTests(AuthTestCase):
         phone, bearer = self.mobile()
         response = self.change(phone, current=PASSWORD, password="another long password", headers=bearer)
         self.assertEqual(response.status_code, 200, response.json)
-        self.assertEqual(phone.get("/api/v1/tasks", headers=bearer).status_code, 200)
+        self.assertEqual(phone.get("/api/v1/tasks", headers=bearer).status_code, 401)
+        renewed = {"Authorization": "Bearer " + response.json["token"]}
+        self.assertEqual(phone.get("/api/v1/tasks", headers=renewed).status_code, 200)
 
     def test_bad_changes_are_refused(self):
         client = support.login(self.email)
