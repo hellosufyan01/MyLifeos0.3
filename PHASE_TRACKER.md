@@ -8,7 +8,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 |---|---|---|---|---|
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
 | 2 | College demo readiness | **Merged** | 92% (11 of 12) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
-| 3 | Authentication and security | **In review** | 83% (10 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
+| 3 | Authentication and security | **Merged** | 92% (11 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) merged on 26 December 2026; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
 | 4 | Database and cloud backend | **In review** | 80% (8 of 10) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
 | 5 | Automation and less manual work | **In review** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
 | 6 | Smart UI, UX and dashboard | **In review** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
@@ -73,7 +73,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Email confirmation for new accounts (PR 12)
 - [x] Send a real email from the owner's Gmail account (reported by the owner)
 - [ ] Independent human security review
-- [ ] Merge (owner)
+- [x] Merge (owner)
 
 **Issues found and fixed:** demo generator failed with accounts; the demo would have signed out a personal copy; deleted account ids could be reused; oversized numbers gave a server error on PostgreSQL.
 
@@ -81,7 +81,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Branch and commit:** `feature/accounts-integration` at `f8db1f9db8a89ecda5067bfc449320fa042632c6`
 
-**Blockers:** a human security review and the owner's approval before merging.
+**Blockers:** a review by a person with security experience before a public launch with real data.
 
 **Complete when:** isolation tests pass for every route and the review has no open high-risk item.
 
