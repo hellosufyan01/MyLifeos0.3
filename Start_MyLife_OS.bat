@@ -13,10 +13,10 @@ if not exist ".venv\Scripts\python.exe" (
   if errorlevel 1 goto setup_failed
 )
 
-".venv\Scripts\python.exe" -c "import flask, flask_sqlalchemy, psycopg, tzdata" >nul 2>&1
+".venv\Scripts\python.exe" -c "import flask, flask_sqlalchemy, tzdata" >nul 2>&1
 if errorlevel 1 (
   echo Installing the required Python packages. Internet access is needed the first time.
-  ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
+  ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --force-reinstall -r requirements.txt
   if errorlevel 1 goto setup_failed
 )
 

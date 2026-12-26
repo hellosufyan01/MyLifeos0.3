@@ -107,6 +107,15 @@ jobs:
           python-version: "3.13"
       - run: python -B tests/launcher_check.py cmd /c Start_MyLife_OS_Demo.bat
       - run: .\.venv\Scripts\python.exe -B tests/startup_check.py
+      # Smart App Control blocks unsigned compiled files, so the demo must not need any package's.
+      - name: Remove every compiled file from the installed packages
+        run: |
+          $files = Get-ChildItem .venv\Lib\site-packages -Recurse -Include *.pyd,*.dll
+          if (-not $files) { throw "Nothing to remove, so this check proves nothing" }
+          $files | Remove-Item -Verbose
+      - run: python -B tests/launcher_check.py python start.py --demo
+      - run: python -c "import shutil; shutil.rmtree('.venv')"
+      - run: python -B tests/launcher_check.py py start.py --demo
 
   launch-unix:
     strategy:
