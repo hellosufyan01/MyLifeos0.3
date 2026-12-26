@@ -11,6 +11,7 @@ globalThis.fetch = async (url, options) => {
   const body = options.body ? JSON.parse(options.body) : undefined;
   const reply = (status, data) => ({ ok: status < 400, status, json: async () => data });
   if (path === 'auth/login') return reply(200, { token: 'token-' + body.email, email: body.email });
+  if (path === 'auth/password') return reply(200, { token: 'renewed-token' });
   if (path.startsWith('auth/')) return reply(200, {});
   const token = options.headers.Authorization?.slice(7);
   if (!token || expired) return reply(401, { error: 'Sign in to continue.' });
@@ -41,6 +42,14 @@ test('an expired session keeps unsynced changes for the same account', async () 
   await api.signIn(server, 'a@x.test', 'pw');
   await send();
   assert.deepEqual(sent.map(s => s.title), ['written offline', 'still offline']);
+});
+
+test('changing the password keeps the new token', async () => {
+  await api.signIn(server, 'a@x.test', 'pw');
+  await api.changePassword(server, 'pw', 'a longer password');
+  await add('after the change');
+  await send();
+  assert.deepEqual(sent, [{ token: 'renewed-token', title: 'after the change' }]);
 });
 
 test('another account never receives them or sees cached records', async () => {
