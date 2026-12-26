@@ -68,8 +68,16 @@ def register_planner(app, db, tables):
         return owned(Operation).filter_by(id=operation).first() if operation else None
 
     def water_total(day):
-        return (db.session.query(db.func.coalesce(db.func.sum(WaterLog.ml), 0))
-                .filter(WaterLog.user_id == current_user_id(), WaterLog.day == day).scalar())
+        """Water logged here and water logged with meals, counted together."""
+        meals = tables["nutrition"]
+        return sum(db.session.query(db.func.coalesce(db.func.sum(amount), 0))
+                   .filter(model.user_id == current_user_id(), model.day == day).scalar()
+                   for model, amount in ((WaterLog, WaterLog.ml), (meals, meals.water)))
+
+    app.extensions["water_total"] = water_total
+    app.extensions["log_water"] = lambda day, ml: db.session.add(WaterLog(day=day, ml=ml))
+    # Other modules add (query for user ids, function) to run with the planner.
+    due_work = app.extensions.setdefault("due_work", [])
 
     from sqlalchemy import event
     @event.listens_for(tables["tasks"], "before_delete")
@@ -152,6 +160,8 @@ def register_planner(app, db, tables):
                 query = db.select(table.c.user_id).where(
                     table.c.user_id.is_not(None), table.c.enabled.is_(True)).distinct()
                 user_ids.update(connection.execute(query).scalars())
+            for query, _ in due_work:
+                user_ids.update(user_id for user_id in connection.execute(query).scalars() if user_id)
         for user_id in sorted(user_ids):
             db.session.remove()
             with acting_as(user_id):
@@ -197,6 +207,8 @@ def register_planner(app, db, tables):
                 due += timedelta(days=1 if series.frequency == "daily" else 7)
                 steps += 1
             series.next_day = due.isoformat()
+        for _, work in due_work:
+            work()
         db.session.commit()
 
     @app.get("/planner")

@@ -23,7 +23,7 @@ from support import project
 from ownership import Owned
 
 NEW_TABLES = {"users", "auth_sessions", "password_resets", "auth_attempts", "legacy_claim",
-              "user_preference", "user_operation", "user_revision"}
+              "routine_templates", "user_preference", "user_operation", "user_revision"}
 
 
 def private_legacy_tables():
@@ -148,7 +148,7 @@ class MigrationTests(unittest.TestCase):
             from ownership import acting_as, owned
             private = [m.class_ for m in app.db.Model.registry.mappers
                        if issubclass(m.class_, app.Owned) and m.local_table.name not in
-                       ("user_preference", "user_operation", "user_revision")]
+                       ("user_preference", "user_operation", "user_revision", "routine_templates")]
             with app.app.app_context():
                 make = app.app.extensions["auth"]["create_user"]
                 first = make("first@example.test", "correct horse battery")

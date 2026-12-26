@@ -24,7 +24,7 @@ SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 # Deny by default: every endpoint not listed here needs a session.
 OPEN_ENDPOINTS = ("static", "service_worker", "health")
 PUBLIC_ENDPOINTS = ("login", "register", "forgot_password", "reset_password", "api_login", "api_register")
-PAGE_ENDPOINTS = ("dashboard", "page", "planner_home", "planning_calendar")
+PAGE_ENDPOINTS = ("dashboard", "page", "planner_home", "planning_calendar", "reports")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ROTATION_GRACE = timedelta(seconds=60)
 PASSWORD_MIN, PASSWORD_MAX = 10, 128

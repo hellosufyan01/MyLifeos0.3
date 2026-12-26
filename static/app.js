@@ -19,14 +19,17 @@ document.addEventListener('submit', async event => {
   const form = event.target;
   if (!form.matches('[data-ajax]')) return;
   event.preventDefault();
-  if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
+  const question = event.submitter?.dataset.confirm || form.dataset.confirm;
+  if (question && !confirm(question)) return;
   try {
+    // The pressed button is included, because some forms have several.
     const body=new FormData(form);
+    if (event.submitter?.name) body.set(event.submitter.name, event.submitter.value);
     if(form.dataset.recordKey) {
       const record=document.querySelector('#record-'+form.dataset.recordKey+'-'+form.dataset.recordId);
       if(record) body.set('_expected',record.textContent);
     }
-    const response = await fetch(form.action, {method:'POST', body, headers:csrfHeaders()});
+    const response = await fetch(form.getAttribute('action'), {method:'POST', body, headers:csrfHeaders()});
     if (response.status === 401) { location.href = '/login'; return; }
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Could not save.');
@@ -164,3 +167,11 @@ setInterval(checkForUpdates,15000);
 document.addEventListener('visibilitychange',checkForUpdates);
 
 
+
+document.addEventListener('change', event => {
+  const bar = event.target.form;
+  if (!event.target.matches('.pick input') || !bar) return;
+  const count = [...bar.elements].filter(e => e.name === 'ids' && e.checked).length;
+  bar.hidden = !count;
+  bar.querySelector('output').textContent = count + ' selected';
+});

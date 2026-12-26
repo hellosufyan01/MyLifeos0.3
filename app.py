@@ -101,7 +101,7 @@ NAV = [("dashboard", "Dashboard", "⌂"), ("habits", "Habits", "◉"), ("tasks",
 COMPLETABLE = ("tasks", "study", "routine")
 DURATIONS = {"sleep": ("bed", "wake"), "routine": ("start", "end")}
 WIDGETS = {"progress":"Daily progress", "habits":"Habit check-in", "priorities":"Priorities",
-           "spending":"Recent spending", "actions":"Quick actions", "deadlines":"Upcoming deadlines",
+           "quick":"Quick entry", "spending":"Recent spending", "actions":"Quick actions", "deadlines":"Upcoming deadlines",
            "activity":"Recent activity", "highlights":"Daily highlights"}
 
 def preference_row(key):
@@ -440,7 +440,10 @@ def overview():
 
 @app.get("/")
 def dashboard():
-    return render_template("dashboard.html", page="dashboard", data=overview(), widgets=selected_widgets())
+    return render_template("dashboard.html", page="dashboard", data=overview(), widgets=selected_widgets(),
+                           water=app.extensions["water_total"](date.today().isoformat()),
+                           usual_expenses=automation["usual_expenses"](),
+                           suggestions=automation["suggestions"](date.today())[:3])
 
 @app.post("/dashboard-widgets")
 def dashboard_widgets():
@@ -520,9 +523,13 @@ def page(section):
                        (status == "completed" and r["completed"]) or
                        (status == "pending" and not r["completed"]) or
                        (status == "overdue" and not r["completed"] and r["due"] and r["due"] < date.today().isoformat())]
+        # Earlier entries are offered while typing.
+        known = {name: list(dict.fromkeys(str(r[name]) for r in rows(key) if r.get(name)))[:30]
+                 for name in ("title", "name", "category", "payment", "topic", "quantity")
+                 if name in SPECS[key][2] and SPECS[key][2][name]["kind"] == "text"}
         for r in records:
             r["duration"] = duration_text(key, r)
-        groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records))
+        groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records, known=known))
     mood_calendar = None
     if section == "mood":
         try:
@@ -538,7 +545,9 @@ def page(section):
         mood_calendar = dict(first=first, previous=previous, following=following, counts=counts,
                              weeks=calendar.monthcalendar(first.year, first.month))
     return render_template("module.html", page=section, groups=groups, q=q, day_filter=day_filter,
-                           status=status, summary=module_summary(section), mood_calendar=mood_calendar)
+                           status=status, summary=module_summary(section), mood_calendar=mood_calendar,
+                           routine_templates=automation["templates"]() if section == "routine" else None,
+                           weekdays=WEEKDAYS)
 
 def module_summary(section):
     today = date.today()
@@ -923,6 +932,7 @@ def export():
     data["preferences"] = [dict(key=r.key, value=r.value) for r in owned(UserPreference).order_by(UserPreference.key)]
     data["schema_version"] = [dict(id=r.id, version=r.version) for r in SchemaVersion.query.order_by(SchemaVersion.id)]
     data.update(export_planner())
+    data["routine_templates"] = automation["templates"]()
     return send_file(io.BytesIO(json.dumps(data, indent=2).encode()),
                      as_attachment=True, download_name="mylife-v03.json", mimetype="application/json")
 
@@ -1068,6 +1078,11 @@ register_auth(app, db, create_user_rows, erase_user_rows, erase_user_files)
 from planner import register_planner
 app.extensions["operation_model"] = UserOperation
 export_planner = register_planner(app, db, TABLES)
+
+from automation import WEEKDAYS, register_automation
+automation = register_automation(app, db, TABLES, dict(
+    validate=validate, rows=rows, store=store_values, remove=remove_record, begin_write=begin_record_write,
+    sleep_minutes=sleep_minutes, checkin=Checkin, completable=COMPLETABLE))
 
 def warn_about_setup():
     """Tell the server owner about steps that are easy to miss."""

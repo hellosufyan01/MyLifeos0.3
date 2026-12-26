@@ -251,7 +251,8 @@ class PlannerAndSharedServiceTests(unittest.TestCase):
         client = B["client"]
         data = client.get("/api/v1/planner").json
         self.assertNotIn("ALPHA", json.dumps(data))
-        self.assertEqual(data["water_ml"], 250)
+        # 250 ml logged on its own and 500 ml with a meal.
+        self.assertEqual(data["water_ml"], 750)
         before = A["client"].get("/api/v1/planner").json
         for kind in ("water", "reminders", "series", "subtasks", "notices"):
             for body in ({}, {"delete": True}, {"edit": True, "title": "x"}, {"enabled": False}):
@@ -306,10 +307,10 @@ class PlannerAndSharedServiceTests(unittest.TestCase):
         due = (datetime.now(timezone.utc) - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M")
         # Water is counted on the reminder's own day, and this reminder uses UTC.
         utc_day = datetime.now(timezone.utc).date().isoformat()
-        first["client"].post("/api/v1/planner/water", json={"ml": 900, "day": utc_day})
+        first["client"].post("/api/v1/planner/water", json={"ml": 2000, "day": utc_day})
         second["client"].post("/api/v1/planner/water", json={"ml": 250, "day": utc_day})
         water = {"title": "Drink", "category": "Water", "zone": "UTC", "repeat": "once",
-                 "when": due, "water_target": 800}
+                 "when": due, "water_target": 1500}
         for user in (first, second):
             self.assertEqual(user["client"].post("/api/v1/planner/reminders", json=water).status_code, 200)
         self.assertEqual(second["client"].post("/api/v1/planner/series", json={
@@ -317,7 +318,7 @@ class PlannerAndSharedServiceTests(unittest.TestCase):
         with project.app.app_context():
             project.app.extensions["planner_tick"]()
         titles = lambda user: [n["title"] for n in user["client"].get("/api/v1/planner").json["notices"]]
-        # The first user already met the target (900 ml). That must not silence the second (250 ml).
+        # The first user already met the target. That must not silence the second.
         self.assertNotIn("Drink", titles(first))
         self.assertIn("Drink", titles(second))
         self.assertNotIn("Only second", json.dumps(first["client"].get("/api/v1/tasks").json))

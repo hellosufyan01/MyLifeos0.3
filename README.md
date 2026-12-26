@@ -40,6 +40,10 @@ Every page and API now needs an account, and each account sees only its own reco
 
 - Dashboard, habits, tasks, finances, goals, analytics, fitness, nutrition, study, sleep, mood and journal, daily routine, and settings.
 - Dashboard widgets can be shown or hidden in Settings. Daily highlights use recorded activity.
+- Quick entry on the dashboard for expenses and water, with one-tap repeats of usual expenses.
+- Routine templates: save a day, add it to another day, or have it added by itself on chosen weekdays.
+- Select several records to finish, delete or move them together.
+- Daily and weekly reports at `/reports`, with suggestions from simple rules. No AI is used.
 - Planner at `/planner` for water logs, recurring tasks, subtasks, reminders and an in-app notification history.
 - Task calendar and completion board at `/calendar`, linked from the planner.
 - PWA manifest and service worker for an offline fallback. Pages and records require a connection. Installation behavior varies by browser.
