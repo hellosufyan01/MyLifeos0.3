@@ -51,6 +51,8 @@ The local launcher and `python app.py` start a planner worker that runs every 30
 
 **Windows:** double-click `Start_MyLife_OS_Demo.bat`. **macOS and Linux:** run `sh launch.sh --demo`.
 
+**If Windows blocks the file** (Smart App Control), leave that protection on. Open the project folder, right-click an empty area, choose **Open in Terminal** and run `py start.py --demo`. For the normal app, run `py start.py`.
+
 This creates a new database of made-up records dated up to today and opens it at `http://127.0.0.1:5053`. The sign-in page is already filled in with the demo account, so choose **Sign in**. Your own data is not used, and the demo runs on its own port. Each start is a fresh copy, so changes made during a rehearsal do not carry over. Demo files are kept in `demo-data/`, which Git ignores, and can be deleted at any time.
 
 Do one start with internet access beforehand, because the first run installs the Python packages.
