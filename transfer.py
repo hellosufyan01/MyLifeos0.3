@@ -28,7 +28,7 @@ def private_tables(db):
     names = ["habits", "tasks", "expenses", "income", "budgets", "goals", "fitness", "nutrition",
              "study", "sleep", "mood", "journal", "routine", "checkin", "goal_progress",
              "planner_water", "planner_reminders", "planner_notices", "planner_repeat_tasks",
-             "planner_occurrences", "planner_subtasks"]
+             "planner_occurrences", "planner_subtasks", "routine_templates"]
     return [db.metadata.tables[name] for name in names]
 
 
@@ -120,6 +120,16 @@ def check_formats(name, row, specs):
             time.fromisoformat(row["clock_time"])
         if row["repeat"] not in ("once", "daily", "interval") or not 1 <= row["interval"] <= 1440:
             raise ValueError("bad reminder")
+    if name == "routine_templates":
+        for item in json.loads(row["items"]):
+            time.fromisoformat(item["start"])
+            time.fromisoformat(item["end"] or "00:00")
+            if set(item) != {"title", "category", "notes", "start", "end", "end_offset"} \
+                    or not all(isinstance(item[k], str) for k in ("title", "category", "notes")) \
+                    or not isinstance(item["end_offset"], int) or not 0 <= item["end_offset"] <= 366:
+                raise ValueError("bad template")
+        if set(row["weekdays"]) - set("0123456"):
+            raise ValueError("bad template")
     if name == "planner_repeat_tasks":
         date.fromisoformat(row["next_day"])
     if name == "checkin":

@@ -92,6 +92,24 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.locator("dialog[open] input[name=amount]").fill("900")
             page.locator("dialog[open]").get_by_role("button", name="Save").click()
             page.get_by_text("already exists").wait_for()
+            page.goto("http://127.0.0.1:15052/")
+            page.locator("form.quick [name=title]").fill("Quick lunch")
+            page.locator("form.quick [name=amount]").fill("80")
+            page.locator("form.quick").get_by_role("button", name="Add").click()
+            page.get_by_text("Quick lunch").first.wait_for()
+            page.get_by_role("button", name="+ 250 ml").click()
+            page.get_by_text("Added 250 ml of water.").wait_for()
+            for title in ("Bulk one", "Bulk two"):
+                page.request.post("http://127.0.0.1:15052/record/tasks", form={"title":title}, headers={"X-CSRF-Token":csrf})
+            page.goto("http://127.0.0.1:15052/page/tasks?q=bulk")
+            for title in ("Bulk one", "Bulk two"):
+                page.get_by_label("Select "+title).check()
+            page.get_by_text("2 selected").wait_for()
+            page.locator(".bulk").get_by_role("button", name="Mark done").click()
+            page.get_by_text("2 records marked done.").wait_for()
+            for path in ("/reports?period=weekly", "/page/routine", "/page/tasks", "/"):
+                page.goto("http://127.0.0.1:15052"+path)
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), path
             page.goto("http://127.0.0.1:15052/page/settings")
             password = page.locator("form[action$='/auth/password']")
             password.get_by_label("Current password").fill("not the password")

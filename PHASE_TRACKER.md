@@ -9,8 +9,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
 | 2 | College demo readiness | **Merged** | 91% (10 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
 | 3 | Authentication and security | **In review** | 73% (8 of 11) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
-| 4 | Database and cloud backend | **In review** | 75% (6 of 8) | None yet |
-| 5 | Automation and less manual work | Started | 33% (3 of 9) | None yet |
+| 4 | Database and cloud backend | **In review** | 75% (6 of 8) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
+| 5 | Automation and less manual work | **In review** | 83% (10 of 12) | None yet |
 | 6 | Smart UI, UX and dashboard | Not started | 0% (0 of 6) | None yet |
 | 7 | Mobile application and notifications | Preview exists | 29% (2 of 7) | None yet |
 | 8 | Offline use and synchronization | Preview exists | 33% (2 of 6) | None yet |
@@ -113,12 +113,21 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Recurring tasks
 - [x] One-tap habit check-in
 - [x] One-tap completion for tasks, study and routine
-- [ ] Reusable routine templates
-- [ ] Quick water and expense entry
+- [x] Reusable routine templates
+- [x] Templates added by themselves on chosen weekdays
+- [x] Quick water and expense entry, with one-tap repeats
+- [x] Daily and weekly reports
+- [x] Suggestions from simple rules
+- [x] Earlier entries offered while typing
+- [x] Bulk actions
 - [ ] Automatic goal progress
-- [ ] Daily and weekly reports
-- [ ] Smart reminders and suggestions
-- [ ] Bulk actions
+- [ ] Smart reminders
+
+**Issues found and fixed:** water was kept in two places with different totals (`M2`); buttons named action broke form submission, found by the browser check.
+
+**Tests and results:** 137 backend tests passed on SQLite, and the 11 new automation tests also on PostgreSQL 16. Browser workflow and 13-step demo path passed.
+
+**Branch and commit:** `feature/automation` at `647f3fd24a180cf91d26e25dea1075b5a3f8c2b5`
 
 **Complete when:** common daily entries take one or two taps.
 

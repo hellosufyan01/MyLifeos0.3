@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import date, datetime, timedelta
+import json
 import os
 from pathlib import Path
 import shutil
@@ -132,6 +133,12 @@ def seed(database: Path) -> None:
             water = project.db.metadata.tables["planner_water"]
             reminder = project.db.metadata.tables["planner_reminders"]
             series = project.db.metadata.tables["planner_repeat_tasks"]
+            project.db.session.execute(project.db.metadata.tables["routine_templates"].insert().values(
+                user_id=user_id, name="College day", weekdays="", items=json.dumps([
+                    dict(title=title, category=category, notes="", start=start, end=end, end_offset=0)
+                    for title, category, start, end in (
+                        ("Morning walk", "Health", "06:30", "07:00"), ("Lectures", "College", "09:30", "13:00"),
+                        ("Focused study", "Study", "17:00", "18:30"), ("Evening review", "Evening", "20:30", "20:45"))])))
             project.db.session.execute(water.insert().values(user_id=user_id, day=today.isoformat(), ml=1250))
             project.db.session.execute(reminder.insert().values(
                 user_id=user_id,

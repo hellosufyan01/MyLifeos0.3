@@ -13,3 +13,17 @@
 #updates-available:not([hidden]){position:fixed;bottom:18px;right:18px;z-index:20}
 @media(prefers-reduced-motion:reduce){.ring{animation:none}}
 .record .done{opacity:.6;text-decoration:line-through}
+.report{width:100%;border-collapse:collapse;margin-top:12px}
+.report th,.report td{text-align:left;padding:10px 6px;border-top:1px solid var(--line);font-weight:400;vertical-align:top}
+.report thead th{color:var(--muted);font-size:13px;border-top:0}
+.report small{display:block;color:var(--muted)}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end}
+.quick label{margin:0}
+.pick{display:flex;align-items:center;gap:10px;min-width:0}
+.pick input{width:20px;height:20px;margin:0;flex:none}
+.bulk{position:sticky;top:8px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:#1b223b}
+.bulk[hidden]{display:none}
+.bulk input{width:auto;margin:0}
+.days{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.days label{display:flex;align-items:center;gap:5px;margin:0}
+.days input{width:18px;height:18px;margin:0}

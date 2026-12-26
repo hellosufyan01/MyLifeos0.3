@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<section><div class="line"><h2>{{ 'Weekly report' if period=='weekly' else 'Daily report' }}</h2><div class="actions">{% for p,label in [('daily','Day'),('weekly','Week')] %}<a class="chip {{ 'selected' if p==period }}" href="?period={{ p }}">{{ label }}</a>{% endfor %}</div></div>
+<div class="calendar-nav"><a class="chip" href="?period={{ period }}&day={{ previous }}" aria-label="Earlier">‹</a><b>{{ first.strftime('%d %b') ~ ' to ' if period=='weekly' }}{{ last.strftime('%d %b %Y') }}</b>{% if following %}<a class="chip" href="?period={{ period }}&day={{ following }}" aria-label="Later">›</a>{% else %}<span></span>{% endif %}</div>
+<table class="report"><thead><tr><th scope="col">What</th><th scope="col">{{ 'This week' if period=='weekly' else 'This day' }}</th><th scope="col">{{ 'Week before' if period=='weekly' else 'Day before' }}</th></tr></thead><tbody>
+{% for line in lines %}<tr><th scope="row">{{ line.label }}</th><td><b>{{ line.value }}</b>{% if line.note %}<small>{{ line.note }}</small>{% endif %}</td><td>{{ line.before }}</td></tr>{% endfor %}</tbody></table></section>
+{% if suggestions %}<section><h3>Suggestions</h3>{% for s in suggestions %}<div class="line"><span>{{ s.text }}</span><a class="chip" href="{{ s.link }}">Open</a></div>{% endfor %}<p>These come from simple rules over your own records.</p></section>{% endif %}
+{% endblock %}

@@ -6,6 +6,8 @@ The Flask application in `app.py` owns the existing Jinja pages and SQLAlchemy m
 
 The default SQLite file is local to this repository. Schema version 5 retains the earlier task completion and change-tracking migrations and stores reminder clock times for recurring schedules. Existing application tables cover habits, tasks, expenses, income, budgets, goals, fitness, nutrition, study, sleep, mood, journal and routine. Related tables include habit check-ins, goal progress, preferences and schema versions. Planner tables use the `planner_` prefix.
 
+`automation.py` holds routine templates, quick entry, bulk actions, reports and suggestions. Work that must run on schedule is added to `app.extensions["due_work"]`. `database_copy.py` copies the whole database for backups and moves.
+
 `auth.py` holds accounts and sessions, `ownership.py` the per-user rule, and `transfer.py` per-user backup and restore. Schema version 6 adds owners; see [AUTHENTICATION.md](AUTHENTICATION.md).
 
 ## Verification scope
