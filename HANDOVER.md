@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** the owner chooses whether to start the hosted trial in `docs/HOSTED_TRIAL.md`. On 26 December 2026 the owner reported that the service check passed with their real Neon and Gmail accounts, on their own laptop; no one else has seen its output. Backup and restore were added to that check afterwards and have not run on Neon. Never ask for the secrets in chat. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** the hosted trial in `docs/HOSTED_TRIAL.md` runs on Render's free plan with Neon since 26 December 2026, approved and deployed by the owner, with made-up records only. From outside, the database check answered, pages needed a sign-in and registration was closed. The rest of its checklist waits for the owner. The address is not written here on purpose. On 26 December 2026 the owner reported that the service check passed with their real Neon and Gmail accounts, on their own laptop; no one else has seen its output. Backup and restore were added to that check afterwards and have not run on Neon. Never ask for the secrets in chat. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
 
 ## Repository state
 
@@ -54,7 +54,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
-| Hosted trial branch | 20 email and service-check tests on SQLite and PostgreSQL 16 passed, including backup and restore. Nothing has been deployed |
+| Hosted trial branch | 20 email and service-check tests on SQLite and PostgreSQL 16 passed, including backup and restore. Deployed by the owner as a trial |
 | Email branch | **180 backend** tests on SQLite (1 skipped, needs PostgreSQL), 24 mobile tests, all browser checks, the demo path, and a confirmation email delivered over an encrypted connection to a local mail server passed. The service check passed on PostgreSQL 16. Not run with real Neon or Gmail |
 | Leftovers branch | **164 backend**, 23 mobile and 8 two-device tests, all browser checks and the demo path passed |
 | Phase 10 branch, SQLite | **158 passed**, all browser checks and the demo path passed |
@@ -105,7 +105,7 @@ sh launch.sh --demo
 ## Next steps
 
 2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
-3. With the owner's approval, start the hosted trial with made-up records and go through its checklist.
+3. Finish the hosted trial checklist with the owner: two devices, offline use, and records kept after it sleeps.
 4. Phase 4: the owner runs the service check again, which now also tests backup and restore on Neon.
 6. Phase 6 remainder: test with a screen reader.
 7. Phase 7 remainder: try the app on a real Android phone.

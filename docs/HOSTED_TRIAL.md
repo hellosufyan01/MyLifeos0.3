@@ -17,11 +17,11 @@ A copy of the app on the internet, with **made-up records only**. It proves that
 2. Open [this Render link](https://render.com/deploy?repo=https://github.com/hellosufyan01/MyLifeos0.3/tree/hosted-trial) and sign in.
 3. Paste the Neon connection string into the `DATABASE_URL` box on Render's own page, and nowhere else.
 4. Start the deploy, then open the address Render shows.
-5. Create your trial account. Then set `MYLIFE_ALLOW_REGISTRATION` to `0` under Environment, so nobody else can register.
+5. Create your trial account. Then set `MYLIFE_ALLOW_REGISTRATION` to `0` under Environment, so nobody else can register. If that setting is missing, the service was not made from `render.yaml`: delete it and start again from the link.
 
 ## Check it
 
-- [ ] `/health/ready` answers
+- [x] `/health/ready` answers, pages need a sign-in, and registration is closed (26 December 2026)
 - [ ] Sign in on a phone and a laptop, add a task on one and see it on the other
 - [ ] Install it from the phone's browser menu
 - [ ] Turn off the connection, add a record, reconnect

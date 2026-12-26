@@ -15,7 +15,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
 | 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
 | 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
-| 10 | Public beta and product launch | **In review** | 60% (6 of 10) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
+| 10 | Public beta and product launch | **In review** | 64% (7 of 11) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
 
 ## Phase 1: Project audit and stability
 
@@ -105,7 +105,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Branch and commit:** `feature/cloud-database` at `b9556abea3aef3473342d1c833cc0ce0cdf52e54`
 
-**Blockers:** the owner approves a host, needed for the live test.
+**Blockers:** the owner finishes the hosted trial checklist.
 
 **Complete when:** a disposable cloud database passes migration, backup and restore tests.
 
@@ -226,7 +226,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Performance test
 - [x] Beta plan and release guide
 - [x] Prepare the hosted trial (PR 14)
-- [ ] Hosted trial with a real database and restore
+- [x] Hosted trial running on Render with Neon (deployed by the owner)
+- [ ] Hosted trial checklist finished, and a restore from it
 - [ ] Beta test with real people, and fixes
 
 **Issues found and fixed:** a hosted copy with several processes could fail to start on a new SQLite database; a year of records made pages of over 1 MB; unexpected errors showed a bare page without a reference.
