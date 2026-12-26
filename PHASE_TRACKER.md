@@ -12,7 +12,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 4 | Database and cloud backend | **Merged** | 80% (8 of 10) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) merged on 26 December 2026 |
 | 5 | Automation and less manual work | **Merged** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) merged on 26 December 2026 |
 | 6 | Smart UI, UX and dashboard | **Merged** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) merged on 26 December 2026 |
-| 7 | Mobile application and notifications | **Merged** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) merged on 26 December 2026 |
+| 7 | Mobile application and notifications | **Merged** | 67% (6 of 9) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) merged on 26 December 2026 |
 | 8 | Offline use and synchronization | **Merged** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) merged on 26 December 2026 |
 | 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
 | 10 | Public beta and product launch | **In progress** | 67% (8 of 12) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) merged on 26 December 2026 |
@@ -165,7 +165,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Tab navigation
 - [x] Phone notifications from planner reminders
 - [x] Preferences: quiet hours, categories, hidden titles
-- [ ] Android build on a device
+- [x] Android test build, checked in an emulator (PR 16)
+- [ ] Android app on a real phone
 - [ ] iPhone web app test
 - [ ] Push notifications from the server (needs an Expo account)
 

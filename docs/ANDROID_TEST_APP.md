@@ -1,0 +1,23 @@
+# Android test app
+
+The `android` workflow builds an app file (APK) that can be installed on a phone. It uses GitHub's free runners and needs no Expo account.
+
+## Install it
+
+1. On GitHub, open **Actions**, then **android**, then the newest run with a green tick. Sign in first, because GitHub hides the files otherwise.
+2. Under **Artifacts**, download `MyLifeOS-test-apk` and unzip it. Files are kept for 90 days.
+3. Copy `MyLifeOS-test.apk` to the phone and open it. Android asks once whether to allow installs from the app you opened it with. Turn that off again afterwards.
+4. In the app, open **Account and server**, enter the server address with `https://`, press **Use this server**, and sign in.
+
+The app refuses servers without encryption, so it cannot use a laptop on the same Wi-Fi. It needs a hosted server.
+
+## What the emulator check covers
+
+`tests/android_check.py` runs the same code against a real server: create an account, add a task, add another in airplane mode, close and reopen the app while offline, reconnect, and receive a notification in the background. It also checks that the app asks for no storage or overlay permission and that nothing crashed.
+
+It does not cover a physical phone, battery-saving modes of phone makers, or reminders over several days.
+
+## Limits
+
+- The APK is signed with React Native's public test key. Anyone can sign with that key, so install the file only from this repository's own workflow, and never publish it. A store release needs a private key.
+- The emulator build allows unencrypted connections, because its test server runs next to it. The phone build does not.

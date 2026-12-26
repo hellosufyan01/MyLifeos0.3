@@ -101,7 +101,7 @@ sh launch.sh --demo
 3. Finish the hosted trial checklist with the owner: offline use, and records kept after it sleeps.
 4. Phase 4: the owner runs the service check again, which now also tests backup and restore on Neon.
 6. Phase 6 remainder: test with a screen reader.
-7. Phase 7 remainder: try the app on a real Android phone.
+7. Phase 7 remainder: the owner installs the test APK from the `android` workflow (`docs/ANDROID_TEST_APP.md`) on a real Android phone.
 8. Phase 8 remainder: try offline use on a real phone.
 9. Phase 10: work through `docs/BETA_AND_RELEASE.md`. It needs the owner for hosting, policy text and testers.
 10. Phase 9 is deferred. Do not start it until the owner asks.
