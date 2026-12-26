@@ -21,6 +21,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from auth import PUBLIC_ENDPOINTS, register_auth
 from ownership import Owned, acting_as, current_user_id, find, install_guard, owned
+import database_copy
 import transfer
 
 ROOT = Path(__file__).resolve().parent
@@ -1076,12 +1077,55 @@ def warn_about_setup():
     if unowned:
         app.logger.warning("Records from before accounts exist and are hidden. Your data is still there. "
                            "Create your account, then run: flask --app app claim-legacy-data YOUR_EMAIL")
+    if os.environ.get("MYLIFE_ENV") == "production" and db.engine.dialect.name == "sqlite":
+        app.logger.warning("DATABASE_URL is not set, so records are kept in a local SQLite file. "
+                           "Many hosts erase local files on every restart.")
     if os.environ.get("MYLIFE_ENV") == "production" and not trusted_proxies:
         app.logger.warning("MYLIFE_TRUSTED_PROXIES is not set. Behind a proxy, all visitors share one rate limit.")
 
 with app.app_context():
     migrate()
     warn_about_setup()
+
+@app.cli.command("backup-database")
+@click.option("--folder", type=click.Path(file_okay=False, path_type=Path), help="Default: the backups folder.")
+@click.option("--keep", type=click.IntRange(1), default=14, show_default=True, help="Newest copies to keep.")
+def backup_database_command(folder, keep):
+    """Save every account in one verified SQLite file."""
+    try:
+        path, counts = database_copy.write_backup(db.engine, db.metadata, folder or backup_folder(), keep=keep)
+    except (database_copy.CopyError, OSError, sqlalchemy_exc.SQLAlchemyError) as exc:
+        raise click.ClickException(copy_problem(exc))
+    click.echo(f"Saved and verified {sum(counts.values())} rows: {path}")
+
+@app.cli.command("import-database")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def import_database_command(file):
+    """Load a backup or a local database file into this EMPTY database."""
+    try:
+        counts = database_copy.read_file(file, db.engine, db.metadata)
+    except (database_copy.CopyError, OSError, sqlalchemy_exc.SQLAlchemyError) as exc:
+        raise click.ClickException(copy_problem(exc) + " Nothing was imported.")
+    for name, count in counts.items():
+        if count:
+            click.echo(f"{name}: {count}")
+    click.echo(f"Imported and verified {sum(counts.values())} rows. The file was not changed. "
+               "Everyone needs to sign in again.")
+
+def copy_problem(exc):
+    # Database errors can quote private records, so only their type is shown.
+    return str(exc) if isinstance(exc, (database_copy.CopyError, OSError)) else f"The database refused a value ({type(exc).__name__})."
+
+def automatic_backup():
+    """Called by the launcher. A failed copy must never stop the app from opening."""
+    if app.config["DEMO_LOGIN"]:
+        return
+    try:
+        with app.app_context():
+            if db.engine.dialect.name == "sqlite":
+                database_copy.automatic_backup(db.engine, db.metadata, backup_folder())
+    except (database_copy.CopyError, OSError, sqlalchemy_exc.SQLAlchemyError):
+        app.logger.exception("The automatic backup did not finish.")
 
 @event.listens_for(db.session.session_factory, "before_flush")
 def record_revision(session, context, instances):

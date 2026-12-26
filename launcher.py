@@ -4,7 +4,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
-from app import app
+from app import app, automatic_backup
 
 port = int(os.environ.get("MYLIFE_PORT", "5052"))
 url = f"http://127.0.0.1:{port}"
@@ -30,6 +30,7 @@ if __name__ == "__main__":
         if os.environ.get("MYLIFE_NO_BROWSER") != "1":
             webbrowser.open(url)
     else:
+        automatic_backup()
         threading.Thread(target=open_browser, daemon=True).start()
         if os.environ.get("MYLIFE_TEST_SERVER") == "1":
             from werkzeug.serving import make_server
