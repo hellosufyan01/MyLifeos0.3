@@ -9,13 +9,13 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
 | 2 | College demo readiness | **Merged** | 92% (11 of 12) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
 | 3 | Authentication and security | **Merged** | 92% (11 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) merged on 26 December 2026; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
-| 4 | Database and cloud backend | **In review** | 80% (8 of 10) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
-| 5 | Automation and less manual work | **In review** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
-| 6 | Smart UI, UX and dashboard | **In review** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
-| 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
-| 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
+| 4 | Database and cloud backend | **Merged** | 80% (8 of 10) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) merged on 26 December 2026 |
+| 5 | Automation and less manual work | **Merged** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) merged on 26 December 2026 |
+| 6 | Smart UI, UX and dashboard | **Merged** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) merged on 26 December 2026 |
+| 7 | Mobile application and notifications | **Merged** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) merged on 26 December 2026 |
+| 8 | Offline use and synchronization | **Merged** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) merged on 26 December 2026 |
 | 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
-| 10 | Public beta and product launch | **In review** | 67% (8 of 12) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
+| 10 | Public beta and product launch | **In progress** | 67% (8 of 12) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) merged on 26 December 2026 |
 
 ## Phase 1: Project audit and stability
 
@@ -238,6 +238,6 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Branch and commit:** `feature/beta-readiness` at `521f31252ca5649afbeadd541f9bfaa8518f9db4`
 
-**Blockers:** review by a person, a hosting account, approved policy text, and beta testers.
+**Blockers:** review by a person, approved policy text, and beta testers.
 
 **Complete when:** critical security and reliability requirements are met and the owner approves launch.

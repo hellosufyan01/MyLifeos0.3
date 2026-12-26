@@ -7,18 +7,9 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 | Item | Value |
 |---|---|
 | Repository | https://github.com/hellosufyan01/MyLifeos0.3 (public). Do not switch to another MyLifeOS repository |
-| Baseline | `main` at `0905f1bf7af0491a6ec298501a5fdaae60b74522`, the merge of PR 4. The one-click demo still works on it |
-| Phase 4 branch | `feature/cloud-database`, built on the Phase 3 branch |
-| Phase 5 branch | `feature/automation`, built on the Phase 4 branch |
-| Phase 6 branch | `feature/interface`, built on the Phase 5 branch |
-| Phase 7 branch | `feature/mobile`, built on the Phase 6 branch |
-| Phase 8 branch | `feature/offline-sync`, built on the Phase 7 branch |
-| Phase 10 branch | `feature/beta-readiness`, built on the Phase 8 branch |
-| Leftovers branch | `feature/leftovers`, built on the Phase 10 branch |
-| Email branch | `feature/email-verification`, built on the leftovers branch |
-| Hosted trial branch | `hosted-trial`, built on the email branch |
-| Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
-| Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
+| Baseline | `main` contains every phase built so far. The owner approved the merges on 26 December 2026, PR 5 to PR 12 and then PR 14. Run `git log -3 origin/main` for the exact head |
+| Phase branches | Merged and kept. Start new work from `main` on a new branch |
+| Hosted trial branch | `hosted-trial`. Render deploys the trial from it, so do not delete it |
 | Latest code commit | `4268502556de8c408e5244ac2e763f7762b992f3`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
@@ -32,16 +23,16 @@ Security detail is deliberately left out of these files because the repository i
 | [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2) | `feature/auth-ownership` at `a6ad4ec80db2736dd423680c7ec1947cdeef05c7` | Open, unchanged, conflicts. Still targets `codex/my-life-os-03`, so do not delete that branch before retargeting PR 2 to `main` |
 | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | **Merged** with a merge commit |
 | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) | `feature/accounts-integration` to `main` | **Merged** with a merge commit on 26 December 2026, approved by the owner. Contains PR 2. On the merged `main`, the account, app and ownership tests and the demo path passed |
-| [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) | `feature/cloud-database` to `main` | Open for review. Next to merge |
-| [11](https://github.com/hellosufyan01/MyLifeos0.3/pull/11) | `feature/leftovers` to `feature/beta-readiness` | Open for review. Merge after PR 10 |
-| [12](https://github.com/hellosufyan01/MyLifeos0.3/pull/12) | `feature/email-verification` to `feature/leftovers` | Open for review. Merge after PR 11 |
-| [14](https://github.com/hellosufyan01/MyLifeos0.3/pull/14) | `hosted-trial` to `feature/email-verification` | Open for review. Merge after PR 12 |
+| [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) | `feature/cloud-database` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [11](https://github.com/hellosufyan01/MyLifeos0.3/pull/11) | `feature/leftovers` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [12](https://github.com/hellosufyan01/MyLifeos0.3/pull/12) | `feature/email-verification` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [14](https://github.com/hellosufyan01/MyLifeos0.3/pull/14) | `hosted-trial` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
 | [13](https://github.com/hellosufyan01/MyLifeos0.3/pull/13) | `fix/windows-protection` to `main` | **Merged** with a merge commit on 26 December 2026, approved by the owner after it worked on their laptop. `main` was then merged into PR 4 and carried up to PR 14; only the workflow, README, launchers, `requirements.txt` and `start.py` changed there |
-| [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) | `feature/beta-readiness` to `feature/offline-sync` | Open for review. Merge after PR 9 |
-| [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) | `feature/offline-sync` to `feature/mobile` | Open for review. Merge after PR 8 |
-| [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) | `feature/mobile` to `feature/interface` | Open for review. Merge after PR 7 |
-| [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) | `feature/interface` to `feature/automation` | Open for review. Merge after PR 6 |
-| [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) | `feature/automation` to `feature/cloud-database` | Open for review. Merge after PR 5 |
+| [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) | `feature/beta-readiness` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) | `feature/offline-sync` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) | `feature/mobile` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) | `feature/interface` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
+| [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) | `feature/automation` to `main` | **Merged** with a merge commit, approved by the owner on 26 December 2026 |
 
 The merge order is in PROJECT_AUDIT.md section 7.
 
@@ -100,18 +91,19 @@ sh launch.sh --demo
 
 ## Blockers
 
-1. Owner review of PR 5 to PR 12, in order.
+1. A review by a person with security experience, before a public launch with real data.
 2. No physical Android or iPhone, or host, has been available for testing. Neon and Gmail were tested only by the owner, through the service check.
 
 ## Next steps
 
-2. The owner decides on merging PR 5 to PR 12 and PR 14, in order. A person with security experience should still review the app before a public launch with real data. PR 2 is contained in PR 4 and can be closed when the owner agrees.
+1. Get a review from a person with security experience before a public launch with real data.
+2. PR 2 is contained in PR 4 and can be closed when the owner agrees.
 3. Finish the hosted trial checklist with the owner: offline use, and records kept after it sleeps.
 4. Phase 4: the owner runs the service check again, which now also tests backup and restore on Neon.
 6. Phase 6 remainder: test with a screen reader.
 7. Phase 7 remainder: try the app on a real Android phone.
 8. Phase 8 remainder: try offline use on a real phone.
-9. Phase 10: work through `docs/BETA_AND_RELEASE.md`. It needs the owner for merging, hosting, policy text and testers.
+9. Phase 10: work through `docs/BETA_AND_RELEASE.md`. It needs the owner for hosting, policy text and testers.
 10. Phase 9 is deferred. Do not start it until the owner asks.
 
 ## Rules
