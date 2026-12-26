@@ -102,8 +102,8 @@ def define_models(db):
         email = db.Column(db.String(254), unique=True, nullable=False)
         password_hash = db.Column(db.String(255), nullable=False)
         created = db.Column(db.DateTime, default=utcnow, nullable=False)
-        # Only set for accounts registered while the server can send email, so
-        # older accounts are never locked out.
+        # Set for everyone who registers. It only holds an account back while the
+        # server can send email. Accounts from before this column are not marked.
         awaiting_email = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
 
     class AuthSession(db.Model):
@@ -367,7 +367,7 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         if throttled(("register-ip", client_address(), 10, hour)):
             return None, "Too many attempts. Try again later.", 429
         try:
-            user_id = create_user(email, password, awaiting_email=mail_ready())
+            user_id = create_user(email, password, awaiting_email=True)
             if mail_ready():
                 email_confirmation(user_id, normalize_email(email))
             return user_id, None, 200
@@ -397,15 +397,31 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
         send_later("send_confirmation_mail", email, app.config["BASE_URL"] + "/confirm-email#" + token)
         return True
 
-    def confirm_address(token):
-        """Returns False for an unknown or expired link."""
+    def confirm_address(token, password):
+        """Confirm the address behind a link. Returns (error message, status).
+
+        The link shows that someone reads the mailbox. The password, or a session
+        of that same account, shows that they are the person who registered.
+        """
+        with db.engine.connect() as connection:
+            owner = connection.execute(
+                select(users.c.id, users.c.email).join(confirmations, users.c.id == confirmations.c.user_id)
+                .where(confirmations.c.token_hash == digest(token),
+                       confirmations.c.expires_at > utcnow())).mappings().first()
+        if not owner:
+            return "This link is invalid, was already used or has expired.", 400
+        if not g.auth or g.auth["user_id"] != owner["id"]:
+            _, error, status = verify_login(owner["email"], password)
+            if error:
+                return (error if status == 429 else "That is not the password of this account."), status
         with db.engine.begin() as connection:
-            user_id = connection.execute(select(confirmations.c.user_id).where(
-                confirmations.c.token_hash == digest(token), confirmations.c.expires_at > utcnow())).scalar()
-            if user_id is None:
-                return False
-            address_confirmed(connection, user_id)
-        return True
+            address_confirmed(connection, owner["id"])
+        return None, 200
+
+    def link_waiting(user_id):
+        with db.engine.connect() as connection:
+            return connection.execute(select(confirmations.c.id).where(
+                confirmations.c.user_id == user_id, confirmations.c.expires_at > utcnow())).first() is not None
 
     def address_confirmed(connection, user_id):
         connection.execute(update(users).where(users.c.id == user_id).values(awaiting_email=False))
@@ -566,7 +582,8 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
     def confirm_email():
         """Confirm with the emailed link, or ask for the link again."""
         waiting = waiting_for_email()
-        page = dict(email=g.auth["email"] if waiting else "", signed_in=bool(g.auth))
+        page = dict(email=g.auth["email"] if waiting else "", signed_in=bool(g.auth),
+                    was_sent=waiting and link_waiting(g.user_id))
         if request.method == "GET":
             return form_page("confirm.html", **page)
         check_form_token()
@@ -578,8 +595,11 @@ def register_auth(app, db, on_user_created, erase_rows, erase_files):
             return form_page("confirm.html", sent=True, **page)
         if throttled(("confirm-ip", client_address(), 20, quarter)):
             return form_page("confirm.html", 429, error="Too many attempts. Try again later.", **page)
-        if not confirm_address(request.form.get("token", "")[:200]):
-            return form_page("confirm.html", 400, error="This link is invalid, was already used or has expired.", **page)
+        token = request.form.get("token", "")[:200]
+        error, status = confirm_address(token, request.form.get("password", ""))
+        if error:
+            # Keep the link in the form when only the password was wrong.
+            return form_page("confirm.html", status, error=error, token=token if status != 400 else "", **page)
         return form_page("confirm.html", done=True, signed_in=bool(g.auth))
 
     # ---- token API for the mobile client -------------------------------

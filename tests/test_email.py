@@ -66,9 +66,9 @@ class ConfirmationTests(MailTestCase):
         self.assertEqual(response.status_code, 302)
         return client, email
 
-    def confirm(self, token, client=None):
+    def confirm(self, token, client=None, password=PASSWORD):
         client = client or project.app.test_client()
-        return client.post("/confirm-email", data={"token": token, "_csrf": support.form_token(client, "/confirm-email")})
+        return client.post("/confirm-email", data={"token": token, "password": password, "_csrf": support.form_token(client, "/confirm-email")})
 
     def test_a_new_account_waits_until_the_link_is_used(self):
         client, email = self.register()
@@ -87,6 +87,34 @@ class ConfirmationTests(MailTestCase):
         self.assertNotIn("mylife_session=", str(done.headers.getlist("Set-Cookie")))
         self.assertEqual(client.get("/").status_code, 200)
         self.assertEqual(self.confirm(token).status_code, 400)
+
+    def test_a_link_alone_does_not_confirm_an_account(self):
+        stranger, email = self.register()
+        token = self.link().split("#")[1]
+        for reader in (project.app.test_client(), support.login(support.create_user()[1])):
+            refused = self.confirm(token, reader, password="not the password")
+            self.assertEqual(refused.status_code, 401)
+            self.assertIn(token, refused.get_data(as_text=True))
+            self.assertEqual(stranger.get("/").status_code, 302)
+        # The person who reads the mailbox can still take the address back.
+        reader = project.app.test_client()
+        reader.post("/forgot-password", data={"email": email, "_csrf": support.form_token(reader)})
+        new = "chosen by the real owner"
+        reader.post("/reset-password", data={"token": self.link().split("#")[1], "password": new, "confirm": new,
+                                             "_csrf": support.form_token(reader, "/reset-password")})
+        self.assertIn("/login", stranger.get("/").headers["Location"])
+        self.assertEqual(support.login(email, new).get("/").status_code, 200)
+
+    def test_the_browser_that_registered_needs_no_password(self):
+        client, _ = self.register()
+        self.assertEqual(self.confirm(self.link().split("#")[1], client, password="").status_code, 200)
+        self.assertEqual(client.get("/").status_code, 200)
+
+    def test_password_guesses_on_a_link_are_limited(self):
+        self.register()
+        token = self.link().split("#")[1]
+        codes = [self.confirm(token, password="wrong guess").status_code for _ in range(7)]
+        self.assertEqual(codes, [401] * 5 + [429] * 2)
 
     def test_every_other_route_is_closed_while_waiting(self):
         client, _ = self.register()
@@ -138,14 +166,18 @@ class ConfirmationTests(MailTestCase):
         self.assertIs(client.get("/api/v1/auth/me", headers=headers).json["confirm_email"], False)
         self.assertEqual(client.get("/api/v1/tasks", headers=headers).status_code, 200)
 
-    def test_accounts_made_without_email_are_not_held_back(self):
+    def test_accounts_registered_without_email_confirm_once_it_works(self):
         _, email = support.create_user()
         self.assertEqual(support.login(email).get("/").status_code, 200)
         with mock.patch.dict(project.app.config, SMTP_HOST=""):
             client, _ = self.register()
             self.assertEqual(client.get("/").status_code, 200)
-        self.assertEqual(client.get("/").status_code, 200)
         self.assertEqual(FakeServer.sent, [])
+        self.assertEqual(client.get("/").status_code, 302)
+        self.assertIn("We will email you a link", client.get("/confirm-email").get_data(as_text=True))
+        client.post("/confirm-email", data={"resend": "1", "_csrf": support.form_token(client, "/confirm-email")})
+        self.assertEqual(self.confirm(self.link().split("#")[1]).status_code, 200)
+        self.assertEqual(client.get("/").status_code, 200)
 
     def test_turning_email_off_releases_waiting_accounts(self):
         client, _ = self.register()
