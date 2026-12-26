@@ -133,7 +133,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             for _ in range(2):
                 page.get_by_role("button", name="Move Priorities up").click()
             page.get_by_role("button", name="Save dashboard layout").click()
-            wait_until(page, "document.querySelectorAll('#widget-order input')[1].value === 'priorities'"
+            wait_until(page, "document.querySelectorAll('#widget-order input')[1]?.value === 'priorities'"
                              " && performance.getEntriesByType('navigation')[0].type === 'reload'")
             page.goto("http://127.0.0.1:15052/")
             assert page.locator(".grid h3").first.inner_text() == "Priorities"
