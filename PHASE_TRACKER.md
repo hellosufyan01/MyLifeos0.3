@@ -15,7 +15,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
 | 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
 | 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
-| 10 | Public beta and product launch | **In review** | 64% (7 of 11) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
+| 10 | Public beta and product launch | **In review** | 67% (8 of 12) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
 
 ## Phase 1: Project audit and stability
 
@@ -79,7 +79,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 115 backend tests passed on SQLite. On PostgreSQL 16, 110 passed and 3 were skipped. Upgrade from `main` kept all 83 test rows on both. Browser workflow, 13-step demo path, demo launcher, 9 mobile tests and the mobile type check passed.
 
-**Branch and commit:** `feature/accounts-integration` at `ea5883e0725c94bb5adfc4c6462a631126c6924e`
+**Branch and commit:** `feature/accounts-integration` at `f8db1f9db8a89ecda5067bfc449320fa042632c6`
 
 **Blockers:** a human security review and the owner's approval before merging.
 
@@ -104,7 +104,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 126 backend tests passed on SQLite. The 11 new copy and restore tests also passed on PostgreSQL 16. A made-up database was moved to PostgreSQL and served by Gunicorn with 2 workers.
 
-**Branch and commit:** `feature/cloud-database` at `b9556abea3aef3473342d1c833cc0ce0cdf52e54`
+**Branch and commit:** `feature/cloud-database` at `ead72871f46b44ae171e2490650d0439b8f1b977`
 
 **Blockers:** the owner finishes the hosted trial checklist.
 
@@ -131,7 +131,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 137 backend tests passed on SQLite, and the 11 new automation tests also on PostgreSQL 16. Browser workflow and 13-step demo path passed.
 
-**Branch and commit:** `feature/automation` at `647f3fd24a180cf91d26e25dea1075b5a3f8c2b5`
+**Branch and commit:** `feature/automation` at `1a4106c7dd7b2eef59c42b8903c1b5fdb2c4b05d`
 
 **Complete when:** common daily entries take one or two taps.
 
@@ -152,7 +152,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 137 backend tests passed on SQLite. The browser workflow passed, including accessibility checks (axe, WCAG 2.1 AA rules) with no problems left. The 13-step demo path passed.
 
-**Branch and commit:** `feature/interface` at `17d1ae12d8eac78fe120e61063cdffb86a1c1a6a`
+**Branch and commit:** `feature/interface` at `ea939192c165771448b2ce7a41b521e623735d3b`
 
 **Complete when:** automated accessibility checks pass and main tasks work at phone and desktop widths.
 
@@ -173,7 +173,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 18 mobile tests (9 new), type check and Android bundle passed. The screens were also opened in a desktop browser with stand-ins for phone storage and notifications.
 
-**Branch and commit:** `feature/mobile` at `4c25398e02861343784c891497a42ad1afb21451`
+**Branch and commit:** `feature/mobile` at `545b43836f2fec0b2277febf688c99a440a20d05`
 
 **Blockers:** physical devices, and an Expo account for cloud builds.
 
@@ -195,7 +195,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 148 backend tests passed on SQLite (11 new). 21 mobile tests, plus 8 two-device tests against the real server, passed. The website check with two browsers passed with the server stopped and replies lost on purpose.
 
-**Branch and commit:** `feature/offline-sync` at `2f2e000ef5d6f8de2cb15a50ec5c97ac41526361`
+**Branch and commit:** `feature/offline-sync` at `6e9c351644d37c82129d5beb8b283932ecb51acb`
 
 **Blockers:** a physical phone.
 
@@ -220,6 +220,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 **Objective:** safe for real users.
 
 - [x] Dependency, account isolation and abuse protection checks
+- [x] Independent AI review of the sign-in work, findings fixed
 - [ ] Security review by a person
 - [x] Draft privacy policy and terms
 - [ ] Privacy policy and terms approved by the owner
@@ -233,9 +234,9 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Issues found and fixed:** a hosted copy with several processes could fail to start on a new SQLite database; a year of records made pages of over 1 MB; unexpected errors showed a bare page without a reference.
 
-**Tests and results:** 158 backend tests passed on SQLite (10 new). 20 simulated people making 1,200 requests on two worker processes had no errors or mixed records: half of the pages took under 0.1 s and 95% under 0.26 s, on SQLite and on PostgreSQL 16.
+**Tests and results:** On `hosted-trial`, after the review fixes: 193 backend tests ran on SQLite and on PostgreSQL 16 with no failures, 25 mobile tests, 8 two-device tests, and the browser, offline, email and demo checks passed. Earlier: 158 backend tests passed on SQLite (10 new). 20 simulated people making 1,200 requests on two worker processes had no errors or mixed records: half of the pages took under 0.1 s and 95% under 0.26 s, on SQLite and on PostgreSQL 16.
 
-**Branch and commit:** `feature/beta-readiness` at `961850c61c7b2fb63b236e5fb72ffd380438bddc`
+**Branch and commit:** `feature/beta-readiness` at `521f31252ca5649afbeadd541f9bfaa8518f9db4`
 
 **Blockers:** review by a person, a hosting account, approved policy text, and beta testers.
 

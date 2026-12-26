@@ -19,7 +19,7 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 | Hosted trial branch | `hosted-trial`, built on the email branch |
 | Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
 | Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
-| Latest code commit | `20900055dc1722407f88501aa511492a345d94dd`. A documentation commit follows it; run `git log -3` for the exact head |
+| Latest code commit | `4268502556de8c408e5244ac2e763f7762b992f3`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
 Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
@@ -55,7 +55,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
 | Hosted trial branch | 20 email and service-check tests on SQLite and PostgreSQL 16 passed, including backup and restore. Deployed by the owner as a trial |
-| All branches, after an independent review of the sign-in work | Findings fixed on PR 4, PR 12 and PR 14. No critical or high finding. The review was done by an AI, not by a person, and its detail is kept outside this repository |
+| All branches, after an independent review of the sign-in work | Findings fixed on PR 4, PR 12 and PR 14. On `hosted-trial`, 193 backend tests ran on SQLite and on PostgreSQL 16 with no failures (a few are skipped on each), 25 mobile tests, 8 two-device tests, and the browser, offline, email and demo checks passed. The proxy setting on Render still needs one measurement (docs/HOSTED_TRIAL.md). No critical or high finding. The review was done by an AI, not by a person, and its detail is kept outside this repository |
 | Email branch | **180 backend** tests on SQLite (1 skipped, needs PostgreSQL), 24 mobile tests, all browser checks, the demo path, and a confirmation email delivered over an encrypted connection to a local mail server passed. The service check passed on PostgreSQL 16. Not run with real Neon or Gmail |
 | Leftovers branch | **164 backend**, 23 mobile and 8 two-device tests, all browser checks and the demo path passed |
 | Phase 10 branch, SQLite | **158 passed**, all browser checks and the demo path passed |
