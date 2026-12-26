@@ -49,7 +49,7 @@ class MailTestCase(unittest.TestCase):
     def setUp(self):
         support.clear_rate_limits()
         FakeServer.sent, FakeServer.error = [], None
-        for patch in (mock.patch.dict(project.app.config, MAIL), mock.patch("auth.threading.Thread", Immediate),
+        for patch in (mock.patch.dict(project.app.config, MAIL), mock.patch("auth.threading", mock.Mock(Thread=Immediate)),
                       mock.patch("auth.smtplib.SMTP", FakeServer)):
             patch.start()
             self.addCleanup(patch.stop)
