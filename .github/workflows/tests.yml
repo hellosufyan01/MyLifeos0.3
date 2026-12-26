@@ -112,6 +112,9 @@ jobs:
       - run: python -B tests/browser_check.py
         env:
           AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
+      - run: python -B tests/offline_check.py
+        env:
+          AXE_SCRIPT: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
 
   mobile:
     runs-on: ubuntu-latest
@@ -123,9 +126,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Two devices against the real server.
+      - run: pip install -r ../requirements.txt
+      - run: npm run test:devices
       - run: npx expo export --platform android --output-dir "$RUNNER_TEMP/bundle"
       # Generates the native project so config plugins and app.json are exercised.
       - run: npx expo prebuild --platform android --no-install

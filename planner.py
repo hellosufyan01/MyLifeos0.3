@@ -308,7 +308,8 @@ def register_planner(app, db, tables):
         if not row:
             return jsonify(error="Record not found."), 404
         if "expected_enabled" in data and getattr(row, "enabled", None) != data["expected_enabled"]:
-            return jsonify(error="Planner item changed on the server. Review the current version."), 409
+            return jsonify(error="Planner item changed on the server. Review the current version.",
+                           current=dict(enabled=getattr(row, "enabled", None))), 409
         deleted = data.get("delete") is True
         if data.get("delete") is True:
             if kind == "series":
@@ -392,7 +393,8 @@ def register_planner(app, db, tables):
         if expected is not None and not isinstance(expected, dict):
             return jsonify(error="Invalid task snapshot."), 400
         if expected and not task.completed and (task.title != expected.get("title") or task.due != expected.get("due")):
-            return jsonify(error="Task changed on the server. Review it before completing."), 409
+            return jsonify(error="Task changed on the server. Review it before completing.",
+                           current=dict(title=task.title, due=task.due)), 409
         if not task.completed:
             task.completed_on = date.today().isoformat()
         task.completed = True

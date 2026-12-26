@@ -78,7 +78,7 @@ Inherit `Owned`, query through `owned()` or `find()`, and add the table to `tran
 - Registration reveals whether an email already has an account. Someone who knows an email can trigger its hourly sign-in or reset limit.
 - Isolation is enforced by the application. There is no database row-level security, and `user_id` stays nullable for unclaimed legacy rows.
 - The content security policy does not restrict scripts, because pages use inline handlers.
-- Cached records and queued changes on the phone are not encrypted by the app. Revoking a session or "sign out on all devices" does not erase them from a phone; they go when someone signs out on that phone or signs in as another account. Use HTTPS outside local development.
+- The phone app encrypts cached records and queued changes with a key kept in the platform secure store. The website keeps only unsent changes, unencrypted, in the browser until they are sent, discarded or the person signs out. Revoking a session or "sign out on all devices" does not erase either from another device.
 - `npm audit` reports advisories in Expo SDK 54 dependencies that predate accounts. Fixing all of them needs an SDK upgrade.
 - Server-side backup copies are unencrypted, and migration and claim copies are never pruned. Restore needs a writable disk, so it will not work on read-only serverless hosts.
 - Restoring a backup discards stored operation ids, so an app change that was mid-retry can be applied twice.

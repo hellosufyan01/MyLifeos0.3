@@ -58,3 +58,8 @@ aside footer{padding-bottom:8px}
 .brand b{color:white}
 .filters select{width:auto}
 nav a{padding:7px 11px}
+.pending{padding:12px 0;border-top:1px solid var(--line)}
+.pending p{margin:4px 0;overflow-wrap:anywhere}
+main>#pending{margin-bottom:16px}
+.offline main{margin:0 auto;max-width:640px}
+.offline form,.offline #pending{margin-top:18px}

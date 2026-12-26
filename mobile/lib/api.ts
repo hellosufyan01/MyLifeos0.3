@@ -35,7 +35,8 @@ async function call(server:string,path:string,body:object|undefined,token:string
       ...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)}),headers,signal:controller.signal
     });
     const result=await response.json();
-    if(!response.ok) throw Object.assign(Error(result.error || 'Request failed'),{status:response.status});
+    if(!response.ok) throw Object.assign(Error(result.error || 'Request failed'),
+      {status:response.status,current:result.current,fields:result.fields});
     return result;
   } finally {clearTimeout(timer);}
 }

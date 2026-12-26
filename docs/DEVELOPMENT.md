@@ -25,6 +25,6 @@ The Python tests exercise page rendering, existing record CRUD, habit check-ins,
 
 ## Platform limitations
 
-The PWA currently provides an installable shell and offline fallback. It does not provide offline editing or guaranteed background notifications. iPhone Home Screen behavior depends on the iOS version and permissions. Android local notification timing depends on operating system settings. No exact alarm behavior has been verified.
+The PWA currently provides an installable shell and offline fallback. It accepts new records offline, but does not show saved records or guarantee background notifications. iPhone Home Screen behavior depends on the iOS version and permissions. Android local notification timing depends on operating system settings. No exact alarm behavior has been verified.
 
 The Expo build configuration is provided for future use. Its SDK versions follow the [Expo SDK 54 template](https://github.com/expo/expo/tree/sdk-54/templates/expo-template-default). No build has been submitted and no paid service has been activated.

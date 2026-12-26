@@ -39,6 +39,8 @@ if database_url.startswith("postgresql"):
 trusted_proxies = int(os.environ.get("MYLIFE_TRUSTED_PROXIES", "0"))
 if trusted_proxies:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=trusted_proxies, x_host=trusted_proxies)
+# Clients build their forms from the record types, so fields keep their order.
+app.json.sort_keys = False
 db = SQLAlchemy(app)
 db.exc = sqlalchemy_exc
 
@@ -379,11 +381,11 @@ def duration_text(key, row):
 @app.context_processor
 def common():
     shared = dict(nav_groups=NAV_GROUPS, nav_labels=NAV_LABELS, today=date.today().isoformat(), specs=SPECS,
-                  display_name="", revision=0, account_email="", csrf_token="")
+                  display_name="", revision=0, account_email="", account_id="", csrf_token="")
     if g.get("auth"):
         preference = preference_row("name")
         shared.update(display_name=preference.value if preference else "", revision=revision_number(),
-                      account_email=g.auth["email"], csrf_token=g.auth["csrf"])
+                      account_email=g.auth["email"], account_id=g.user_id, csrf_token=g.auth["csrf"])
     return shared
 
 def revision_number():
@@ -619,7 +621,11 @@ def matches_form_snapshot(key, row):
         expected = json.loads(request.form["_expected"])
     except ValueError:
         return False
-    return isinstance(expected, dict) and all(expected.get(k) == v for k, v in serialize(key, row).items())
+    return same_version(expected, serialize(key, row))
+
+def same_version(expected, current):
+    # The web page's copy also holds values worked out for display.
+    return isinstance(expected, dict) and all(expected.get(k) == v for k, v in current.items())
 
 def check_single_budget(key, values, ident):
     """Two budgets for one month would be added together without notice."""
@@ -721,6 +727,25 @@ def api_records(key):
         return jsonify(error="Unknown record type."), 404
     return jsonify(rows(key))
 
+def record_conflict(current, fields=()):
+    return jsonify(error="Record changed on the server. Review the current version.",
+                   current=current, fields=list(fields)), 409
+
+def merge_values(key, values, expected, current):
+    """Apply one device's edits to a record that another device has changed.
+
+    Returns the merged values and the fields that both devices changed."""
+    expected = expected if isinstance(expected, dict) else {}
+    values = {name: float(value) if isinstance(value, Decimal) else value for name, value in values.items()}
+    mine = [name for name in values if values[name] != expected.get(name)]
+    # A deleted record's id can be reused, so the edit may belong to another record.
+    same = expected.get("created") == current["created"]
+    both = [name for name in mine if not same or current[name] not in (expected.get(name), values[name])]
+    if not same and not both:
+        both = list(values)
+    merged = {**{name: current[name] for name in values}, **{name: values[name] for name in mine}}
+    return validate(key, merged), both
+
 @app.post("/api/v1/records/<key>")
 @app.post("/api/v1/records/<key>/<int:ident>")
 def api_write_record(key, ident=None):
@@ -747,11 +772,17 @@ def api_write_record(key, ident=None):
     row = find(model, ident, lock=True) if ident else model()
     if row is None:
         return jsonify(error="Record not found."), 404
-    if ident and data.get("expected") != serialize(key, row):
-        return jsonify(error="Record changed on the server. Review the current version.",
-                       current=serialize(key, row)), 409
+    current = serialize(key, row) if ident else None
+    changed = bool(ident) and not same_version(data.get("expected"), current)
+    if changed and (action == "delete" or data.get("merge") is not True):
+        return record_conflict(current)
     try:
         values = validate(key, data.get("values", {})) if action != "delete" else None
+        if changed:
+            values, both = merge_values(key, values, data.get("expected"), current)
+            # `reviewed` is the version the person saw before choosing their own.
+            if both and not same_version(data.get("reviewed"), current):
+                return record_conflict(current, both)
         if values:
             check_single_budget(key, values, ident)
     except ValueError as exc:
@@ -797,8 +828,10 @@ def api_save_checkin():
     if not find(TABLES["habits"], habit_id):
         return jsonify(error="Habit not found."), 404
     row = owned(Checkin).filter_by(habit_id=habit_id, day=day).with_for_update().first()
-    if data.get("expected") != (row.completed if row else None):
-        return jsonify(error="Check-in changed on the server. Review the current version."), 409
+    # Without `expected`, the day is simply set to the given state.
+    if "expected" in data and data["expected"] != (row.completed if row else None):
+        return jsonify(error="Check-in changed on the server. Review the current version.",
+                       current=dict(completed=row.completed if row else None)), 409
     if not row:
         row = Checkin(habit_id=habit_id, day=day)
         db.session.add(row)
@@ -833,7 +866,8 @@ def api_save_settings():
             return jsonify(error="Operation conflict."), 409
         return jsonify(id=1, record=settings_snapshot())
     if data.get("expected") != settings_snapshot():
-        return jsonify(error="Settings changed on the server. Review the current version."), 409
+        return jsonify(error="Settings changed on the server. Review the current version.",
+                       current=settings_snapshot()), 409
     values = data.get("values", {})
     if not isinstance(values, dict) or not isinstance(values.get("widgets", []), list):
         return jsonify(error="Enter valid settings."), 400

@@ -1,1 +1,7 @@
-<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="/static/theme.js"></script><title>MyLife OS offline</title><link rel="stylesheet" href="/static/style.css"><body style="font-family:system-ui;padding:2rem"><h1>MyLife OS</h1><p>You are offline. Reconnect to view and update your records.</p><a class="link" href="/">Try again</a></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="/static/theme.js"></script><title>MyLife OS offline</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/details.css"></head>
+<body class="offline"><main><h1>MyLife OS</h1>
+<p id="status" role="status">You are offline. Your saved records are not shown here, but you can add new ones.</p>
+<button id="retry" type="button">Try again</button>
+<section id="pending" hidden></section>
+<form id="offline-form" hidden><h2>Add a record</h2><label>Type<select id="kind"></select></label><div id="fields"></div><button>Save on this device</button></form>
+</main><script src="/static/offline.js"></script><script src="/static/offline-page.js"></script></body></html>

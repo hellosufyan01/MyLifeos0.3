@@ -46,7 +46,7 @@ Every page and API now needs an account, and each account sees only its own reco
 - Daily and weekly reports at `/reports`, with suggestions from simple rules. No AI is used.
 - Planner at `/planner` for water logs, recurring tasks, subtasks, reminders and an in-app notification history.
 - Task calendar and completion board at `/calendar`, linked from the planner.
-- PWA manifest and service worker for an offline fallback. Pages and records require a connection. Installation behavior varies by browser.
+- PWA manifest and service worker. Records can be added offline, and changes on an open page are kept on the device and sent later. Saved records are not shown offline. This needs HTTPS or `localhost`. Installation behavior varies by browser.
 - Backup and restore (an SQLite file), plus JSON export. Each holds only the signed-in account's records. Backups contain personal data.
 
 The local launcher and `python app.py` start a planner worker that runs every 30 seconds while the process is running. The planner also processes due work when its data endpoint is requested or when `flask --app app planner-tick` runs. WSGI hosting needs a separately managed scheduler. Missed reminder intervals are skipped to avoid flooding. Recurring task catch-up is limited to 31 occurrences per tick.

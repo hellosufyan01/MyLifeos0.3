@@ -15,7 +15,7 @@
 {% if group.key=='habits' %}<p>Check in for a date or view each habit's history.</p>{% endif %}
 {% for row in group.records %}<article class="record"><div class="line"><span class="pick"><input type="checkbox" form="bulk-{{ group.key }}" name="ids" value="{{ row.id }}" autocomplete="off" aria-label="Select {{ row.get('title') or row.get('name') }}"><b class="{{ 'done' if group.completable and row.completed }}">{{ row.get('title') or row.get('name') or group.title }}</b></span><div class="actions">
 {% if group.completable %}<form data-ajax data-record-key="{{ group.key }}" data-record-id="{{ row.id }}" action="/complete/{{ group.key }}/{{ row.id }}"><button class="chip">{{ '✓ Done' if row.completed else 'Mark done' }}</button></form>{% endif %}
-{% if group.key=='habits' %}<form data-ajax action="/check/{{ row.id }}"><button class="chip">{{ '✓ Today' if row.checked else 'Check in' }}</button></form><button class="chip" onclick="historyView({{ row.id }})">History</button>{% endif %}
+{% if group.key=='habits' %}<form data-ajax data-name="{{ row.name }}" data-checked="{{ 1 if row.checked else '' }}" action="/check/{{ row.id }}"><button class="chip">{{ '✓ Today' if row.checked else 'Check in' }}</button></form><button class="chip" onclick="historyView({{ row.id }})">History</button>{% endif %}
 {% if group.key=='goals' %}<button class="chip" onclick="goalHistory({{ row.id }})">Progress history</button>{% endif %}
 <button class="chip" onclick="editRecord('{{ group.key }}',{{ row.id }})">Edit</button>
 <form data-ajax data-record-key="{{ group.key }}" data-record-id="{{ row.id }}" data-confirm="Delete this record permanently?" action="/delete/{{ group.key }}/{{ row.id }}"><button class="danger">Delete</button></form></div></div>

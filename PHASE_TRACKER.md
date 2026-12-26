@@ -12,9 +12,9 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 4 | Database and cloud backend | **In review** | 75% (6 of 8) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
 | 5 | Automation and less manual work | **In review** | 83% (10 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
 | 6 | Smart UI, UX and dashboard | **In review** | 62% (5 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
-| 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | None yet |
-| 8 | Offline use and synchronization | Preview exists | 33% (2 of 6) | None yet |
-| 9 | AI personal assistant | Not started | 0% (0 of 5) | None yet |
+| 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
+| 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
+| 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
 | 10 | Public beta and product launch | Not started | 0% (0 of 5) | None yet |
 
 ## Phase 1: Project audit and stability
@@ -181,10 +181,19 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 - [x] Mobile cache and change queue
 - [x] Repeated submissions are not duplicated
-- [ ] Conflict resolution beyond discard
-- [ ] Offline editing on the web
-- [ ] Encrypted local cache
-- [ ] Realistic reconnection tests
+- [x] Edits from two devices combined, with a choice when both changed the same field
+- [x] Adding and changing records offline on the web
+- [x] Encrypted cache on the phone
+- [x] Reconnection tests with two devices, a stopped server and lost replies
+- [ ] Try it on a real phone
+
+**Issues found and fixed:** a lost reply could make the website save a record twice; an automatic refresh could cancel a page the person was opening; an old edit could reach a new record that reused the same id.
+
+**Tests and results:** 148 backend tests passed on SQLite (11 new). 21 mobile tests, plus 8 two-device tests against the real server, passed. The website check with two browsers passed with the server stopped and replies lost on purpose.
+
+**Branch and commit:** `feature/offline-sync` at `2f2e000ef5d6f8de2cb15a50ec5c97ac41526361`
+
+**Blockers:** a physical phone.
 
 **Complete when:** reconnection tests pass with two devices changing the same data.
 
