@@ -11,8 +11,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 3 | Authentication and security | **In review** | 73% (8 of 11) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
 | 4 | Database and cloud backend | **In review** | 75% (6 of 8) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
 | 5 | Automation and less manual work | **In review** | 83% (10 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
-| 6 | Smart UI, UX and dashboard | **In review** | 62% (5 of 8) | None yet |
-| 7 | Mobile application and notifications | Preview exists | 29% (2 of 7) | None yet |
+| 6 | Smart UI, UX and dashboard | **In review** | 62% (5 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
+| 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | None yet |
 | 8 | Offline use and synchronization | Preview exists | 33% (2 of 6) | None yet |
 | 9 | AI personal assistant | Not started | 0% (0 of 5) | None yet |
 | 10 | Public beta and product launch | Not started | 0% (0 of 5) | None yet |
@@ -158,11 +158,18 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 - [x] Preview screens for tasks, records, planner, calendar and settings
 - [x] Mobile sign-in, secure tokens, password change and account deletion
-- [ ] Navigation
-- [ ] Local notifications from real reminders
-- [ ] Push notifications and preferences
+- [x] Tab navigation
+- [x] Phone notifications from planner reminders
+- [x] Preferences: quiet hours, categories, hidden titles
 - [ ] Android build on a device
 - [ ] iPhone web app test
+- [ ] Push notifications from the server (needs an Expo account)
+
+**Issues found and fixed:** a slow answer from a previous server could replace the current message; reminder titles would have stayed on the phone after signing out.
+
+**Tests and results:** 18 mobile tests (9 new), type check and Android bundle passed. The screens were also opened in a desktop browser with stand-ins for phone storage and notifications.
+
+**Branch and commit:** `feature/mobile` at `4c25398e02861343784c891497a42ad1afb21451`
 
 **Blockers:** physical devices, and an Expo account for cloud builds.
 
