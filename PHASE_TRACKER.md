@@ -7,15 +7,15 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | Phase | Name | Status | Completion | Pull request |
 |---|---|---|---|---|
 | 1 | Project audit and stability | **Complete** | 100% (5 of 5) | [1](https://github.com/hellosufyan01/MyLifeos0.3/pull/1) merged |
-| 2 | College demo readiness | **Merged** | 91% (10 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
-| 3 | Authentication and security | **In review** | 75% (9 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
-| 4 | Database and cloud backend | **In review** | 78% (7 of 9) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
-| 5 | Automation and less manual work | **In review** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
-| 6 | Smart UI, UX and dashboard | **In review** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) open |
-| 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
-| 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
+| 2 | College demo readiness | **Merged** | 92% (11 of 12) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
+| 3 | Authentication and security | **Merged** | 92% (11 of 12) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) merged on 26 December 2026; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
+| 4 | Database and cloud backend | **Merged** | 80% (8 of 10) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) merged on 26 December 2026 |
+| 5 | Automation and less manual work | **Merged** | 100% (12 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) merged on 26 December 2026 |
+| 6 | Smart UI, UX and dashboard | **Merged** | 88% (7 of 8) | [7](https://github.com/hellosufyan01/MyLifeos0.3/pull/7) merged on 26 December 2026 |
+| 7 | Mobile application and notifications | **Merged** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) merged on 26 December 2026 |
+| 8 | Offline use and synchronization | **Merged** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) merged on 26 December 2026 |
 | 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
-| 10 | Public beta and product launch | **In review** | 56% (5 of 9) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
+| 10 | Public beta and product launch | **In progress** | 67% (8 of 12) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) merged on 26 December 2026 |
 
 ## Phase 1: Project audit and stability
 
@@ -45,7 +45,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Verify a fresh installation on Linux
 - [x] Verify the launcher on macOS in GitHub Actions
 - [x] Merge PR 3 (approved by the owner)
-- [ ] Rehearse on the presenting laptop (owner)
+- [x] Demo opened on the owner's Windows laptop (reported by the owner, PR 13, merged)
+- [ ] Full rehearsal on the presenting laptop (owner)
 
 **Issues found and fixed:** 0-minute routines, demo data out of date after a day, wrong mobile port, Unix line endings in Windows launchers, recurring tasks late in India, unclear errors, stale styles.
 
@@ -70,17 +71,17 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Account deletion on web and mobile
 - [x] Multi-user isolation tests on SQLite and PostgreSQL
 - [x] Email confirmation for new accounts (PR 12)
-- [ ] Send a real email from the owner's Gmail account
+- [x] Send a real email from the owner's Gmail account (reported by the owner)
 - [ ] Independent human security review
-- [ ] Merge (owner)
+- [x] Merge (owner)
 
 **Issues found and fixed:** demo generator failed with accounts; the demo would have signed out a personal copy; deleted account ids could be reused; oversized numbers gave a server error on PostgreSQL.
 
 **Tests and results:** 115 backend tests passed on SQLite. On PostgreSQL 16, 110 passed and 3 were skipped. Upgrade from `main` kept all 83 test rows on both. Browser workflow, 13-step demo path, demo launcher, 9 mobile tests and the mobile type check passed.
 
-**Branch and commit:** `feature/accounts-integration` at `ea5883e0725c94bb5adfc4c6462a631126c6924e`
+**Branch and commit:** `feature/accounts-integration` at `f8db1f9db8a89ecda5067bfc449320fa042632c6`
 
-**Blockers:** a human security review and the owner's approval before merging.
+**Blockers:** a review by a person with security experience before a public launch with real data.
 
 **Complete when:** isolation tests pass for every route and the review has no open high-risk item.
 
@@ -95,16 +96,17 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Deployment configuration (container, health check, settings)
 - [x] Recovery guide
 - [x] One-click check of Neon and email settings that saves no secrets (PR 12)
-- [ ] Run that check on the owner's Neon account (owner)
+- [x] Run that check on the owner's Neon account (reported by the owner)
+- [ ] Backup and restore on Neon (added to the check in PR 14)
 - [ ] Scheduled backups on a real host
 
 **Issues found and fixed:** the automatic copy first stopped the launcher from starting; found by the startup check.
 
 **Tests and results:** 126 backend tests passed on SQLite. The 11 new copy and restore tests also passed on PostgreSQL 16. A made-up database was moved to PostgreSQL and served by Gunicorn with 2 workers.
 
-**Branch and commit:** `feature/cloud-database` at `b9556abea3aef3473342d1c833cc0ce0cdf52e54`
+**Branch and commit:** `feature/cloud-database` at `ead72871f46b44ae171e2490650d0439b8f1b977`
 
-**Blockers:** the owner runs the check with their Neon account, and a host is needed for the live test.
+**Blockers:** the owner finishes the hosted trial checklist.
 
 **Complete when:** a disposable cloud database passes migration, backup and restore tests.
 
@@ -129,7 +131,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 137 backend tests passed on SQLite, and the 11 new automation tests also on PostgreSQL 16. Browser workflow and 13-step demo path passed.
 
-**Branch and commit:** `feature/automation` at `647f3fd24a180cf91d26e25dea1075b5a3f8c2b5`
+**Branch and commit:** `feature/automation` at `1a4106c7dd7b2eef59c42b8903c1b5fdb2c4b05d`
 
 **Complete when:** common daily entries take one or two taps.
 
@@ -150,7 +152,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 137 backend tests passed on SQLite. The browser workflow passed, including accessibility checks (axe, WCAG 2.1 AA rules) with no problems left. The 13-step demo path passed.
 
-**Branch and commit:** `feature/interface` at `17d1ae12d8eac78fe120e61063cdffb86a1c1a6a`
+**Branch and commit:** `feature/interface` at `ea939192c165771448b2ce7a41b521e623735d3b`
 
 **Complete when:** automated accessibility checks pass and main tasks work at phone and desktop widths.
 
@@ -171,7 +173,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 18 mobile tests (9 new), type check and Android bundle passed. The screens were also opened in a desktop browser with stand-ins for phone storage and notifications.
 
-**Branch and commit:** `feature/mobile` at `4c25398e02861343784c891497a42ad1afb21451`
+**Branch and commit:** `feature/mobile` at `545b43836f2fec0b2277febf688c99a440a20d05`
 
 **Blockers:** physical devices, and an Expo account for cloud builds.
 
@@ -193,7 +195,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Tests and results:** 148 backend tests passed on SQLite (11 new). 21 mobile tests, plus 8 two-device tests against the real server, passed. The website check with two browsers passed with the server stopped and replies lost on purpose.
 
-**Branch and commit:** `feature/offline-sync` at `2f2e000ef5d6f8de2cb15a50ec5c97ac41526361`
+**Branch and commit:** `feature/offline-sync` at `6e9c351644d37c82129d5beb8b283932ecb51acb`
 
 **Blockers:** a physical phone.
 
@@ -218,21 +220,24 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 **Objective:** safe for real users.
 
 - [x] Dependency, account isolation and abuse protection checks
+- [x] Independent AI review of the sign-in work, findings fixed
 - [ ] Security review by a person
 - [x] Draft privacy policy and terms
 - [ ] Privacy policy and terms approved by the owner
 - [x] Health check, error log and request limits
 - [x] Performance test
 - [x] Beta plan and release guide
-- [ ] Hosted trial with a real database and restore
+- [x] Prepare the hosted trial (PR 14)
+- [x] Hosted trial running on Render with Neon (deployed by the owner)
+- [ ] Hosted trial checklist finished, and a restore from it
 - [ ] Beta test with real people, and fixes
 
 **Issues found and fixed:** a hosted copy with several processes could fail to start on a new SQLite database; a year of records made pages of over 1 MB; unexpected errors showed a bare page without a reference.
 
-**Tests and results:** 158 backend tests passed on SQLite (10 new). 20 simulated people making 1,200 requests on two worker processes had no errors or mixed records: half of the pages took under 0.1 s and 95% under 0.26 s, on SQLite and on PostgreSQL 16.
+**Tests and results:** On `hosted-trial`, after the review fixes: 193 backend tests ran on SQLite and on PostgreSQL 16 with no failures, 25 mobile tests, 8 two-device tests, and the browser, offline, email and demo checks passed. Earlier: 158 backend tests passed on SQLite (10 new). 20 simulated people making 1,200 requests on two worker processes had no errors or mixed records: half of the pages took under 0.1 s and 95% under 0.26 s, on SQLite and on PostgreSQL 16.
 
-**Branch and commit:** `feature/beta-readiness` at `961850c61c7b2fb63b236e5fb72ffd380438bddc`
+**Branch and commit:** `feature/beta-readiness` at `521f31252ca5649afbeadd541f9bfaa8518f9db4`
 
-**Blockers:** review by a person, a hosting account, approved policy text, and beta testers.
+**Blockers:** review by a person, approved policy text, and beta testers.
 
 **Complete when:** critical security and reliability requirements are met and the owner approves launch.

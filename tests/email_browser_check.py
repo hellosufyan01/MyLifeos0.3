@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             def check_page(name):
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), name
                 if os.environ.get("AXE_SCRIPT"):
-                    page.add_script_tag(path=os.environ["AXE_SCRIPT"])
+                    page.evaluate(Path(os.environ["AXE_SCRIPT"]).read_text(encoding="utf-8"))
                     found = page.evaluate("async () => (await axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa']}))"
                                           ".violations.map(v => v.id)")
                     assert not found, (name, found)

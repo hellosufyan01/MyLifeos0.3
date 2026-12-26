@@ -44,6 +44,8 @@ Stop the application, then use the previous code **together with** the pre-migra
 | `MYLIFE_SECURE_COOKIES=1` | unset | The same without the production flag |
 | `MYLIFE_TRUSTED_PROXIES` | `0` | Number of reverse proxies in front. **Set this behind a proxy**, or all visitors share one rate limit. Never set it without a proxy |
 | `MYLIFE_ALLOW_REGISTRATION=0` | on | Turn off self-registration |
+| `MYLIFE_MAX_ACCOUNTS` | no limit | Registration stops at this many accounts |
+| `MYLIFE_ACCOUNT_MB` | `20` in production, otherwise no limit | Rough storage for each account. A full account can still delete, export and restore |
 | `MYLIFE_SESSION_IDLE_MINUTES` | `10080` (7 days) | Sign out after this much inactivity |
 | `MYLIFE_SESSION_DAYS` | `30` | Maximum session length |
 | `MYLIFE_BASE_URL` | unset | Public `https://` address used in reset links |
@@ -78,7 +80,7 @@ Inherit `Owned`, query through `owned()` or `find()`, and add the table to `tran
 - No multi-factor authentication. An account that is never confirmed stays until its owner deletes it.
 - Registration reveals whether an email already has an account. Someone who knows an email can trigger its hourly sign-in or reset limit.
 - Isolation is enforced by the application. There is no database row-level security, and `user_id` stays nullable for unclaimed legacy rows.
-- The content security policy does not restrict scripts, because pages use inline handlers.
+- The content security policy allows scripts only from this site, but does not restrict styles. HTML must hold no inline script or `on...` attributes.
 - The phone app encrypts cached records and queued changes with a key kept in the platform secure store. The website keeps only unsent changes, unencrypted, in the browser until they are sent, discarded or the person signs out. Revoking a session or "sign out on all devices" does not erase either from another device.
 - `npm audit` reports advisories in Expo SDK 54 dependencies that predate accounts. Fixing all of them needs an SDK upgrade.
 - Server-side backup copies are unencrypted, and migration and claim copies are never pruned. Restore needs a writable disk, so it will not work on read-only serverless hosts.

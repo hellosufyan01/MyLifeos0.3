@@ -11,6 +11,8 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
+from waiting import wait_until
+
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "http://127.0.0.1:15053"
 
@@ -55,7 +57,7 @@ def sign_in(page, email):
 # After sending, a page refreshes itself. Navigating during that refresh can hang,
 # so the steps below first wait for something only the refreshed page shows.
 def all_sent(page):
-    page.wait_for_function("!Object.keys(localStorage).some(key => key.startsWith('mylife-change-'))")
+    wait_until(page, "!Object.keys(localStorage).some(key => key.startsWith('mylife-change-'))")
     page.wait_for_load_state()
 
 
@@ -87,7 +89,7 @@ def run(browser, database):
         register(phone, "offline@example.test")
         sign_in(laptop, "offline@example.test")
         phone.evaluate("navigator.serviceWorker.ready.then(() => true)")
-        phone.wait_for_function("localStorage.getItem('mylife-types')")
+        wait_until(phone, "localStorage.getItem('mylife-types')")
 
         # The server goes away while a page is open, then the page is reloaded.
         phone.goto(BASE + "/page/tasks")
@@ -104,7 +106,7 @@ def run(browser, database):
         if os.environ.get("SCREENSHOTS"):
             phone.screenshot(path=os.environ["SCREENSHOTS"] + "/offline-page.png", full_page=True)
         if os.environ.get("AXE_SCRIPT"):
-            phone.add_script_tag(path=os.environ["AXE_SCRIPT"])
+            phone.evaluate(Path(os.environ["AXE_SCRIPT"]).read_text(encoding="utf-8"))
             found = phone.evaluate("async () => (await axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations"
                                    ".map(v => v.id + ' ' + v.nodes[0].html)")
             assert not found, found
@@ -139,7 +141,7 @@ def run(browser, database):
         edit(phone, category="Phone category")  # Added to the change that is already waiting.
         phone.get_by_text("1 change is waiting on this device").wait_for()
         edit(laptop, title="Laptop title", due="2030-01-02")
-        laptop.wait_for_function("!document.querySelector('dialog[open]')")
+        wait_until(laptop, "!document.querySelector('dialog[open]')")
         laptop.wait_for_load_state()
         assert "Laptop title" in titles(laptop)
         phone.unroute("**/api/v1/**")

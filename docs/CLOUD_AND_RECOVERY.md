@@ -42,7 +42,7 @@ The import stops without changing anything if the target already holds data, or 
 
 ## Check the database and email first
 
-Double-click `Check_My_Services.bat` (or run `sh launch.sh --check`) on your own computer. It asks for the Neon connection string and the Gmail app password without showing them, and saves neither. It runs the app in a temporary schema with a made-up account, removes that schema, and sends one test email from the address to itself. Existing tables are not read or changed.
+Double-click `Check_My_Services.bat` (or run `sh launch.sh --check`) on your own computer. It asks for the Neon connection string and the Gmail app password without showing them, and saves neither. It runs the app in a temporary schema with a made-up account, backs it up, restores the backup into a second temporary schema, removes both, and sends one test email from the address to itself. Existing tables are not read or changed.
 
 **If Windows blocks it** (Smart App Control), leave that protection on and run the check in the browser with [GitHub Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository): open this repository on GitHub, choose the branch, then **Code**, **Codespaces**, **Create codespace**. In its terminal run `sh launch.sh --check`. Delete the codespace afterwards. Smart App Control also blocks the PostgreSQL driver's unsigned files, so running the check another way on that computer would not help.
 
@@ -64,6 +64,8 @@ When both checks pass, enter the values only in the hosting service's own secret
 | `MYLIFE_ALLOW_REGISTRATION` | `0` until the app is ready for other people |
 | `MYLIFE_OPERATOR`, `MYLIFE_CONTACT`, `MYLIFE_POLICY_DATE` | Who runs the service, how to reach them, and the date the policies were approved. Without the date, both pages say Draft |
 | `PORT`, `MYLIFE_WORKERS` | Optional; `8000` and `2` |
+
+For a first trial, see [hosted trial](HOSTED_TRIAL.md).
 
 Schedule two commands on the host: `flask --app app planner-tick` every minute for reminders, and `backup-database` daily. Point the host's health check at `/health`, and an uptime monitor at `/health/ready`, which also checks the database.
 

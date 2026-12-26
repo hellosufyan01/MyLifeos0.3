@@ -27,6 +27,56 @@ class OperationsTests(unittest.TestCase):
         self.assertEqual((response.status_code, response.json), (503, {"database": "unavailable"}))
         self.assertNotIn("secret", str(logs.output))
 
+    def test_a_full_account_can_only_make_room(self):
+        sizes = app.extensions["account_size"]
+        with app.app_context():
+            start = sizes.measure(self.user_id)
+        note = {"values": {"title": "Entry", "notes": "x" * 9000, "day": "2026-12-26"}}
+
+        def add(number):
+            return self.client.post("/api/v1/records/journal", json=note | {"operation_id": f"size-{number}"})
+        first = add(0).json["id"]
+        with app.app_context():
+            self.assertGreater(sizes.measure(self.user_id), start + 9000)
+        # Room for two more entries. Refused ones are measured again, not guessed.
+        with mock.patch.object(sizes, "limit", return_value=start + 30000), mock.patch.object(sizes, "RECHECK", -1):
+            with self.assertLogs(app.logger, "WARNING"):
+                codes = [add(number).status_code for number in range(1, 6)]
+            self.assertEqual(codes, [200, 200, 400, 400, 400])
+            other = support.login(support.create_user()[1])
+            self.assertEqual(other.post("/api/v1/records/journal", json=note | {"operation_id": "o"}).status_code, 200)
+            removed = self.client.post(f"/delete/journal/{first}")
+            self.assertEqual(removed.status_code, 200)
+            self.assertEqual(add(9).status_code, 200)
+        rows = {"journal": [{"notes": "x" * 9000}] * 10}
+        with mock.patch.object(sizes, "limit", return_value=50000):
+            self.assertTrue(sizes.too_large(rows))
+        self.assertFalse(sizes.too_large(rows))
+
+    def test_the_number_of_accounts_can_be_limited(self):
+        with mock.patch.dict(app.config, MAX_ACCOUNTS=1):
+            response = self.anonymous.post("/api/v1/auth/register", json={
+                "email": support.new_email(), "password": support.PASSWORD})
+        self.assertEqual(response.status_code, 403)
+
+    def test_the_log_shows_how_many_proxies_a_request_passed(self):
+        with self.assertLogs(app.logger, "WARNING") as logs:
+            for _ in range(2):
+                self.anonymous.get("/login", headers={"X-Forwarded-For": "203.0.113.9, 10.0.0.1, 10.0.0.2"})
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("through 3 proxies", logs.output[0])
+        self.assertNotIn("203.0.113.9", logs.output[0])
+
+    def test_pages_hold_no_script_that_the_browser_would_refuse(self):
+        self.client.post("/api/v1/records/habits", json={"values": {"name": "Walk", "category": "Health", "kind": "Positive"},
+                                                         "operation_id": "csp"})
+        for path in ("/", "/page/habits", "/page/goals?new=1", "/page/analytics", "/page/settings", "/planner", "/calendar",
+                     "/reports", "/login", "/register", "/privacy"):
+            client = self.anonymous if path in ("/login", "/register", "/privacy") else self.client
+            response = client.get(path)
+            self.assertIn("script-src 'self';", response.headers["Content-Security-Policy"])
+            self.assertNotRegex(response.get_data(as_text=True), r"<[^>]+\son[a-z]+=|<script>", path)
+
     def broken(self, path):
         with mock.patch.dict(app.config, PROPAGATE_EXCEPTIONS=False, TESTING=False), \
                 mock.patch.object(project, "rows", side_effect=ValueError("my private diary")), \

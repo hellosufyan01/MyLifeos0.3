@@ -9,6 +9,8 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
+from waiting import wait_until
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ("/", "/page/tasks", "/page/habits", "/page/finances", "/page/goals", "/page/analytics", "/page/routine",
          "/page/mood", "/page/nutrition", "/page/settings", "/planner", "/calendar", "/reports", "/privacy", "/terms", "/page/missing")
@@ -85,12 +87,12 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             page.locator("#updates-available").click()
             page.get_by_text("Other device",exact=True).first.wait_for()
             page.goto("http://127.0.0.1:15052/page/finances")
-            page.locator("button[onclick=\"openForm('budgets')\"]").click()
+            page.locator("button[data-do=new][data-key=budgets]").click()
             assert page.locator("dialog[open] input[name=title]").get_attribute("type")=="month"
             page.locator("dialog[open] input[name=amount]").fill("500")
             page.locator("dialog[open]").get_by_role("button", name="Save").click()
             page.get_by_text("₹500.00").first.wait_for()
-            page.locator("button[onclick=\"openForm('budgets')\"]").click()
+            page.locator("button[data-do=new][data-key=budgets]").click()
             page.locator("dialog[open] input[name=amount]").fill("900")
             page.locator("dialog[open]").get_by_role("button", name="Save").click()
             page.get_by_text("already exists").wait_for()
@@ -131,8 +133,8 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             for _ in range(2):
                 page.get_by_role("button", name="Move Priorities up").click()
             page.get_by_role("button", name="Save dashboard layout").click()
-            page.wait_for_function("document.querySelectorAll('#widget-order input')[1].value === 'priorities'"
-                                   " && performance.getEntriesByType('navigation')[0].type === 'reload'")
+            wait_until(page, "document.querySelectorAll('#widget-order input')[1]?.value === 'priorities'"
+                             " && performance.getEntriesByType('navigation')[0].type === 'reload'")
             page.goto("http://127.0.0.1:15052/")
             assert page.locator(".grid h3").first.inner_text() == "Priorities"
             # Two quick presses save one record.
@@ -152,7 +154,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
                     for path in PAGES:
                         page.goto("http://127.0.0.1:15052"+path)
                         page.wait_for_timeout(300)
-                        page.add_script_tag(path=os.environ["AXE_SCRIPT"])
+                        page.evaluate(Path(os.environ["AXE_SCRIPT"]).read_text(encoding="utf-8"))
                         found = page.evaluate("async () => (await axe.run({runOnly:['wcag2a','wcag2aa','wcag21aa']})).violations"
                                               ".map(v => v.id + ' ' + v.nodes[0].html.slice(0, 160) + ' x' + v.nodes.length)")
                         problems += [f"{theme} {path} {item}" for item in found]

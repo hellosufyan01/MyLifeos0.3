@@ -1,0 +1,21 @@
+# A free trial host for made-up records only. See docs/HOSTED_TRIAL.md.
+# Render asks for the value marked "sync: false" in its own form.
+services:
+  - type: web
+    name: mylifeos-trial
+    runtime: docker
+    plan: free
+    region: singapore  # Cannot be changed later. Use the region nearest to the database.
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: MYLIFE_TRUSTED_PROXIES
+        value: "1"
+      - key: MYLIFE_WORKERS
+        value: "1"  # The free plan has 512 MB of memory.
+      - key: MYLIFE_MAX_ACCOUNTS
+        value: "20"
+      - key: MYLIFE_ALLOW_REGISTRATION
+        value: "1"  # Turn off as soon as your trial account exists.
