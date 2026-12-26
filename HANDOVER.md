@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 6, interface. **Current task:** light theme and simpler navigation. Phase 2 is merged. Phases 3, 4 and 5 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 7, mobile app and notifications. **Current task:** app navigation and local notifications. Phase 2 is merged. Phases 3 to 6 are in review.
 
 ## Repository state
 
@@ -10,9 +10,10 @@ For the next coding agent or developer. Updated 26 December 2026 (IST). **Curren
 | Baseline | `main` at `b3c7de0650da9708c069eee230f803c9e1dae27a`, the merge of PR 3. This is the college demo version |
 | Phase 4 branch | `feature/cloud-database`, built on the Phase 3 branch |
 | Phase 5 branch | `feature/automation`, built on the Phase 4 branch |
+| Phase 6 branch | `feature/interface`, built on the Phase 5 branch |
 | Phase 2 branch | `claude/project-thread-bj6b6y`, from that merge, at `0d4c0047f4e3816a1fd22f274018b835d9ffea20` (PR 3) |
 | Phase 3 branch | `feature/accounts-integration`, built on the Phase 2 branch plus PR 2 |
-| Latest code commit | `647f3fd24a180cf91d26e25dea1075b5a3f8c2b5`. A documentation commit follows it; run `git log -3` for the exact head |
+| Latest code commit | `17d1ae12d8eac78fe120e61063cdffb86a1c1a6a`. A documentation commit follows it; run `git log -3` for the exact head |
 | Working tree | Clean after commit |
 
 Security detail is deliberately left out of these files because the repository is public; ask the owner for it.
@@ -26,7 +27,8 @@ Security detail is deliberately left out of these files because the repository i
 | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) | `claude/project-thread-bj6b6y` to `main` | **Merged** with a merge commit |
 | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) | `feature/accounts-integration` to `main` | Open for review. Contains PR 2 |
 | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) | `feature/cloud-database` to `feature/accounts-integration` | Open for review. Merge after PR 4 |
-| Phase 5 | `feature/automation` to `feature/cloud-database` | Open for review. Merge after PR 5 |
+| Phase 6 | `feature/interface` to `feature/automation` | Open for review. Merge after PR 6 |
+| [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) | `feature/automation` to `feature/cloud-database` | Open for review. Merge after PR 5 |
 
 The merge order is in PROJECT_AUDIT.md section 7.
 
@@ -39,6 +41,7 @@ The merge order is in PROJECT_AUDIT.md section 7.
 | Check | Result |
 |---|---|
 | `main` after the merge, backend | **33 passed**, 0 failed, 0 skipped |
+| Phase 6 branch, SQLite, browser and accessibility | **137 passed**, browser passed, no accessibility problems |
 | Phase 5 branch, SQLite | **137 passed** |
 | Phase 5 branch, new automation tests on PostgreSQL 16 | **11 passed** |
 | Phase 4 branch, SQLite | **126 passed** |
@@ -83,7 +86,8 @@ sh launch.sh --demo
 3. Email verification, once a mail account is available.
 4. Phase 4: try `docs/CLOUD_AND_RECOVERY.md` on a Neon trial branch.
 5. Phase 5 remainder: automatic goal progress and smart reminders.
-6. Phase 6: light theme, simpler navigation, accessibility checks.
+6. Phase 6 remainder: dashboard ordering, loading states.
+7. Phase 7: mobile navigation and local notifications from real reminders.
 
 ## Rules
 
