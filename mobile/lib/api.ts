@@ -95,7 +95,12 @@ export async function signIn(server:string,email:string,password:string,register
   await setting('renewed:'+key,String(Date.now()));
 }
 export async function changePassword(server:string,current:string,password:string) {
-  await request(server,'auth/password',{current,password});
+  const key=clean(server);
+  const result=await request(server,'auth/password',{current,password});
+  // The server replaces this phone's token as well.
+  if(!result.token) return;
+  await writeToken(key,result.token);
+  await setting('renewed:'+key,String(Date.now()));
 }
 export async function deleteAccount(server:string,email:string,current:string) {
   await request(server,'auth/delete-account',{email,current});
