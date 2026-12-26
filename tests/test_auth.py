@@ -12,7 +12,7 @@ from auth import safe_next, utcnow
 
 tables = project.db.metadata.tables
 SAMPLE_ARGS = {"ident": 1, "key": "tasks", "section": "habits", "kind": "water", "action": "apply", "filename": "style.css"}
-PUBLIC = {"static", "service_worker", "health", "login", "register", "forgot_password",
+PUBLIC = {"static", "service_worker", "health", "ready", "privacy", "terms", "login", "register", "forgot_password",
           "reset_password", "api_login", "api_register"}
 
 

@@ -22,7 +22,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 # Deny by default: every endpoint not listed here needs a session.
-OPEN_ENDPOINTS = ("static", "service_worker", "health")
+OPEN_ENDPOINTS = ("static", "service_worker", "health", "ready", "privacy", "terms")
 PUBLIC_ENDPOINTS = ("login", "register", "forgot_password", "reset_password", "api_login", "api_register")
 PAGE_ENDPOINTS = ("dashboard", "page", "planner_home", "planning_calendar", "reports")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")

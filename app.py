@@ -2,7 +2,7 @@
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from contextlib import closing
+from contextlib import closing, contextmanager
 from zoneinfo import ZoneInfo
 import csv
 import io
@@ -21,6 +21,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from auth import PUBLIC_ENDPOINTS, register_auth
 from ownership import Owned, acting_as, current_user_id, find, install_guard, owned
+from operations import register_operations
 import database_copy
 import transfer
 
@@ -33,9 +34,11 @@ elif database_url.startswith("postgresql://"):
     database_url = "postgresql+psycopg://" + database_url[len("postgresql://"):]
 app.config.update(SQLALCHEMY_DATABASE_URI=database_url,
                   SQLALCHEMY_TRACK_MODIFICATIONS=False, MAX_CONTENT_LENGTH=16 * 1024 * 1024)
+# Error logs name the failing statement but never the values in it.
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"hide_parameters": True}
 if database_url.startswith("postgresql"):
     # Neon suspends idle computes and its pooler reassigns connections.
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "connect_args": {"prepare_threshold": None}}
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] |= {"pool_pre_ping": True, "connect_args": {"prepare_threshold": None}}
 trusted_proxies = int(os.environ.get("MYLIFE_TRUSTED_PROXIES", "0"))
 if trusted_proxies:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=trusted_proxies, x_host=trusted_proxies)
@@ -53,9 +56,15 @@ def wants_json():
 
 @app.errorhandler(HTTPException)
 def http_error(error):
+    failed = error.code == 500
     if not wants_json():
-        return error
-    message = "Something went wrong. Your change was not saved." if error.code == 500 else error.description
+        if not error.code or error.code < 400:
+            return error
+        return render_template("error.html", failed=failed, message=error.description,
+                               reference=g.get("reference")), error.code
+    message = error.description
+    if failed:
+        message = f"Something went wrong. Your change was not saved. Reference: {g.get('reference', 'none')}"
     return jsonify(error=message), error.code
 
 @app.errorhandler(OverflowError)
@@ -67,6 +76,8 @@ def number_too_large(error):
 @app.get("/sw.js")
 def service_worker():
     return send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+
+PAGE_SIZE = 100  # Records listed before "Show more".
 
 # Each field describes its label, input type and optional choices.
 def field(label, kind="text", choices=None):
@@ -233,7 +244,21 @@ def migrate():
             lock.execute(db.text("SELECT pg_advisory_xact_lock(7319060)"))
             upgrade_schema()
     else:
-        upgrade_schema()
+        with starting_alone():
+            upgrade_schema()
+
+@contextmanager
+def starting_alone():
+    """The same protection for SQLite: hosts start several processes at once."""
+    filename = db.engine.url.database
+    if not filename or filename == ":memory:":
+        yield
+        return
+    # A lock held by a process that dies is released by the operating system.
+    with closing(sqlite3.connect(filename + "-startup", timeout=60, isolation_level=None)) as lock:
+        lock.execute("BEGIN EXCLUSIVE")
+        yield
+        lock.execute("ROLLBACK")
 
 def upgrade_schema():
     backup_before_migration()
@@ -515,6 +540,7 @@ def page(section):
     q = request.args.get("q", "").lower()
     day_filter = request.args.get("day", "")
     status = request.args.get("status", "")
+    limit = max(PAGE_SIZE, min(request.args.get("show", PAGE_SIZE, type=int), 100000))
     for key in keys:
         records = rows(key)
         if key == "habits":
@@ -534,9 +560,11 @@ def page(section):
         known = {name: list(dict.fromkeys(str(r[name]) for r in rows(key) if r.get(name)))[:30]
                  for name in ("title", "name", "category", "payment", "topic", "quantity")
                  if name in SPECS[key][2] and SPECS[key][2][name]["kind"] == "text"}
+        count = len(records)
+        records = records[:limit]  # A year of entries is too much for one page.
         for r in records:
             r["duration"] = duration_text(key, r)
-        groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records, known=known))
+        groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records, count=count, known=known))
     mood_calendar = None
     if section == "mood":
         try:
@@ -552,7 +580,7 @@ def page(section):
         mood_calendar = dict(first=first, previous=previous, following=following, counts=counts,
                              weeks=calendar.monthcalendar(first.year, first.month))
     return render_template("module.html", page=section, groups=groups, q=q, day_filter=day_filter,
-                           status=status, summary=module_summary(section), mood_calendar=mood_calendar,
+                           status=status, limit=limit, page_size=PAGE_SIZE, summary=module_summary(section), mood_calendar=mood_calendar,
                            routine_templates=automation["templates"]() if section == "routine" else None,
                            weekdays=WEEKDAYS)
 
@@ -1113,6 +1141,7 @@ def erase_user_files(user_id):
 
 install_guard(db.session.session_factory)
 register_auth(app, db, create_user_rows, erase_user_rows, erase_user_files)
+register_operations(app, db)
 
 from planner import register_planner
 app.extensions["operation_model"] = UserOperation

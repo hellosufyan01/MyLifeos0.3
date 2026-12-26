@@ -1,0 +1,33 @@
+{% extends 'auth_base.html' %}{% block title %}Privacy policy{% endblock %}{% block width %}44rem{% endblock %}{% block content %}
+{% set operator = config.OPERATOR or 'the person who runs this copy of MyLife OS' %}{% set contact = config.CONTACT or 'the person who gave you access' %}
+<h2>Privacy policy</h2>
+<p>{% if config.POLICY_DATE %}In force from {{ config.POLICY_DATE }}.{% else %}<b>Draft.</b> This text has not been approved for public use yet.{% endif %}</p>
+<h3>Who is responsible</h3>
+<p>{{ operator }} runs this copy and decides how it is hosted. Contact: {{ contact }}.</p>
+<h3>What is stored</h3>
+<ul>
+<li>Your email address, and a one-way hash of your password. The password itself is never stored.</li>
+<li>The records you enter. They can include sensitive details, such as sleep, mood, journal, food, fitness and money.</li>
+<li>Sign-in sessions, so you stay signed in, and counts of recent sign-in attempts. Network addresses in those counts are hashed.</li>
+<li>Technical logs of failed or slow requests: time, type of page, account number and error type. They do not hold your records. The hosting company may keep its own access logs.</li>
+</ul>
+<h3>What it is used for</h3>
+<p>Only to run the app for you: to show your records, send reminders, reset your password and keep the service secure. There is no advertising, no tracking and no sale of data. No artificial intelligence service receives your records.</p>
+<h3>Who can see it</h3>
+<p>Other users cannot see your records. The person who runs this copy, and the companies that provide its hosting, database and email, can technically reach stored data. Records are not end-to-end encrypted.</p>
+<h3>On your device</h3>
+<p>The website uses only the cookies needed to sign in. It stores your theme, field names and changes that have not been sent yet in your browser. The phone app keeps an encrypted copy of recent records.</p>
+<h3>How long it is kept</h3>
+<p>Your records stay until you delete them or your account. Backups made by the operator can still contain them until those backups are replaced. Sign-in attempt counts are removed after about a day.</p>
+<h3>Your choices</h3>
+<ul>
+<li>Download everything from Settings at any time.</li>
+<li>Correct or delete any record yourself.</li>
+<li>Delete your account from Settings. This removes your records from the app at once.</li>
+<li>Ask {{ contact }} about anything else, or to complain.</li>
+</ul>
+<h3>Age</h3>
+<p>This service is for people aged 18 or over.</p>
+<h3>Changes</h3>
+<p>You will be told in the app or by email before a change that affects how your data is used.</p>
+{% endblock %}

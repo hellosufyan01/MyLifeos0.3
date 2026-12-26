@@ -1,0 +1,6 @@
+{% extends 'auth_base.html' %}{% block title %}{{ 'Something went wrong' if failed else 'Not available' }}{% endblock %}{% block content %}
+<h2>{{ 'Something went wrong' if failed else 'This page is not available' }}</h2>
+<p>{{ 'Your records are safe. Try again in a moment.' if failed else message }}</p>
+{% if failed and reference %}<p>If it keeps happening, report this reference: <b>{{ reference }}</b></p>{% endif %}
+<p><a class="link" href="/">Back to the start</a></p>
+{% endblock %}

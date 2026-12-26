@@ -1,0 +1,25 @@
+{% extends 'auth_base.html' %}{% block title %}Terms of use{% endblock %}{% block width %}44rem{% endblock %}{% block content %}
+{% set operator = config.OPERATOR or 'the person who runs this copy of MyLife OS' %}{% set contact = config.CONTACT or 'the person who gave you access' %}
+<h2>Terms of use</h2>
+<p>{% if config.POLICY_DATE %}In force from {{ config.POLICY_DATE }}.{% else %}<b>Draft.</b> This text has not been approved for public use yet.{% endif %}</p>
+<h3>The service</h3>
+<p>MyLife OS helps you record and plan daily life. {{ operator }} provides this copy. During the beta it is free, may change, and may be unavailable at times.</p>
+<h3>Your account</h3>
+<ul>
+<li>You must be 18 or over.</li>
+<li>Use your own email address and keep your password private.</li>
+<li>You are responsible for what happens in your account. Tell {{ contact }} if you think someone else has used it.</li>
+</ul>
+<h3>Your records</h3>
+<p>Your records belong to you. You allow them to be stored and processed only so the app can work for you. Keep your own copy of anything important, using the download in Settings.</p>
+<h3>Fair use</h3>
+<p>Do not try to reach other people's data, overload or disrupt the service, or use it for anything unlawful. An account that does this can be suspended.</p>
+<h3>Not professional advice</h3>
+<p>Totals, suggestions and reports come from what you enter. They are not medical, financial or legal advice. Do not rely on reminders for medicine or emergencies.</p>
+<h3>Responsibility</h3>
+<p>The beta is provided as it is, without a promise that it is free of errors. Nothing here limits rights that the law gives you.</p>
+<h3>Ending</h3>
+<p>You can delete your account at any time. If the service closes, you will get reasonable notice so you can download your records.</p>
+<h3>Changes</h3>
+<p>You will be told before these terms change in a way that matters to you.</p>
+{% endblock %}
