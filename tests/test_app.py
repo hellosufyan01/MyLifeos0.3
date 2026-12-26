@@ -117,7 +117,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/v1/planner/reminders", json={**reminder, "zone": "Invalid/Zone"}).status_code, 400)
 
     def test_pwa_files(self):
-        for path in ("/sw.js", "/static/manifest.webmanifest", "/static/offline.html", "/static/app-icon-192.png", "/static/app-icon-512.png"):
+        for path in ("/sw.js", "/static/manifest.webmanifest", "/static/offline.html", "/static/theme.js", "/static/app-icon-192.png", "/static/app-icon-512.png"):
             with self.client.get(path) as response:
                 self.assertEqual(response.status_code, 200, path)
         self.assertEqual(self.client.get("/calendar").status_code, 200)

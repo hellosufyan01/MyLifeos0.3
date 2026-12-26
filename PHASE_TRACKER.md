@@ -10,8 +10,8 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 2 | College demo readiness | **Merged** | 91% (10 of 11) | [3](https://github.com/hellosufyan01/MyLifeos0.3/pull/3) merged |
 | 3 | Authentication and security | **In review** | 73% (8 of 11) | [4](https://github.com/hellosufyan01/MyLifeos0.3/pull/4) open; it includes [2](https://github.com/hellosufyan01/MyLifeos0.3/pull/2), which stays open and unchanged |
 | 4 | Database and cloud backend | **In review** | 75% (6 of 8) | [5](https://github.com/hellosufyan01/MyLifeos0.3/pull/5) open |
-| 5 | Automation and less manual work | **In review** | 83% (10 of 12) | None yet |
-| 6 | Smart UI, UX and dashboard | Not started | 0% (0 of 6) | None yet |
+| 5 | Automation and less manual work | **In review** | 83% (10 of 12) | [6](https://github.com/hellosufyan01/MyLifeos0.3/pull/6) open |
+| 6 | Smart UI, UX and dashboard | **In review** | 62% (5 of 8) | None yet |
 | 7 | Mobile application and notifications | Preview exists | 29% (2 of 7) | None yet |
 | 8 | Offline use and synchronization | Preview exists | 33% (2 of 6) | None yet |
 | 9 | AI personal assistant | Not started | 0% (0 of 5) | None yet |
@@ -135,12 +135,20 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Objective:** a consistent, accessible interface.
 
-- [ ] Dark and light themes
-- [ ] Simpler navigation
-- [ ] Quick actions on the dashboard
+- [x] Dark and light themes
+- [x] Simpler navigation: grouped menu, and a tab bar on phones
+- [x] Quick actions on the dashboard and an Add menu everywhere
+- [x] Choose dashboard widgets
+- [x] Automated accessibility checks on 13 pages in both themes
 - [ ] Dashboard ordering
-- [ ] Loading, error and empty states everywhere
-- [ ] Accessibility checks
+- [ ] Loading states everywhere
+- [ ] Test with a screen reader
+
+**Issues found and fixed:** low contrast on finished records, a calendar that could not be scrolled by keyboard, and unlabelled filters.
+
+**Tests and results:** 137 backend tests passed on SQLite. The browser workflow passed, including accessibility checks (axe, WCAG 2.1 AA rules) with no problems left. The 13-step demo path passed.
+
+**Branch and commit:** `feature/interface` at `17d1ae12d8eac78fe120e61063cdffb86a1c1a6a`
 
 **Complete when:** automated accessibility checks pass and main tasks work at phone and desktop widths.
 

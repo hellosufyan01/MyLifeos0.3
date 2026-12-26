@@ -1,5 +1,5 @@
-const CACHE='mylife-static-v2';
-const ASSETS=['/static/offline.html','/static/style.css','/static/details.css','/static/app-icon.svg'];
+const CACHE='mylife-static-v3';
+const ASSETS=['/static/offline.html','/static/style.css','/static/details.css','/static/theme.js','/static/app-icon.svg'];
 self.addEventListener('install',event=>{
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));
