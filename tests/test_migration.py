@@ -195,6 +195,18 @@ class MigrationTests(unittest.TestCase):
         finally:
             engine.dispose()
 
+    def test_several_processes_can_start_on_a_new_database(self):
+        # Hosts start more than one worker. Each one tries to create the tables.
+        if not self.url.startswith("sqlite"):
+            self.skipTest("PostgreSQL uses its own lock.")
+        env = dict(os.environ, MYLIFE_DATABASE=str(Path(self.temp.name) / "shared.db"))
+        env.pop("DATABASE_URL", None)
+        workers = [subprocess.Popen([sys.executable, "-B", "-c", "import app"], cwd=Path(__file__).resolve().parents[1],
+                                    env=env, stderr=subprocess.PIPE, text=True) for _ in range(4)]
+        for worker in workers:
+            errors = worker.communicate(timeout=90)[1]
+            self.assertEqual(worker.returncode, 0, errors)
+
 
 if __name__ == "__main__":
     unittest.main()

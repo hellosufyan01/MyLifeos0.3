@@ -15,7 +15,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 | 7 | Mobile application and notifications | **In review** | 62% (5 of 8) | [8](https://github.com/hellosufyan01/MyLifeos0.3/pull/8) open |
 | 8 | Offline use and synchronization | **In review** | 86% (6 of 7) | [9](https://github.com/hellosufyan01/MyLifeos0.3/pull/9) open |
 | 9 | AI personal assistant | Deferred by the owner | 0% (0 of 5) | None yet |
-| 10 | Public beta and product launch | Not started | 0% (0 of 5) | None yet |
+| 10 | Public beta and product launch | **In review** | 56% (5 of 9) | [10](https://github.com/hellosufyan01/MyLifeos0.3/pull/10) open |
 
 ## Phase 1: Project audit and stability
 
@@ -215,10 +215,22 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 
 **Objective:** safe for real users.
 
-- [ ] Security review and account isolation check
-- [ ] Privacy policy and terms
-- [ ] Monitoring and performance tests
-- [ ] Beta test and fixes
-- [ ] Release documentation
+- [x] Dependency, account isolation and abuse protection checks
+- [ ] Security review by a person
+- [x] Draft privacy policy and terms
+- [ ] Privacy policy and terms approved by the owner
+- [x] Health check, error log and request limits
+- [x] Performance test
+- [x] Beta plan and release guide
+- [ ] Hosted trial with a real database and restore
+- [ ] Beta test with real people, and fixes
+
+**Issues found and fixed:** a hosted copy with several processes could fail to start on a new SQLite database; a year of records made pages of over 1 MB; unexpected errors showed a bare page without a reference.
+
+**Tests and results:** 158 backend tests passed on SQLite (10 new). 20 simulated people making 1,200 requests on two worker processes had no errors or mixed records: half of the pages took under 0.1 s and 95% under 0.26 s, on SQLite and on PostgreSQL 16.
+
+**Branch and commit:** `feature/beta-readiness` at `961850c61c7b2fb63b236e5fb72ffd380438bddc`
+
+**Blockers:** review by a person, a hosting account, approved policy text, and beta testers.
 
 **Complete when:** critical security and reliability requirements are met and the owner approves launch.

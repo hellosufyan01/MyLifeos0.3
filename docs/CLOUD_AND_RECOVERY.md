@@ -50,9 +50,10 @@ The import stops without changing anything if the target already holds data, or 
 | `MYLIFE_TRUSTED_PROXIES` | `1` on most hosts, which put one proxy in front |
 | `MYLIFE_BASE_URL` | The public `https://` address |
 | `MYLIFE_ALLOW_REGISTRATION` | `0` until the app is ready for other people |
+| `MYLIFE_OPERATOR`, `MYLIFE_CONTACT`, `MYLIFE_POLICY_DATE` | Who runs the service, how to reach them, and the date the policies were approved. Without the date, both pages say Draft |
 | `PORT`, `MYLIFE_WORKERS` | Optional; `8000` and `2` |
 
-Schedule two commands on the host: `flask --app app planner-tick` every minute for reminders, and `backup-database` daily. Point the health check at `/health`.
+Schedule two commands on the host: `flask --app app planner-tick` every minute for reminders, and `backup-database` daily. Point the host's health check at `/health`, and an uptime monitor at `/health/ready`, which also checks the database.
 
 Do not host real records before the security review listed in `PHASE_TRACKER.md` is done.
 

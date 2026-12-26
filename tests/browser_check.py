@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ("/", "/page/tasks", "/page/habits", "/page/finances", "/page/goals", "/page/analytics", "/page/routine",
-         "/page/mood", "/page/nutrition", "/page/settings", "/planner", "/calendar", "/reports")
+         "/page/mood", "/page/nutrition", "/page/settings", "/planner", "/calendar", "/reports", "/privacy", "/terms", "/page/missing")
 with tempfile.TemporaryDirectory(dir=ROOT) as temp:
     env = dict(os.environ, MYLIFE_DATABASE=str(Path(temp) / "browser.db"), MYLIFE_PORT="15052")
     env.pop("DATABASE_URL", None)
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             assert page.url.startswith("http://127.0.0.1:15052/login")
             for width in (320, 1280):
                 page.set_viewport_size({"width":width,"height":844})
-                for path in ("/login", "/register", "/forgot-password", "/reset-password"):
+                for path in ("/login", "/register", "/forgot-password", "/reset-password", "/privacy", "/terms"):
                     assert page.goto("http://127.0.0.1:15052"+path).status == 200, path
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (width,path)
             page.set_viewport_size({"width":390,"height":844})
