@@ -55,8 +55,11 @@ def wait(text, seconds=40, exact=False):
     raise AssertionError("Never appeared: " + text)
 
 
-def tap(text, exact=True):
-    left, top, right, bottom = map(int, re.findall(r"\d+", wait(text, exact=exact).get("bounds")))
+def tap(text, switch=False):
+    node = wait(text, exact=True)
+    if switch:  # The label beside it has the same text and does nothing.
+        node = next(n for n in nodes() if n.get("checkable") == "true" and n.get("content-desc") == text)
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
     shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
     time.sleep(1)
 
@@ -144,11 +147,11 @@ def check(apk):
     done("offline changes are sent when the connection returns")
 
     open_app("notifications")
-    tap("Notify me about my reminders")
+    tap("Notify me about my reminders", switch=True)
     wait("reminders are set for the next 7 days")
-    tap("Quiet hours")  # Shortens the page.
+    shot("4-notifications")
     for _ in range(3):
-        shell("input", "swipe", "300", "1200", "300", "300", "300")
+        shell("input", "swipe", "500", "1700", "500", "500", "300")
     tap("Send a test now")
     shell("input", "keyevent", "KEYCODE_HOME")
     end = time.monotonic() + 60
