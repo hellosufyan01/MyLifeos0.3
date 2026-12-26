@@ -1,6 +1,7 @@
 const stubs = {
   'expo-sqlite': new URL('./expo-sqlite.mjs', import.meta.url).href,
   'expo-secure-store': new URL('./expo-secure-store.mjs', import.meta.url).href,
+  'expo-crypto': new URL('./expo-crypto.mjs', import.meta.url).href,
   'expo-notifications': new URL('./expo-notifications.mjs', import.meta.url).href,
   'react-native': new URL('./react-native.mjs', import.meta.url).href,
 };

@@ -3,21 +3,32 @@
   "version": "0.3.0",
   "private": true,
   "main": "expo-router/entry",
-  "scripts": {"start":"expo start","android":"expo start --android","typecheck":"tsc --noEmit","test":"node --experimental-strip-types --experimental-sqlite --import ./test/register.mjs --test test/account.test.mjs test/schedule.test.mjs"},
-  "dependencies": {
-    "expo":"~54.0.38",
-    "expo-router":"~6.0.24",
-    "expo-constants":"~18.0.14",
-    "expo-linking":"~8.0.12",
-    "expo-notifications":"~0.32.17",
-    "expo-secure-store":"~15.0.8",
-    "expo-sqlite":"~16.0.10",
-    "expo-status-bar":"~3.0.9",
-    "react":"19.1.0",
-    "react-dom":"19.1.0",
-    "react-native":"0.81.5",
-    "react-native-safe-area-context":"~5.6.0",
-    "react-native-screens":"~4.16.0"
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --experimental-sqlite --import ./test/register.mjs --test test/account.test.mjs test/schedule.test.mjs test/vault.test.mjs",
+    "test:devices": "node --experimental-strip-types --experimental-sqlite --import ./test/register.mjs --test test/two-devices.test.mjs"
   },
-  "devDependencies":{"@types/react":"~19.1.0","typescript":"~5.9.2"}
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "expo": "~54.0.38",
+    "expo-constants": "~18.0.14",
+    "expo-crypto": "~15.0.9",
+    "expo-linking": "~8.0.12",
+    "expo-notifications": "~0.32.17",
+    "expo-router": "~6.0.24",
+    "expo-secure-store": "~15.0.8",
+    "expo-sqlite": "~16.0.10",
+    "expo-status-bar": "~3.0.9",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-screens": "~4.16.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.0",
+    "typescript": "~5.9.2"
+  }
 }
