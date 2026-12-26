@@ -45,7 +45,7 @@ Completion is the share of listed tasks that are done and tested. It is not an e
 - [x] Verify a fresh installation on Linux
 - [x] Verify the launcher on macOS in GitHub Actions
 - [x] Merge PR 3 (approved by the owner)
-- [x] Demo opened on the owner's Windows laptop (reported by the owner, PR 13)
+- [x] Demo opened on the owner's Windows laptop (reported by the owner, PR 13, merged)
 - [ ] Full rehearsal on the presenting laptop (owner)
 
 **Issues found and fixed:** 0-minute routines, demo data out of date after a day, wrong mobile port, Unix line endings in Windows launchers, recurring tasks late in India, unclear errors, stale styles.
