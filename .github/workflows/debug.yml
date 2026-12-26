@@ -1,0 +1,38 @@
+name: debug-android-start
+on: {push: {branches: [debug/android-start]}}
+permissions: {contents: read, actions: read}
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {api: ["31", "34", "35"]}
+    env:
+      IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: MyLifeOS-test.apk, run-id: 51925169874, github-token: "${{ github.token }}"}
+      - run: |
+          unzip -l MyLifeOS-test.apk | grep "lib/arm64" | awk '{print $1, $4}'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME"; tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
+          echo no | "$tools/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
+          printf 'hw.keyboard=yes\ndisk.dataPartition.size=3G\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          for _ in $(seq 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && break; sleep 3; done
+          sleep 15
+          adb shell "settings put global hide_error_dialogs 1"; adb shell getprop ro.product.cpu.abilist
+      - run: |
+          adb root || true; sleep 3; adb wait-for-device
+          adb install MyLifeOS-test.apk; adb logcat -c
+          adb shell am start -W -n com.mylifeos.personal03/.MainActivity; sleep 45
+          echo "PID: $(adb shell pidof com.mylifeos.personal03)"
+          adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\+"' | head -20 || true
+          echo "== crash"; adb logcat -b crash -d | head -90
+          echo "== app"; adb logcat -d | grep -iE "mylifeos|AndroidRuntime|SoLoader|ndk_translation|berberis|libc  |DEBUG  |ReactNative" | head -90
+          echo "== exit"; adb shell dumpsys activity exit-info com.mylifeos.personal03 | head -30
