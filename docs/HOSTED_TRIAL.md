@@ -22,7 +22,7 @@ A copy of the app on the internet, with **made-up records only**. It proves that
 ## Check it
 
 - [x] `/health/ready` answers, pages need a sign-in, and registration is closed (26 December 2026)
-- [ ] Sign in on a phone and a laptop, add a task on one and see it on the other
+- [x] Sign in on a phone and a laptop, add a task on one and see it on the other (reported by the owner, phone browser, 26 December 2026)
 - [ ] Install it from the phone's browser menu
 - [ ] Turn off the connection, add a record, reconnect
 - [ ] Leave it for 20 minutes, then open it again: the records are still there

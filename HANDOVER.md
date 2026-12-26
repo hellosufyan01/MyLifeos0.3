@@ -1,6 +1,6 @@
 # Handover
 
-For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** the hosted trial in `docs/HOSTED_TRIAL.md` runs on Render's free plan with Neon since 26 December 2026, approved and deployed by the owner, with made-up records only. From outside, the database check answered, pages needed a sign-in and registration was closed. The rest of its checklist waits for the owner. The address is not written here on purpose. On 26 December 2026 the owner reported that the service check passed with their real Neon and Gmail accounts, on their own laptop; no one else has seen its output. Backup and restore were added to that check afterwards and have not run on Neon. Never ask for the secrets in chat. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
+For the next coding agent or developer. Updated 26 December 2026 (IST). **Current phase:** 10, public beta preparation. **Current task:** the hosted trial in `docs/HOSTED_TRIAL.md` runs on Render's free plan with Neon since 26 December 2026, approved and deployed by the owner, with made-up records only. From outside, the database check answered, pages needed a sign-in and registration was closed. The owner reported that a task added on the laptop appears in the phone's browser. Offline use, records kept after the app sleeps, and the installed phone app are untested. The address is not written here on purpose. On 26 December 2026 the owner reported that the service check passed with their real Neon and Gmail accounts, on their own laptop; no one else has seen its output. Backup and restore were added to that check afterwards and have not run on Neon. Never ask for the secrets in chat. Phase 9 (AI) is skipped for now by the owner's decision of 26 December 2026. Phase 2 is merged. Phases 3 to 8 and the preparation part of Phase 10 are in review.
 
 ## Repository state
 
@@ -105,7 +105,7 @@ sh launch.sh --demo
 ## Next steps
 
 2. A person reviews the security of the Phase 3 branch before it is merged. Close PR 2 only after that.
-3. Finish the hosted trial checklist with the owner: two devices, offline use, and records kept after it sleeps.
+3. Finish the hosted trial checklist with the owner: offline use, and records kept after it sleeps.
 4. Phase 4: the owner runs the service check again, which now also tests backup and restore on Neon.
 6. Phase 6 remainder: test with a screen reader.
 7. Phase 7 remainder: try the app on a real Android phone.
