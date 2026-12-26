@@ -5,9 +5,10 @@ The `android` workflow builds an app file (APK) that can be installed on a phone
 ## Install it
 
 1. On GitHub, open **Actions**, then **android**, then the newest run with a green tick. Sign in first, because GitHub hides the files otherwise.
-2. Under **Artifacts**, download `MyLifeOS-test-apk` and unzip it. Files are kept for 90 days.
-3. Copy `MyLifeOS-test.apk` to the phone and open it. Android asks once whether to allow installs from the app you opened it with. Turn that off again afterwards.
-4. In the app, open **Account and server**, enter the server address with `https://`, press **Use this server**, and sign in.
+2. Under **Artifacts**, download `MyLifeOS-test.apk`. It is not zipped, so this also works in the phone's own browser. Files are kept for 90 days.
+3. Open `MyLifeOS-test.apk` on the phone. Android asks once whether to allow installs from the app you opened it with. Turn that off again afterwards.
+4. The app is called **MyLife Test**. An icon called **MyLife OS** is the website, if it was installed from the browser.
+5. In the app, open **Account and server**, enter the server address with `https://`, press **Use this server**, and sign in.
 
 The app refuses servers without encryption, so it cannot use a laptop on the same Wi-Fi. It needs a hosted server.
 

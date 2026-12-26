@@ -33,6 +33,9 @@ jobs:
       - run: pip install -r requirements.txt
       - run: npm ci
         working-directory: mobile
+      # Its own name, because the website can be installed under the same one.
+      - run: sed -i 's/"name":"MyLife OS"/"name":"MyLife Test"/' app.json && grep -q '"MyLife Test"' app.json
+        working-directory: mobile
       - run: npx expo prebuild --platform android --no-install
         working-directory: mobile
       - name: Build for the emulator
@@ -78,12 +81,28 @@ jobs:
           ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
           apk=app/build/outputs/apk/release/app-release.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" verify "$apk"
-          # Encrypted connections only.
-          ! "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q usesCleartextTraffic.*true
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt2" dump badging "$apk" | grep -E "^package|^(minS|targetS|s)dkVersion|^application-label:|^native-code"
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$RUNNER_TEMP/manifest.txt"
+          if grep "usesCleartextTraffic.*true" "$RUNNER_TEMP/manifest.txt"; then
+            echo "The phone build must allow encrypted connections only."; exit 1
+          fi
           cp "$apk" "$RUNNER_TEMP/MyLifeOS-test.apk"
           sha256sum "$RUNNER_TEMP/MyLifeOS-test.apk"
-      - uses: actions/upload-artifact@v4
+      - name: Install the phone build in the emulator
+        run: |
+          adb uninstall com.mylifeos.personal03
+          adb install "$RUNNER_TEMP/MyLifeOS-test.apk"
+          adb logcat -c
+          adb shell am start -W -n com.mylifeos.personal03/.MainActivity
+          for _ in $(seq 40); do
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q 'text="New task"' && echo "The phone build starts" && exit 0
+            sleep 3
+          done
+          adb logcat -d -t 80 '*:E'; exit 1
+      # Not zipped, so that a phone can open it straight after the download.
+      - uses: actions/upload-artifact@v7
         with:
-          name: MyLifeOS-test-apk
           path: ${{ runner.temp }}/MyLifeOS-test.apk
+          archive: false
