@@ -90,6 +90,19 @@ def register_planner(app, db, tables):
     def utcnow():
         return datetime.now(timezone.utc).replace(tzinfo=None)
 
+    def already_done(reminder, day, water):
+        """Whether today's reason for this reminder is gone, so it can stay quiet."""
+        if reminder.category == "Water":
+            return water >= reminder.water_target
+        if reminder.category == "Habit" and reminder.repeat != "once":
+            habits = {row.id for row in owned(tables["habits"])}
+            done = {row.habit_id for row in owned(app.extensions["checkin_model"]).filter_by(day=day, completed=True)}
+            return bool(habits) and habits <= done
+        return False
+
+    def reminder_day(reminder):
+        return datetime.now(ZoneInfo(reminder.zone)).date().isoformat()
+
     def advance(reminder, moment):
         zone = ZoneInfo(reminder.zone)
         local = moment.replace(tzinfo=timezone.utc).astimezone(zone)
@@ -187,7 +200,7 @@ def register_planner(app, db, tables):
                 continue
             total = water_total(day)
             occurrence = f"{reminder.id}:{reminder.next_at.isoformat()}"
-            if not (reminder.category == "Water" and total >= reminder.water_target):
+            if not already_done(reminder, day, total):
                 if not owned(Notice).filter_by(occurrence=occurrence).first():
                     db.session.add(Notice(reminder_id=reminder.id, occurrence=occurrence, title=reminder.title))
             # Skip missed intervals instead of flooding the user after downtime.
@@ -227,13 +240,16 @@ def register_planner(app, db, tables):
         except ValueError:
             return jsonify(error="Enter a valid date."), 400
         water = water_total(today)
-        return jsonify(water_ml=water,
+        reminders = owned(Reminder).order_by(Reminder.next_at).all()
+        done_today = {r.id: already_done(r, reminder_day(r), water_total(reminder_day(r))) for r in reminders}
+        return jsonify(day=today, water_ml=water,
             water_history=[dict(id=w.id, day=w.day, ml=w.ml) for w in owned(WaterLog).order_by(WaterLog.id.desc()).limit(60)],
             reminders=[dict(id=r.id, title=r.title, category=r.category, zone=r.zone, repeat=r.repeat,
                 interval=r.interval, active_start=r.active_start, active_end=r.active_end,
                 water_target=r.water_target, next_at=r.next_at.isoformat()+"Z",
-                local_when=r.next_at.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(r.zone)).strftime("%Y-%m-%dT%H:%M"), enabled=r.enabled)
-                for r in owned(Reminder).order_by(Reminder.next_at)],
+                local_when=r.next_at.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(r.zone)).strftime("%Y-%m-%dT%H:%M"), enabled=r.enabled,
+                done_today=done_today[r.id])
+                for r in reminders],
             notices=[dict(id=n.id, title=n.title, read=n.read, created=n.created.isoformat()+"Z")
                 for n in owned(Notice).order_by(Notice.id.desc()).limit(100)],
             series=[dict(id=s.id, title=s.title, frequency=s.frequency, next_day=s.next_day, enabled=s.enabled)

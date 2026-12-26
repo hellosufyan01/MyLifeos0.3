@@ -126,8 +126,9 @@ def preference_row(key):
     return owned(UserPreference).filter_by(key=key).first()
 
 def selected_widgets():
+    """The chosen dashboard sections, in the order they are shown."""
     preference = preference_row("dashboard_widgets")
-    return json.loads(preference.value) if preference else list(WIDGETS)
+    return list(dict.fromkeys(json.loads(preference.value))) if preference else list(WIDGETS)
 TABLES = {}
 for key, (_, _, fields) in SPECS.items():
     columns = {"id": db.Column(db.Integer, primary_key=True),
@@ -498,7 +499,9 @@ def page(section):
         return redirect(url_for("dashboard"))
     if section == "settings":
             return render_template("settings.html", page=section, name=preference_row("name"),
-                                   widget_options=WIDGETS, widgets=selected_widgets())
+                                   widgets=(chosen := selected_widgets()),
+                                   widget_options={key: WIDGETS[key] for key in dict.fromkeys(chosen + list(WIDGETS))
+                                                   if key in WIDGETS})
     if section == "analytics":
         period = request.args.get("period", "weekly")
         if period not in ("daily", "weekly", "monthly", "yearly"):
@@ -563,6 +566,9 @@ def page(section):
         count = len(records)
         records = records[:limit]  # A year of entries is too much for one page.
         for r in records:
+            if key == "goals":
+                r["steps"] = milestones(r["milestones"])
+                r["counted"] = milestone_progress(r["milestones"]) is not None
             r["duration"] = duration_text(key, r)
         groups.append(dict(key=key, completable=key in COMPLETABLE, title=SPECS[key][0], fields=SPECS[key][2], records=records, count=count, known=known))
     mood_calendar = None
@@ -705,7 +711,42 @@ def toggle_complete(key, ident):
     store_values(key, row, {"completed": not row.completed})
     return jsonify(ok=True)
 
+def milestones(text):
+    """One milestone per line, as (done, text). Ticked lines start with [x]."""
+    lines = [line.strip() for line in (text or "").splitlines()]
+    return [(line[:3].lower() == "[x]", line[3:].strip() if line[:3].lower() in ("[x]", "[ ]") else line)
+            for line in lines if line and line not in ("[ ]", "[x]")]
+
+def milestone_progress(text):
+    """The share of ticked milestones, or None while the person sets progress themselves."""
+    if not any(line.strip()[:3].lower() in ("[x]", "[ ]") for line in (text or "").splitlines()):
+        return None
+    items = milestones(text)
+    return round(sum(done for done, _ in items) * 100 / len(items)) if items else None
+
+@app.post("/goals/<int:ident>/milestones")
+def toggle_milestone(ident):
+    begin_record_write()
+    row = find(TABLES["goals"], ident, lock=True)
+    if row is None:
+        abort(404)
+    if not matches_form_snapshot("goals", row):
+        return jsonify(error="This record changed elsewhere. Reload the page and try again."), 409
+    items, number = milestones(row.milestones), request.form.get("number", type=int)
+    if number is None or not 0 <= number < len(items):
+        return jsonify(error="Choose a milestone."), 400
+    text = "\n".join(f"[{'x' if done != (i == number) else ' '}] {name}" for i, (done, name) in enumerate(items))
+    if len(text) > 10000:
+        return jsonify(error="Milestones is too long."), 400
+    store_values("goals", row, {"milestones": text})
+    done = sum(done for done, _ in milestones(text))
+    return jsonify(ok=True, message=f"{done} of {len(items)} milestones done. Progress is now {row.progress}%.")
+
 def store_values(key, row, values, commit=True):
+    if key == "goals":
+        counted = milestone_progress(values.get("milestones"))
+        if counted is not None:
+            values = {**values, "progress": counted}
     is_new = row.id is None
     old_progress = row.progress if key == "goals" else None
     for name, value in values.items():
@@ -1145,6 +1186,7 @@ register_operations(app, db)
 
 from planner import register_planner
 app.extensions["operation_model"] = UserOperation
+app.extensions["checkin_model"] = Checkin
 export_planner = register_planner(app, db, TABLES)
 
 from automation import WEEKDAYS, register_automation

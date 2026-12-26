@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { today } from './day';
 import { recordCache, setting } from './offline';
 import { alarms, defaults, type Preferences, type Reminder } from './schedule';
 
@@ -28,9 +29,12 @@ async function ours() {
 export function scheduleReminders(server:string,now=Date.now()) {
   return inTurn(async()=>{
     const prefs=await preferences();
-    const planner=(await recordCache(server,'planner'))[0]?.data as {water_ml:number;reminders:Reminder[]}|undefined;
+    const planner=(await recordCache(server,'planner'))[0]?.data as {day?:string;water_ml:number;reminders:Reminder[]}|undefined;
     const allowed=prefs.on && (await Notifications.getPermissionsAsync()).granted;
-    const wanted=allowed && planner?alarms(planner.reminders,prefs,now,planner.water_ml):[];
+    // What was finished on an earlier day says nothing about today.
+    const stale=planner?.day!==undefined && planner.day!==today(now);
+    const reminders=(planner?.reminders||[]).map(r=>stale?{...r,done_today:false}:r);
+    const wanted=allowed && planner?alarms(reminders,prefs,now,stale?0:planner.water_ml):[];
     const body=(title:string)=>prefs.hideTitles?'You have a reminder.':title;
     const waiting=new Map((await ours()).map(n=>[n.identifier,n.content.body]));
     for(const alarm of wanted) {

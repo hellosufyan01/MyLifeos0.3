@@ -63,3 +63,11 @@ nav a{padding:7px 11px}
 main>#pending{margin-bottom:16px}
 .offline main{margin:0 auto;max-width:640px}
 .offline form,.offline #pending{margin-top:18px}
+[aria-busy=true]{opacity:.7;cursor:progress}
+[aria-busy=true] button{pointer-events:none}
+[aria-busy=true] button:not([type=button]):after{content:"";display:inline-block;width:.8em;height:.8em;margin-left:.5em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.1em;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.milestones form{margin:6px 0}
+.milestones .chip{text-align:left;overflow-wrap:anywhere}
+.milestones [aria-pressed=true]{color:var(--muted);text-decoration:line-through}
+#widget-order label{display:flex;align-items:center;gap:10px;margin:0}

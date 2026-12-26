@@ -32,7 +32,7 @@ function draw(){
     });board.append(column);
   }
 }
-async function load(){const r=await fetch('/api/v1/tasks');if(!r.ok)throw Error('Could not load tasks');tasks=await r.json();draw();}
+async function load(){const r=await fetch('/api/v1/tasks');if(!r.ok)throw Error('Could not load tasks');tasks=await r.json();draw();status.textContent='';}
 function move(direction){
   if(view.value==='month'){anchor=new Date(anchor.getFullYear(),anchor.getMonth()+direction,1);}
   else anchor=shift(anchor,direction*(view.value==='week'?7:1));

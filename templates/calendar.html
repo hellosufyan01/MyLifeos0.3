@@ -9,6 +9,6 @@
   <div id="calendar-grid" class="calendar-grid" tabindex="0" role="region" aria-label="Task calendar"></div>
 </section>
 <section><h3>Task board</h3><div id="task-board" class="grid"></div></section>
-<p id="calendar-status" role="status"></p>
+<p id="calendar-status" role="status">Loading…</p>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static',filename='calendar.js') }}"></script>{% endblock %}

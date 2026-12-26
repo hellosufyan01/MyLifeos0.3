@@ -13,8 +13,8 @@
 <label>Active from<input name="active_start" type="time" value="09:00" required></label>
 <label>Active until<input name="active_end" type="time" value="21:00" required></label>
 <label>Water target (ml, your preference)<input name="water_target" type="number" min="1" max="10000" value="2000"></label>
-<button>Save reminder</button></form><div id="reminder-list"></div></section>
+<p>Repeating Water reminders stop for the day once the target is met, and Habit reminders once every habit is checked in.</p><button>Save reminder</button></form><div id="reminder-list"></div></section>
 <section><h3>Notification center</h3><p>Reminders are processed when this page refreshes or the planner command runs.</p><div id="notice-list"></div></section>
 <section><h3>Subtasks</h3><form id="subtasks-form"><label>Task<select name="task_id" id="task-select" required></select></label><label>Subtask title<input name="title" required maxlength="120"></label><button>Add subtask</button></form><div id="subtask-list"></div></section>
-</div><p id="planner-status" role="status"></p>
+</div><p id="planner-status" role="status">Loading…</p>
 {% endblock %}{% block scripts %}<script src="{{ url_for('static',filename='planner.js') }}"></script>{% endblock %}
