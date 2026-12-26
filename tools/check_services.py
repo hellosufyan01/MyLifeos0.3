@@ -1,7 +1,7 @@
 """Try a cloud database and an email account before the app relies on them.
 
 Run it on your own computer, by double-clicking Check_My_Services.bat or with
-    ./launch.sh --check
+    sh launch.sh --check
 It asks for each secret without showing it. Nothing is saved or printed, and
 the only places a secret goes are the database and mail server themselves.
 
@@ -17,9 +17,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-import psycopg
-from psycopg import sql
-from psycopg.conninfo import conninfo_to_dict
+try:
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import conninfo_to_dict
+except ImportError:
+    raise SystemExit("This computer blocked the PostgreSQL driver, which Smart App Control does. Leave that on and "
+                     "run the check in GitHub Codespaces instead: see docs/CLOUD_AND_RECOVERY.md")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -133,7 +137,7 @@ def check_mail(address, password, host=GMAIL, port=587):
 def main():
     print("MyLife OS service check. What you paste stays hidden and is not saved.")
     print("Nothing appears while you paste a secret. That is normal: paste, then press Enter.")
-    print("In a Windows window, paste with a right-click.\n")
+    print("In a Windows window, paste with a right-click. In a browser, use Ctrl+V.\n")
     failed = False
     url = getpass.getpass("Neon connection string (Enter to skip): ")
     if url.strip():

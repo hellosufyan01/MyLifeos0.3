@@ -42,7 +42,9 @@ The import stops without changing anything if the target already holds data, or 
 
 ## Check the database and email first
 
-Double-click `Check_My_Services.bat` (or run `./launch.sh --check`) on your own computer. It asks for the Neon connection string and the Gmail app password without showing them, and saves neither. It runs the app in a temporary schema with a made-up account, removes that schema, and sends one test email from the address to itself. Existing tables are not read or changed.
+Double-click `Check_My_Services.bat` (or run `sh launch.sh --check`) on your own computer. It asks for the Neon connection string and the Gmail app password without showing them, and saves neither. It runs the app in a temporary schema with a made-up account, removes that schema, and sends one test email from the address to itself. Existing tables are not read or changed.
+
+**If Windows blocks it** (Smart App Control), leave that protection on and run the check in the browser with [GitHub Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository): open this repository on GitHub, choose the branch, then **Code**, **Codespaces**, **Create codespace**. In its terminal run `sh launch.sh --check`. Delete the codespace afterwards. Smart App Control also blocks the PostgreSQL driver's unsigned files, so running the check another way on that computer would not help.
 
 - **Neon:** in the Neon console choose Connect, then copy the connection string with the password shown. The pooled address suits the running app; the check switches to the direct one by itself.
 - **Gmail:** use an [app password](https://support.google.com/mail/answer/185833), never the normal password. It needs 2-Step Verification, and Google cancels it when the account password changes. Set `MYLIFE_SMTP_HOST=smtp.gmail.com`, and the same address for `MYLIFE_SMTP_USER` and `MYLIFE_SMTP_FROM`.

@@ -18,7 +18,7 @@ if [ ! -x .venv/bin/python ]; then
     python3 -m venv .venv
 fi
 
-if ! .venv/bin/python -c 'import flask, flask_sqlalchemy, psycopg, tzdata' >/dev/null 2>&1; then
+if ! .venv/bin/python -c 'import flask, flask_sqlalchemy, tzdata' >/dev/null 2>&1; then
     echo "Installing the required Python packages. Internet access is needed the first time."
     .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 fi
